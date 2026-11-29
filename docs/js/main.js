@@ -690,11 +690,13 @@ function renderPlanHere() {
     : `<div class="card" style="text-align:center"><b>No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`}
     <div id="pl-ev"></div>
     <div id="pl-hl"></div>
+    <button class="linkrow" id="pl-play"><svg class="ic" viewBox="0 0 24 24">${AIC.game}</svg><span><b>Play</b><span class="muted">The Messier Marathon, or a timed race${P.items.filter((x) => !x.sync).length >= 2 ? ' (this plan can be raced too)' : ''}</span></span></button>
     <div class="sech"><h3>Suggestions <span class="muted small">for this session</span></h3></div>
     <div class="chips" id="pl-lv">${[['all', 'All'], ['0', '●●● Obvious'], ['1', '●●○ Visible'], ['2', '●○○ Challenging']].map(([k, l]) => `<button data-lv="${k}" class="${planLevel === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="chips" id="pl-sort">${[['top', 'Top picks'], ['time', 'Looks best'], ['alt', 'Highest'], ['name', 'Catalog #']].map(([k, l]) => `<button data-s="${k}" class="${planSort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <ul class="list" id="pl-sugg"><li class="muted">Working it out…</li></ul>`;
   if ($('#pl-hz')) $('#pl-hz').onclick = () => openHorizon('plan');
+  $('#pl-play').onclick = () => showTab('game');
   fillHighlights(); fillEvents();
   wireUpdateLoc($('#pl-loc'));
   $('#pl-where').onclick = () => openPlacePicker(P.site || state.site, (pick) => { P.site = pick; P.placeName = pick.name; if (!P.nameSet) P.name = null; planRows = null; rateCache.clear(); save(); renderPlan(); });
@@ -2171,8 +2173,13 @@ function scoreRow(r) {
     siteName: state.siteName || '', latBand: Math.round(state.site.lat), sensorConfirmed: !!r.sensorConfirmed, appVersion: APP_VERSION, playedAt: Date.now() };
 }
 
+let gamePhaseShown = null;
 function renderGame() {
   const el = $('#tab-game');
+  // Build 132 (audit): each stage of a game opens at the top of its screen. The race's ready and results screens used to
+  // open wherever the screen before was scrolled to, often below their own heading.
+  const ph = mar ? 'mar' : game ? game.phase : 'lobby';
+  if (ph !== gamePhaseShown) { gamePhaseShown = ph; if (tab === 'game') $('main').scrollTop = 0; }
   if (mar) return renderMar(el);
   if (!game || game.phase === 'lobby') return renderLobby(el);
   if (game.phase === 'ready') return renderReady(el);
@@ -4415,12 +4422,25 @@ function loop(ts) {
 }
 
 // ---------------------------------------------------------------- LAUNCH: pick an activity, tick the warm-up steps
+// Build 132 (asked for): the four start options became two. "Observe" now holds Explore as "Just look around" (no
+// set-up at all), and "Plan & play" holds planning and the games. Underneath, the destinations are the same five:
+//   observe (start-up steps → Find)   explore (no steps → the sky view)   plan (→ the Plan page)
+//   game (start-up steps → the Play page)   resume (start-up steps → the plan's next target)
+const AIC = {
+  observe: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  look: '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16l.6 1.9 1.9.6-1.9.6L19 21l-.6-1.9-1.9-.6 1.9-.6z"/>',
+  game: '<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M10 3h4M12 3v4M18.5 7.5 20 6"/>',
+  plan: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/>',
+};
+/** The two tiles on the start screen. */
 const ACTIVITIES = [
-  ['observe', 'Observe', 'Follow the arrows to targets', '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'],
-  ['explore', 'Explore', 'Wander the sky, no set-up', '<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16l.6 1.9 1.9.6-1.9.6L19 21l-.6-1.9-1.9-.6 1.9-.6z"/>'],
-  ['game', 'Play', 'Messier Marathon or a timed race', '<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M10 3h4M12 3v4M18.5 7.5 20 6"/>'],
-  ['plan', 'Plan', 'Pick targets for a night out', '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/>'],
+  ['observe', 'Observe', 'Look around, or follow the arrows to targets', AIC.observe],
+  ['plan', 'Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan],
 ];
+/** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
+const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'Messier Marathon or a timed race', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
+/** Where each destination lands, as the step bar names it ("Skip → Play"). */
+const DEST_NAME = { observe: 'Find', explore: 'Sky view', game: 'Play', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
   check: ['Phone check-up', 'optional, 4 min, once per phone: how far to trust the arrows'],
   sky: ['Sky darkness check', '30 s, once fully dark: count Little Dipper stars'],
@@ -4428,17 +4448,22 @@ const STEP_INFO = {
   horizon: ['Blocked sky', 'to map out which parts of the sky are visible from here: one slow turn with the phone, once per place'],
   align: ['Star alignment', '2 min: point at two bright stars'],
 };
-/** The stops that make sense on the way to each activity. Planning and exploring need no phone check-up. */
-const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: ['check', 'sky', 'seeing', 'horizon', 'align'], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
+/** The stops that make sense on the way to each activity. Looking around ('explore') has none: that is its point. */
+const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: [], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
 /** Is a stop switched on? Blocked sky starts on until this spot has a map, then stays off unless the user ticks it. */
-// Exploring offers the alignment too, but it starts off there (exploring needs no set-up): its own switch.
-// Build 125: Explore keeps its own switch for every step, all off until ticked, so "no set-up" is true on a first visit
-// (before, only its alignment switch was separate, and the seeing check and blocked sky ran by default).
-const stepKey = (k, act) => (act === 'explore' ? `${k}Explore` : k);
-const stepOn = (k, act) => (act === 'explore' ? !!state.launch[`${k}Explore`] : k === 'horizon' ? (state.launch.horizon ?? (!horizonNow() && !curPlace())) : k === 'seeing' ? (state.launch.seeing ?? true) : !!state.launch[stepKey(k, act)]);
-const GO = { observe: 'Start observing', explore: 'Start exploring', game: 'Start the game', plan: 'Start planning', resume: 'Start observing' };
+// Planning keeps its own switch for every step (`checkPlan`, `skyPlan`, …), all off until ticked: its checks sit folded
+// away on the Plan & play screen, so nothing may run that the user has not switched on there (before Build 132 planning
+// shared Observe's switches, and "Start planning" after dark opened the steady-air check unasked).
+// (Builds 125 to 131 gave Explore such a set too. Build 132 folded Explore into Observe as "Just look around", which runs
+// no steps at all; the old `…Explore` values in saved data are simply unused.)
+const stepKey = (k, act) => (act === 'plan' ? `${k}Plan` : k);
+const stepOn = (k, act) => (act === 'plan' ? !!state.launch[`${k}Plan`] : k === 'horizon' ? (state.launch.horizon ?? (!horizonNow() && !curPlace())) : k === 'seeing' ? (state.launch.seeing ?? true) : !!state.launch[k]);
+const GO = { observe: 'Start observing', game: 'Start the game', plan: 'Start planning', resume: 'Start observing' };
 let flow = null;   // { steps: [..], i, dest, started, quiet }
-const stepsFor = (dest) => (PATH[dest] || []).filter((k) => stepOn(k, dest) && !(k === 'align' && alignedNow()));   // the steady-air check always runs when its star is on: the air changes through the evening
+// Build 132 (audit): the two checks that need stars are left out while the sky is too bright for them, however their
+// stars are set (the steady-air check is on by default, and used to open at midday asking about a star nobody could see).
+const tooBright = (k) => { try { return k === 'seeing' ? sky.sunAlt() > -6 : k === 'sky' ? sky.sunAlt() > -18 : false; } catch (e) { return false; } };
+const stepsFor = (dest) => (PATH[dest] || []).filter((k) => stepOn(k, dest) && !tooBright(k) && !(k === 'align' && alignedNow()));   // the steady-air check always runs when its star is on: the air changes through the evening
 /** "Dark from 6:32 PM · Moon 27% lit, sets 8:58 PM · Saturn and Jupiter are up" */
 function tonightLine() {
   try {
@@ -4464,8 +4489,14 @@ function planProgress() {
 /** The plan's next target: the first not yet observed, or the first one again when all are done or the session is old. */
 function planNext() { const pp = planProgress(), P = state.plan; return (pp && pp.next) || (P && P.items.length ? P.items[0] : null); }
 /** Open "Observe your plan", the plan's start-up screen. `from` is where Back returns to: the Plan page, or the start screen. */
-let stageFrom = null;
+let stageFrom = null;      // 'plan' (the Plan page, inside the app), 'hub' (the Plan & play screen) or 'start'
 function openPlanStage(from) { stageFrom = from; launchStage = 'resume'; showStart(true); $('#gate').scrollTop = 0; }
+/** To the Play page. With the sensors running and an alignment in hand there is nothing to set up, so straight in; otherwise Play's start-up screen. */
+function openPlay(from) {
+  if (sensors && sensors.fresh() && alignedNow()) { initSound(); launchStage = null; $('#gate').classList.add('hidden'); keepAwake(); showTab('game'); return; }
+  stageFrom = from; launchStage = 'game'; renderLaunch(); $('#gate').scrollTop = 0;
+}
+let hubStepsOpen = false;  // Plan & play: the optional checks stay unfolded while someone is ticking them (each tick redraws)
 /** Back to the start screen. Its fade-in (timed to follow the splash) only belongs to the first showing: without this,
  *  every return left the screen blank for over two seconds (Build 125). */
 function openHelpFromStart() { if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; renderHelp(); }
@@ -4482,36 +4513,85 @@ function renderLaunch() {
   const V = { solid: 'solid', usable: 'usable', poor: 'poor', unsuitable: 'not suitable', incomplete: 'incomplete' };
   const status = {
     check: chk ? `done: ${V[chk.result.verdict] || chk.result.verdict}` : STEP_INFO.check[1],
-    sky: (sky.sunAlt() > -18 ? `needs a fully dark sky (from ${hm(sky.night().astro || sky.night().naut)}) · ` : '') + (sq ? `last: ${sq.label.toLowerCase()}` : STEP_INFO.sky[1]),
+    sky: (sky.sunAlt() > -18 ? `needs a fully dark sky (from ${hm(sky.night().astro || sky.night().naut)}), so it is left out until then · ` : '') + (sq ? `last: ${sq.label.toLowerCase()}` : STEP_INFO.sky[1]),
     align: alignedNow() ? 'already aligned' : STEP_INFO.align[1],
-    seeing: (sky.sunAlt() > -6 ? 'needs stars: only possible once it is dark · ' : '') + (seeingTonight() ? `earlier tonight: ${SEEING_WORD[seeingTonight().v]}, 10 s to check again` : seeingSource() === 'forecast' ? `forecast says ${SEEING_WORD[seeingNow()]}, 10 s to check it yourself` : STEP_INFO.seeing[1]),
+    seeing: (sky.sunAlt() > -6 ? 'needs stars, so it is left out until dark · ' : '') + (seeingTonight() ? `earlier tonight: ${SEEING_WORD[seeingTonight().v]}, 10 s to check again` : seeingSource() === 'forecast' ? `forecast says ${SEEING_WORD[seeingNow()]}, 10 s to check it yourself` : STEP_INFO.seeing[1]),
     horizon: horizonNow() || placeLabel() ? hzLine() : STEP_INFO.horizon[1],
   };
   if (launchStage === 'resume' && !planNext()) launchStage = null;        // the plan was emptied meanwhile
-  const act = launchStage === 'resume' ? 'resume' : ACTIVITIES.some((x) => x[0] === launchStage) ? launchStage : ACTIVITIES.some((x) => x[0] === state.launchAct) ? state.launchAct : 'observe', stops = PATH[act];
+  const act = ['resume', 'observe', 'plan', 'game'].includes(launchStage) ? launchStage : 'observe';
   const first = !state.welcomed && !state.seenIntro;                       // nobody has started anything on this phone yet
-  if (launchStage) {
-    // ---- an activity's start-up screen: the optional steps, then Start
-    // "Observe your plan" (act 'resume') is Observe's screen and Observe's switches, headed by the plan and its next target.
-    const plan = act === 'resume', nx = plan ? planNext() : null, nxo = nx ? objByKey(nx.key) : null;
-    const [, title, sub, ic] = plan ? [0, 'Observe your plan', `${esc(planTitle(state.plan))} · ${pp && pp.done ? `${pp.done} of ${pp.total} done, next` : `${(pp || { total: state.plan.items.filter((x) => !x.sync).length }).total} targets, first`}: ${esc(nxo ? nxo.label : 'the next target')}`, ACTIVITIES[0][3]] : ACTIVITIES.find((x) => x[0] === act);
-    const toPlan = plan && stageFrom === 'plan';
-    $('#launch').innerHTML = `<button class="back" id="l-back">‹ ${toPlan ? 'Back to the plan' : 'Start screen'}</button>
+  // The step rows of one activity's start-up list: a star to tick for each step it uses, a greyed line for one it doesn't.
+  const stepRows = (a) => ['check', 'sky', 'seeing', 'horizon', 'align'].map((k) => (PATH[a].includes(k)
+    ? `<label class="stop"><input type="checkbox" data-step="${stepKey(k, a)}" ${stepOn(k, a) ? 'checked' : ''}><span><b>${STEP_INFO[k][0]}</b><span class="muted">${k === 'horizon' ? (stepOn(k, a) || horizonNow() || placeLabel() ? status[k] : 'skipped') : esc(stepOn(k, a) ? status[k] : k === 'check' ? (chk ? `done: ${V[chk.result.verdict] || chk.result.verdict}` : 'optional, once per phone, 4 min: how far to trust the arrows and the sky view') : k === 'sky' && !sq && mapSky() ? `skipped: using the map estimate, about Bortle ${mapSky().bortle}` : 'skipped')}</span></span>${k === 'horizon' ? '<button id="l-hz" class="mini" type="button">Open</button>' : ''}</label>`
+    : `<div class="stop na"><input type="checkbox" disabled aria-hidden="true"><span><b>${STEP_INFO[k][0]}</b><span class="muted">not needed for ${{ plan: 'planning', game: 'the game', observe: 'observing' }[a] || 'this'}${a === 'plan' && k === 'align' ? ': you will be offered it when you start observing the plan' : ''}</span></span></div>`)).join('');
+  const wireSteps = () => {
+    $('#launch').querySelectorAll('[data-step]').forEach((c) => c.onchange = () => { state.launch[c.dataset.step] = c.checked; save(); renderLaunch(); });
+    if ($('#l-hz')) $('#l-hz').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openHorizon('start'); };
+  };
+  const M = state.marathon, marOn = !!M && !M.over && M.night === nightOf(sky).id, marFound = marOn ? Object.keys(M.found).length : 0;
+  const raceOn = !!game && ['ready', 'count', 'play'].includes(game.phase);   // a race set up or running: one tap back to it
+  const playOn = raceOn ? 'Back to your race' : marOn ? `Carry on with the Marathon: ${marFound} found` : '';
+  const resumeBtn = pp && pp.next ? `<button id="l-resume" class="primary" style="width:100%;margin:6px 0 2px">${pp.done ? `Carry on with your plan: ${pp.done} of ${pp.total} done` : `Observe your plan: ${pp.total} target${pp.total === 1 ? '' : 's'}`}</button>` : '';
+  if (launchStage === 'plan') {
+    // ---- Plan & play: the two halves of a planned night. Planning needs no telescope and no sensors; a game starts
+    // through its own start-up screen (the 'game' stage), because it follows the arrows and so wants an alignment.
+    const [title, sub, ic] = STAGE.plan, nOn = PATH.plan.filter((k) => stepOn(k, 'plan')).length, hasPlan = !!(state.plan && state.plan.items.length);
+    $('#launch').innerHTML = `<button class="back" id="l-back">‹ Start screen</button>
     <div class="stagehead"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><div><h2>${title}</h2><div class="muted">${sub}</div></div></div>
-    ${act === 'plan' ? '' : mountRowHTML(true, 'stage')}
-    ${state.handheld && (act === 'observe' || plan) ? `<p class="muted small">Star alignment is done at the eyepiece, so this one needs a telescope. Without one, Explore the sky is the activity to use. Looking for a telescope? ${skywardLink()}.</p>` : ''}
+    ${resumeBtn}
+    <div class="card hubcard gamecard">
+      <div class="gamehead"><h3>Plan a night</h3><span class="gamebadge">no telescope needed yet</span></div>
+      <p class="small">Say when you are going out and for how long. The app picks what suits your telescope and your sky, and puts it in an order that saves pushing.</p>
+      <details class="more hubsteps" id="l-hubsteps" ${hubStepsOpen ? 'open' : ''}><summary>Optional checks first${nOn ? ` (${nOn} on)` : ''}</summary>
+        <div class="path"><div class="pnote">Tap a star to turn that step on or off (bright = on). They sharpen what the plan expects to be visible.</div>${stepRows('plan')}</div></details>
+      <div class="btnrow"><button id="l-go" class="primary big">${hasPlan ? 'Open your plan' : 'Start planning'}</button></div>
+    </div>
+    <div class="card hubcard gamecard">
+      <div class="gamehead"><h3>Play</h3><span class="gamebadge">${raceOn ? 'race in progress' : marOn ? 'marathon in progress' : 'solo or with friends'}</span></div>
+      <p class="gamepitch">Turn tonight's sky into a game.</p>
+      <p class="small"><b>Messier Marathon:</b> how many of the 110 can you bag in one night? <b>Race:</b> ten targets, one route and a stopwatch, on your own or against friends at the same site.</p>
+      <div class="btnrow"><button id="l-play" class="primary big">${playOn || 'Play'}</button></div>
+      <p class="muted small">Both games follow the arrows, so they begin with star alignment.</p>
+    </div>`;
+    $('#l-back').onclick = () => { launchStage = null; renderLaunch(); $('#gate').scrollTop = 0; };
+    $('#l-hubsteps').ontoggle = (e) => { hubStepsOpen = e.target.open; };
+    $('#l-go').onclick = () => launch('plan');
+    $('#l-play').onclick = () => openPlay('hub');
+    if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('hub');
+    wireSteps();
+    applyTheme();
+    return;
+  }
+  if (launchStage) {
+    // ---- a start-up screen: the optional steps, then Start. Observe, Play ('game'), or a plan ('resume').
+    // "Observe your plan" is Observe's screen and Observe's switches, headed by the plan and its next target.
+    const plan = act === 'resume', nx = plan ? planNext() : null, nxo = nx ? objByKey(nx.key) : null;
+    const [title, sub, ic] = plan ? ['Observe your plan', `${esc(planTitle(state.plan))} · ${pp && pp.done ? `${pp.done} of ${pp.total} done, next` : `${(pp || { total: state.plan.items.filter((x) => !x.sync).length }).total} targets, first`}: ${esc(nxo ? nxo.label : 'the next target')}`, AIC.observe] : STAGE[act];
+    const toPlan = plan && stageFrom === 'plan', toHub = (plan || act === 'game') && stageFrom === 'hub';
+    // "Just look around" sits under Observe's steps; with no telescope it is the thing to do, so it leads as the main button.
+    const look = act !== 'observe' ? '' : state.handheld
+      ? '<div class="btnrow"><button id="l-look" class="primary big">Just look around</button></div><p class="muted small" style="margin:2px 0 10px">No set-up at all: the sky where the phone points, straight away.</p>'
+      : `<button class="linkrow lookrow" id="l-look"><svg class="ic" viewBox="0 0 24 24">${AIC.look}</svg><span><b>Just look around</b><span class="muted">No set-up at all. The sky where the telescope points, straight away.</span></span></button>`;
+    $('#launch').innerHTML = `<button class="back" id="l-back">‹ ${toPlan ? 'Back to the plan' : toHub ? 'Plan & play' : 'Start screen'}</button>
+    <div class="stagehead"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><div><h2>${title}</h2><div class="muted">${sub}</div></div></div>
+    ${mountRowHTML(true, 'stage')}
+    ${state.handheld && act !== 'game' ? `<p class="muted small">Star alignment is done at the eyepiece, so Start observing needs a telescope. Without one, ${plan ? 'open the targets from the plan and hold the phone up' : 'tap Just look around'}. Looking for a telescope? ${skywardLink()}.</p>` : ''}
+    ${state.handheld ? look : ''}
     <div class="path">
       <h3 class="lq lq2">Start-up refinements</h3><div class="pnote">All optional. Tap a star to turn that step on or off (bright = on).</div>
-      ${['check', 'sky', 'seeing', 'horizon', 'align'].map((k) => (stops.includes(k)
-    ? `<label class="stop"><input type="checkbox" data-step="${stepKey(k, act)}" ${stepOn(k, act) ? 'checked' : ''}><span><b>${STEP_INFO[k][0]}</b><span class="muted">${k === 'horizon' ? (stepOn(k, act) || horizonNow() || placeLabel() ? status[k] : 'skipped') : esc(stepOn(k, act) ? status[k] : k === 'check' ? (chk ? `done: ${V[chk.result.verdict] || chk.result.verdict}` : 'optional, once per phone, 4 min: how far to trust the arrows and the sky view') : k === 'align' && act === 'explore' ? (alignedNow() ? 'already aligned' : 'optional, 2 min: makes the chart match the real sky') : k === 'sky' && !sq && mapSky() ? `skipped: using the map estimate, about Bortle ${mapSky().bortle}` : 'skipped')}</span></span>${k === 'horizon' ? '<button id="l-hz" class="mini" type="button">Open</button>' : ''}</label>`
-    : `<div class="stop na"><input type="checkbox" disabled aria-hidden="true"><span><b>${STEP_INFO[k][0]}</b><span class="muted">not needed for ${{ plan: 'planning', game: 'the game', explore: 'exploring', observe: 'observing' }[act] || 'this'}${act === 'plan' && k === 'align' ? ': you will be offered it when you start observing the plan' : ''}</span></span></div>`)).join('')}
-      <div class="stop end"><span class="dest"></span><button id="l-go" class="primary">${GO[act]}</button></div>
-    </div>`;
-    $('#l-back').onclick = () => { launchStage = null; if (toPlan) { $('#gate').classList.add('hidden'); showTab('plan'); return; } renderLaunch(); $('#gate').scrollTop = 0; };
-    $('#launch').querySelectorAll('[data-step]').forEach((c) => c.onchange = () => { state.launch[c.dataset.step] = c.checked; save(); renderLaunch(); });
+      ${stepRows(act)}
+      <div class="stop end"><span class="dest"></span><button id="l-go" class="${state.handheld && act === 'observe' ? '' : 'primary'}">${GO[act]}</button></div>
+    </div>
+    ${state.handheld ? '' : look}`;
+    $('#l-back').onclick = () => {
+      if (toPlan) { launchStage = null; $('#gate').classList.add('hidden'); showTab('plan'); return; }
+      launchStage = toHub ? 'plan' : null; renderLaunch(); $('#gate').scrollTop = 0;
+    };
     $('#l-go').onclick = () => launch(act);
+    if ($('#l-look')) $('#l-look').onclick = () => launch('explore');
     wireMountRow(renderLaunch, $('#launch'), 'stage');
-    if ($('#l-hz')) $('#l-hz').onclick = (e) => { e.preventDefault(); e.stopPropagation(); openHorizon('start'); };
+    wireSteps();
     applyTheme();
     return;
   }
@@ -4522,9 +4602,10 @@ function renderLaunch() {
     <details class="more tdetail"><summary>Tonight in detail</summary><p class="tonight">${esc(tonightLine())}</p><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
     <div class="whereline"><span class="muted small">${ICON.pin}${whereText()}</span><button id="l-loc" class="mini">Update location</button></div>
     ${mountRowHTML(true, 'start')}
-    ${pp && pp.next ? `<button id="l-resume" class="primary" style="width:100%;margin:6px 0 2px">${pp.done ? `Carry on with your plan: ${pp.done} of ${pp.total} done` : `Observe your plan: ${pp.total} target${pp.total === 1 ? '' : 's'}`}</button>` : ''}
+    ${resumeBtn}
+    ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
-    <div class="lgrid">${ACTIVITIES.map(([k, t, sub, ic]) => `<button class="act" data-act="${k}"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><b>${t}</b><span class="muted">${sub}</span></button>`).join('')}</div>
+    <div class="lgrid two">${ACTIVITIES.map(([k, t, sub, ic]) => `<button class="act" data-act="${k}"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><b>${t}</b><span class="muted">${sub}</span></button>`).join('')}</div>
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
@@ -4534,11 +4615,12 @@ function renderLaunch() {
   // follows the phone and the sensors are already on when the newcomer goes back and taps Start.
   $('#l-help').onclick = $('#l-how').onclick = openHelpFromStart;
   if ($('#l-tour')) { $('#l-tour').onclick = openHelpFromStart; $('#l-skip').onclick = () => { state.welcomed = true; save(); renderLaunch(); }; }
-  // Tapping one of the four opens its start-up screen (the steps and the Start button).
-  $('#launch').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => { state.launchAct = launchStage = b.dataset.act; save(); renderLaunch(); $('#gate').scrollTop = 0; });
+  // Tapping one of the two opens its screen: Observe's start-up steps, or Plan & play.
+  $('#launch').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => { launchStage = b.dataset.act; stageFrom = 'start'; renderLaunch(); $('#gate').scrollTop = 0; });
   wireUpdateLoc($('#l-loc'));
   $('#l-shade').onclick = (e) => { e.stopPropagation(); openShade(); };
   if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('start');
+  if ($('#l-mar')) $('#l-mar').onclick = () => openPlay('start');
   applyTheme();
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
@@ -4699,12 +4781,10 @@ function renderHelp() {
       <li><b>Tap Sync now and then.</b> Whenever something is centred, a sync keeps the pointing sharp for the rest of the night.</li>
     </ol>
 
-    <h3>Four ways to use it</h3>
+    <h3>Two ways in</h3>
     <ul class="ways">
-      ${way('observe', 'Observe', 'Pick targets and follow the arrows. The usual way to spend a night.')}
-      ${way('explore', 'Explore', 'No set-up at all. Swing the telescope, or just hold the phone up, and see what is there. A good first look, even indoors.')}
-      ${way('plan', 'Plan', 'Say when you are going out and for how long. The app picks what suits your telescope and your sky, in an order that saves pushing.')}
-      ${way('game', 'Play', 'The Messier Marathon, or a timed race against friends at the same site.')}
+      ${way('observe', 'Observe', 'Pick targets and follow the arrows: the usual way to spend a night. Or tap <i>Just look around</i> for no set-up at all: swing the telescope, or hold the phone up, and see what is there. A good first look, even indoors.')}
+      ${way('plan', 'Plan & play', '<i>Plan:</i> say when you are going out and for how long, and the app picks what suits your telescope and your sky, in an order that saves pushing. <i>Play:</i> the Messier Marathon, or a timed race against friends at the same site.')}
     </ul>
 
     <h3>Reading the screen</h3>
@@ -4715,7 +4795,7 @@ function renderHelp() {
 
     <h3>First night? Start small</h3>
     <ul class="how">
-      <li>Skip the optional checks. Star alignment is the only step that matters, and Explore doesn't even need that.</li>
+      <li>Skip the optional checks. Star alignment is the only step that matters, and Just look around doesn't even need that.</li>
       <li>Begin with something bright: the Moon, Saturn or Jupiter, a double star such as Albireo. “Best right now” under Find is sorted for exactly this.</li>
       <li>Find things with your lowest-power eyepiece (the biggest number on the barrel), then switch up.</li>
       <li>Give your eyes 20 minutes in the dark before you judge a faint galaxy, and try looking slightly to one side of it.</li>
@@ -5408,7 +5488,7 @@ function flowStepDone(k) { if (flow && flow.steps[flow.i] === k) { if (k === 'ch
 function renderFlowBar() {
   const bar = $('#flowbar');
   if (!flow || flow.i < 0 || flow.i >= flow.steps.length) { bar.classList.add('hidden'); return; }
-  const k = flow.steps[flow.i], nextName = flow.i + 1 < flow.steps.length ? STEP_INFO[flow.steps[flow.i + 1]][0] : flow.dest === 'resume' ? 'Your plan' : ACTIVITIES.find((a) => a[0] === flow.dest)[1];
+  const k = flow.steps[flow.i], nextName = flow.i + 1 < flow.steps.length ? STEP_INFO[flow.steps[flow.i + 1]][0] : DEST_NAME[flow.dest] || 'Start';
   bar.innerHTML = `<span>Step ${flow.i + 1} of ${flow.steps.length}: <b>${STEP_INFO[k][0]}</b></span><button id="fb-next" class="mini">Skip → ${esc(nextName)}</button><button id="fb-stop" class="mini" aria-label="Skip the rest">✕</button>`;
   bar.classList.remove('hidden');
   $('#fb-next').onclick = () => { if (k === 'check') { state.launch.check = false; save(); } flowNext(); };

@@ -715,6 +715,44 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 132 (Nov 28): two start options (Observe; Plan & play), then a playability and usability audit
+- Asked for: combine Observe + Explore into one function and Plan + Play into another, two main options not four; then
+  audit playability and usability. The start screen's "What are we up to?" now has two tiles (`ACTIVITIES`):
+  - **Observe** ("Look around, or follow the arrows to targets"): its start-up screen is Observe's as before (phone
+    strip, start-up refinements, Start observing → the steps → Find), with **Just look around** under it: the old
+    Explore. It runs no steps at all (`PATH.explore = []`) and opens the sky view. With no telescope (hand-held) Just
+    look around leads as the main button, above the steps.
+  - **Plan & play**: a new screen on the start panel (stage `plan`) with two cards. *Plan a night*: Start planning
+    (or "Open your plan"), with planning's optional checks folded under "Optional checks first". *Play*: opens Play's
+    start-up screen (stage `game`: phone check-up, blocked sky, star alignment → Start the game → the Play page).
+    Back from there returns to Plan & play.
+- Underneath, the five destinations are unchanged (`observe`, `explore`, `plan`, `game`, `resume`), and so is the bottom
+  bar inside the app (Find, Plan, Observe, Play, More): Play keeps its own tab there. The Plan page gained a "Play"
+  row; the Play page already had "Race your plan".
+- Planning's checks have their own switches (`checkPlan`, `skyPlan`, `seeingPlan`, `horizonPlan`), all off until
+  ticked. They used to share Observe's, so "Start planning" after dark opened the steady-air check unasked; now that
+  they are folded away, nothing runs that was not switched on there. Explore's old `…Explore` switches are unused.
+- The help page's "Four ways to use it" is "Two ways in"; the step bar names where it is going from `DEST_NAME`.
+- Audit (walked in the browser with the simulator, phone-sized, Day and Night looks: first-time set-up → tour → start;
+  Observe with all steps → Find → a target → on target; Just look around; plan → Observe your plan → target; the
+  Marathon; a full ten-target race to the results). Found and fixed:
+  1. The race's ready and results screens opened wherever the screen before was scrolled to, often below their own
+     heading and the Start button's context. Each stage of a game now opens at the top (`gamePhaseShown`).
+  2. Toasts sat exactly on the bottom action bar, hiding Start / Got it / Sync for 3 to 5 s. They now sit above it.
+  3. On Star alignment the guide strip drew over the action bar when the two met. The action bar is now on top.
+  4. The steady-air check is on by default and ran at midday, asking about a star nobody could see; the sky darkness
+     check likewise if ticked. Both are now left out while the sky is too bright (`tooBright`), and their lines say so.
+  5. Leaving a game with the house button left no way back but the bottom bar. The start screen and Plan & play now
+     show "Back to your race" or "Carry on with the Marathon: N found" (`openPlay`), and go straight in when the
+     sensors are on and an alignment exists.
+  6. (From the merge) planning's hidden checks, above.
+- Audit, noted but left alone: the Star alignment page is long before it reaches the star to point at (phone strip,
+  then the "right way round?" check, then the star); a newcomer's path to a first game is long (Plan & play → Play →
+  Start the game → phone position → blocked sky → two alignment stars → Start the marathon), each step meaningful;
+  "New race" in daylight only says "Too bright" after the tap; default leaderboard name is "Player"; about 100
+  spaced dashes remain in on-screen text.
+- Not tested on a phone: all of the above was checked in the browser with simulated sensors.
+
 ## Build 131 (Nov 27): first-time set-up (telescope, eyepieces, phone), no-telescope use, faster location
 - First-time set-up flow (asked for: "a first time user flow that has them select and equip their telescope"; built on
   "go" with the defaults proposed). `startOnboard` / `renderOnboard` draw four short cards on the start panel, before

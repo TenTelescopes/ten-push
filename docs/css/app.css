@@ -801,6 +801,17 @@ button.primary:disabled { background: none; color: var(--dim); border-color: var
 .mntopt .mntpic { width: 62px; } .mntopt .mnttxt b { font-size: 17px; color: var(--hi); font-family: var(--round); } .mntopt .mnttxt .muted { font-size: 14px; line-height: 1.35; }
 .mntrow.unset { border-color: var(--hi); }
 #hd-ask h3 { margin-top: 0; }
+/* Build 132: two start options, the Plan & play screen, and "Just look around" under Observe's steps */
+.lgrid.two button.act { min-height: 104px; padding: 14px 12px 12px; }
+.lgrid.two button.act svg.ic { width: 28px; height: 28px; margin-bottom: 6px; color: var(--hi); }
+.lgrid.two button.act b { font-size: 19px; }
+.hubcard, .hubcard.gamecard { margin: 14px 0; } .hubcard .gamehead h3 { margin: 0; font-size: 22px; color: var(--hi); }
+.hubsteps .path { margin-top: 4px; } .hubsteps .pnote { margin-bottom: 6px; }
+.lookrow { margin-top: 10px; }
+/* Build 132 (audit): the bottom action bar stays above page content that passes under it (the alignment guide strip
+   used to draw over it), and toasts sit above the action bar, not on top of its buttons. */
+.actionbar { z-index: 7; }
+#toast { bottom: calc(134px + var(--safe-b)); }
 /* Build 131: first-time set-up cards (on the start panel) */
 #launch.onboard { max-width: 460px; margin: 0 auto; }
 .obstep { font-size: 13px; color: var(--dim); margin: 6px 0 -6px; }
