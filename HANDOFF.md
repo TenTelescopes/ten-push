@@ -715,6 +715,38 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 135 (Nov 29): the forecast chips on one line
+- Asked: should tonight's forecast still be on the home screen, and can the hour tiles fit without it looking busy.
+  The hour tiles (the faces, one per hour) were on the start screen all along, in `glanceHTML`; they were missing
+  from the test screenshots only because the test machine cannot reach the forecast service. What made the top of
+  the screen busy was the chips wrapping to three lines (Clear, Dark now, Moon, Bortle, Seeing, Feels, Dew). They now
+  keep to one line that scrolls sideways (`.gchips`, with a fade at the right edge), which lifts the hour tiles and
+  the two start tiles about 70 px up the first screen. Same change on the Plan page, which uses the same glance.
+  Checked in the browser with a mocked forecast; not on a phone.
+
+## Build 134 (Nov 29): the two start tiles preview what they open
+- Asked for: the home screen should suggest what comes later: Observe as a large square with a small preview of the
+  dynamic sky view, Plan & play as a large square beside it with an attractive preview of a list of targets, perhaps
+  animated. The tiles are now two squares (`.act.tile`, `tilePreviewHTML`, `tileTick`):
+  - **Observe**: the app's own chart (`drawReticle`) on a 440 px canvas showing the real sky for this place and time,
+    with a cross at the centre. Sensors on: it follows the phone (alignment, else compass). Otherwise it drifts slowly
+    along the sky (0.8° of azimuth a second around 40° up). No lettering is drawn at that size (the context's
+    `fillText` is switched off for the draw). Redrawn 8 times a second, only while the start screen is showing.
+  - **Plan & play**: four real targets (the plan's first four when there is a plan of three or more, else
+    `tonightPicks`, else a fixed four when little is up, as by day) ticked off one after another in a nine-second
+    loop (CSS only), with a small stopwatch counting for the game half.
+  Both stand still under the system's Reduce Motion setting. The tile captions are shorter (`TILE_SUB`); the full
+  wording is still on each start-up screen. Checked in the browser, Day and Night looks; not on a phone (battery use
+  of the redraw is not measured).
+
+## Build 133 (Nov 29): Start observing lands on the sky view
+- Asked for: Home → Observe → Start observing "has got to show you the sky view", with targets listed below or an
+  obvious Find button. `goActivity('observe')` now opens the sky view (it used to open the Find list), the same place
+  Just look around goes; the two differ only in the start-up steps. Under the sky view's chart is the "Best right now"
+  row from Find (`picksHTML(true)`: the eight best for this telescope and sky, a sideways-scrolling row; tap one to go
+  to it; "All targets" opens Find). The main button in the bottom bar reads "Find a target" (was "Pick a target").
+  The step bar says "Skip → Sky view". Checked in the browser (simulator); not on a phone.
+
 ## Build 132 (Nov 28): two start options (Observe; Plan & play), then a playability and usability audit
 - Asked for: combine Observe + Explore into one function and Plan + Play into another, two main options not four; then
   audit playability and usability. The start screen's "What are we up to?" now has two tiles (`ACTIVITIES`):

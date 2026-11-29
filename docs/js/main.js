@@ -971,9 +971,10 @@ function tonightPicks(n = 8) {
     .filter((x) => { if (!x.o.name) return true; if (names.has(x.o.name)) return false; names.add(x.o.name); return true; });
   return varied(c, n, 2);
 }
-function picksHTML() {
+/** The row of best targets right now. On Find its corner button goes to the sky view; on the sky view (`inSky`) it goes to the full Find list. */
+function picksHTML(inSky = false) {
   const sun = sky.sunAlt(), P = tonightPicks();
-  return `<div class="sech"><h3>${sun > 0 ? 'Visible in daylight' : sun > -12 ? 'Good in twilight' : 'Best right now'} <span class="muted small">for your ${profile().aperture} mm</span></h3><button id="qs-explore" class="mini">Sky view</button></div>
+  return `<div class="sech"><h3>${sun > 0 ? 'Visible in daylight' : sun > -12 ? 'Good in twilight' : 'Best right now'} <span class="muted small">for your ${profile().aperture} mm</span></h3>${inSky ? '<button id="sv-all" class="mini">All targets</button>' : '<button id="qs-explore" class="mini">Sky view</button>'}</div>
     ${P.length ? `<div class="picks">${P.map(({ o, r }) => `<button data-go="${esc(o.key)}"><b>${esc(o.label)}</b><span>${esc(o.name || kindLabel(o))}</span><span class="dots lv${r.level}">${DOTS[r.level]}</span><span>${o.alt.toFixed(0)}° up, ${compassName(o.az)}</span></button>`).join('')}</div>`
       : '<p class="muted small">Nothing is well placed right now. Try the Plan tab for later tonight.</p>'}`;
 }
@@ -1084,14 +1085,17 @@ function renderPush() {
       ${EP_ROW()}
       <canvas id="reticle" class="chart big" width="800" height="800"></canvas>
       <div id="whereami" class="whereami"></div>
+      <div class="svpicks">${picksHTML(true)}</div>
       ${mountRowHTML(true, 'push')}
       ${ZOOM_ROW()}
       <div class="btnrow"><button id="p-hz" class="mini">${placeLabel() ? hzLine() : `Blocked sky: ${hzLine()}`}</button></div>
       <p class="muted small">${state.handheld ? 'The chart follows the phone: hold it up and aim its back camera at the sky.' : `The chart follows the scope. In your hand, ${handHint()}.`} When it says you're near something, tap the name to read about it.</p>
-      <div class="actionbar"><button id="sv-find" class="primary">Pick a target</button><button id="sv-what">${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync on this' : 'Align on this'}</button>${align.fit || state.mode === 'compass' ? '' : '<button id="sv-align">Align</button>'}</div>`;
+      <div class="actionbar"><button id="sv-find" class="primary">Find a target</button><button id="sv-what">${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync on this' : 'Align on this'}</button>${align.fit || state.mode === 'compass' ? '' : '<button id="sv-align">Align</button>'}</div>`;
     chartCentre = 'scope';
     bindChartControls(); wireMountRow(renderPush, el, 'push');
     $('#sv-find').onclick = () => showTab('find');
+    $('#sv-all').onclick = () => showTab('find');
+    el.querySelectorAll('.svpicks [data-go]').forEach((b) => b.onclick = () => { state.target = b.dataset.go; save(); showTab('push'); });
     $('#sv-what').onclick = () => openWhatsThis('push');
     $('#p-hz').onclick = () => openHorizon('push');
     if ($('#sv-align')) $('#sv-align').onclick = () => showTab('align');
@@ -3978,7 +3982,10 @@ function glanceHTML(rec, n, t = new Date()) {
     }).join('');
     chips.push(`<div class="cbar" aria-label="Sky by hour (tap an hour for details): ${rec.rows.map((r) => QN[q(r)]).join(', ')}">${cells}<details class="tkeyd"${state.ui && state.ui.tileKey ? ' open' : ''}><summary><span>Tap an hour for details</span><span class="tkeyb">What the tiles mean</span></summary><div class="cbl"><span class="qkey"><b class="kq0">${FACEPIC[0]} great</b> · <b class="kq1">${FACEPIC[1]} good</b> · <b class="kq2">${FACEPIC[2]} so-so</b> · <b class="kq3">${FACEPIC[3]} cloud</b> · <b>${MOONPIC} bright Moon</b></span><span class="qkey tkey"><b>Tile top: <i class="swm"></i> moonlight</b> · <b>bottom: <i class="swl"></i> light pollution</b></span></div></details></div>`);
   }
-  return `<div class="glance">${chips.join('')}${o && o.best && o.best.length ? `<div class="muted small" style="flex-basis:100%">${skyWhose(t)} sky conditions are best for ${esc(o.best[0])}.</div>` : ''}</div>`;
+  // Build 135: the chips keep to one line that scrolls sideways (they used to wrap to three), so the hour tiles, which
+  // are the part worth looking at, and the two start tiles below them stay on the first screen.
+  const bar = chips.length && chips[chips.length - 1].startsWith('<div class="cbar"') ? chips.pop() : '';
+  return `<div class="glance"><div class="gchips">${chips.join('')}</div>${bar}${o && o.best && o.best.length ? `<div class="muted small" style="flex-basis:100%">${skyWhose(t)} sky conditions are best for ${esc(o.best[0])}.</div>` : ''}</div>`;
 }
 /** "Tonight's", or "Friday night's" for another night (the evening's weekday, also after midnight). (Build 119) */
 const skyWhose = (t) => nightKey(t.getTime()) === nightKey(Date.now()) ? "Tonight's" : `${new Date(t.getTime() - 12 * 3600000).toLocaleDateString([], { weekday: 'long' })} night's`;
@@ -4424,7 +4431,7 @@ function loop(ts) {
 // ---------------------------------------------------------------- LAUNCH: pick an activity, tick the warm-up steps
 // Build 132 (asked for): the four start options became two. "Observe" now holds Explore as "Just look around" (no
 // set-up at all), and "Plan & play" holds planning and the games. Underneath, the destinations are the same five:
-//   observe (start-up steps → Find)   explore (no steps → the sky view)   plan (→ the Plan page)
+//   observe (start-up steps → the sky view)   explore (no steps → the sky view)   plan (→ the Plan page)
 //   game (start-up steps → the Play page)   resume (start-up steps → the plan's next target)
 const AIC = {
   observe: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
@@ -4440,7 +4447,7 @@ const ACTIVITIES = [
 /** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
 const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'Messier Marathon or a timed race', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
 /** Where each destination lands, as the step bar names it ("Skip → Play"). */
-const DEST_NAME = { observe: 'Find', explore: 'Sky view', game: 'Play', plan: 'Plan', resume: 'Your plan' };
+const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
   check: ['Phone check-up', 'optional, 4 min, once per phone: how far to trust the arrows'],
   sky: ['Sky darkness check', '30 s, once fully dark: count Little Dipper stars'],
@@ -4605,7 +4612,7 @@ function renderLaunch() {
     ${resumeBtn}
     ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
-    <div class="lgrid two">${ACTIVITIES.map(([k, t, sub, ic]) => `<button class="act" data-act="${k}"><svg class="ic" viewBox="0 0 24 24">${ic}</svg><b>${t}</b><span class="muted">${sub}</span></button>`).join('')}</div>
+    <div class="lgrid two">${ACTIVITIES.map(([k, t, sub]) => `<button class="act tile" data-act="${k}" aria-label="${t}: ${sub}">${tilePreviewHTML(k)}<span class="tcap"><b>${t}</b><span class="muted">${TILE_SUB[k]}</span></span></button>`).join('')}</div>
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
@@ -4622,6 +4629,57 @@ function renderLaunch() {
   if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('start');
   if ($('#l-mar')) $('#l-mar').onclick = () => openPlay('start');
   applyTheme();
+  tileAnimStart();
+}
+/**
+ * Build 134 (asked for): the two start tiles are large squares that preview what they open.
+ *  - Observe: the app's own sky chart (drawReticle) on a small canvas, with the real sky for this place and time. With
+ *    the sensors on it follows the phone, as the sky view will; otherwise it drifts slowly along the sky. No lettering
+ *    is drawn at this size (it would be a few pixels high): it is a picture of the chart, not a chart to read.
+ *  - Plan & play: a short list of real targets (the plan's first four, else tonight's best) being ticked off one by
+ *    one, with a small running stopwatch for the game half. The ticking is CSS only.
+ * Both stand still under the system's Reduce Motion setting. The chart is redrawn 8 times a second, only while the start
+ * screen is showing.
+ */
+const TILE_SUB = { observe: 'Wander, or find targets', plan: 'A night’s list, or a game' };
+const TILE_FALLBACK = [['M31', 'Andromeda Galaxy'], ['M42', 'Orion Nebula'], ['Albireo', 'Double star'], ['M45', 'Pleiades']];
+function tilePreviewHTML(k) {
+  if (k === 'observe') return '<span class="tprev" aria-hidden="true"><canvas id="l-sky" class="tsky" width="440" height="440"></canvas></span>';
+  let rows = [];
+  try {
+    const P = state.plan, mine = P && P.items ? P.items.filter((x) => !x.sync).map((x) => objByKey(x.key)).filter(Boolean) : [];
+    rows = (mine.length >= 3 ? mine : tonightPicks(5).map((x) => x.o)).slice(0, 4).map((o) => [o.label, o.name || kindLabel(o)]);
+  } catch (e) { /* no sky yet */ }
+  if (rows.length < 4) rows = TILE_FALLBACK;
+  return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}<span class="tclock" id="l-clock">0:00</span></span>`;
+}
+let tileTimer = null, tileDrawn = 0;
+const tileT0 = performance.now();
+function tileAnimStart() { if (!tileTimer) tileTimer = setInterval(tileTick, 125); tileDrawn = 0; tileTick(); }
+function tileTick() {
+  const cv = $('#l-sky');
+  if (!cv || document.hidden || $('#gate').classList.contains('hidden')) return;      // only while the start screen shows
+  const now = performance.now(), t = (now - tileT0) / 1000, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still && tileDrawn && now - tileDrawn < 20000) return;                            // Reduce Motion: a still picture, refreshed now and then
+  tileDrawn = now;
+  // Where the preview looks: where the phone points when the sensors can say (alignment, else compass); otherwise a slow drift.
+  let cur = null;
+  if (!still && sensors && sensors.fresh()) {
+    const R = avgR(0.25) || sensors.R, raw = altAzFromVec(mulMV(R, model.axis())), cmp = sensors.compassOffset();
+    const co = azOffset() ?? (cmp == null ? null : cmp + (state.compassCorr || 0));
+    if (co != null) cur = { alt: raw.alt, az: wrap360(raw.az + co), ready: true };
+  }
+  if (!cur) cur = { alt: 40 + (still ? 0 : 8 * Math.sin(t / 19)), az: wrap360(150 + (still ? 0 : t * 0.8)), ready: true };
+  const c = cv.getContext('2d'), cc = chartCentre, none = () => {};
+  c.fillText = none; c.strokeText = none; chartCentre = 'scope';
+  try { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: 26, noBanner: true, noTarget: true }); } catch (e) { /* no site yet */ }
+  finally { delete c.fillText; delete c.strokeText; chartCentre = cc; }
+  // the cross: where the telescope points
+  const x = cv.width / 2, y = cv.height / 2;
+  c.strokeStyle = tint(230, 50, 25, 1, vis()); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, 17, 0, 7);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 9, y + dy * 9); c.lineTo(x + dx * 30, y + dy * 30); }
+  c.stroke(); c.lineCap = 'butt';
+  const ck = $('#l-clock'); if (ck && !still) { const s = Math.floor(t) % 95, txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (ck.textContent !== txt) ck.textContent = txt; }
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
 // Asked for: a first-time flow that has the user select and equip their telescope, so the app stops assuming a Skyward
@@ -5477,7 +5535,9 @@ function nightNudge() {
 }
 function goActivity(d) {
   if (d !== 'plan') nightNudge();
-  if (d === 'explore') { state.target = null; save(); showTab('push'); }
+  // Build 133 (asked for): Start observing ends on the sky view too, not on the Find list. The sky view offers the best
+  // targets right now under its chart, and Find a target for the full list.
+  if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
   else if (d === 'plan') showTab('plan');
   else if (d === 'game') showTab('game');
   else if (d === 'resume') { const nx = planNext(); if (nx) { state.target = nx.key; save(); showTab('push'); } else showTab('plan'); }
