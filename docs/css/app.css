@@ -817,7 +817,8 @@ button.primary:disabled { background: none; color: var(--dim); border-color: var
 .lgrid.two { gap: 10px; }
 .lgrid.two button.act.tile { display: block; aspect-ratio: 1; min-height: 0; padding: 0; overflow: hidden; border-radius: 18px; }
 .tile .tprev { position: absolute; inset: 0; display: block; }
-.tile canvas.tsky { display: block; width: 100%; height: 100%; background: var(--chart); }
+/* the chart is lifted so its centre (the cross) sits above the caption, in the clear part of the tile */
+.tile canvas.tsky { display: block; width: 100%; height: 100%; background: var(--chart); transform: translateY(-13%) scale(1.12); }
 .tile .tcap { position: absolute; left: 0; right: 0; bottom: 0; display: block; padding: 26px 12px 10px; background: linear-gradient(to top, var(--panel) 66%, transparent); }
 .lgrid.two button.act.tile .tcap b { font-size: 20px; line-height: 1.15; }
 .lgrid.two button.act.tile .tcap .muted { font-size: 12.5px; line-height: 1.3; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

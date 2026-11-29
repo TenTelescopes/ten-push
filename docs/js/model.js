@@ -46,13 +46,17 @@ export function sepDeg(alt1, az1, alt2, az2) {
 
 /** Nominal optical-axis direction in the device frame for each supported phone mounting. */
 export const MOUNTINGS = {
-  'top-sky':      { where: 'On top', label: 'On top of the tube, screen up, top edge toward the sky end', edge: 'Top edge to the sky end', d: [0, 1, 0] },
-  'top-mirror':   { where: 'On top', label: 'On top of the tube, screen up, top edge toward the mirror end', edge: 'Top edge to the mirror end', d: [0, -1, 0] },
-  'side-sky':     { where: 'On the side', label: 'On the side of the tube, screen facing out, top edge toward the sky end', edge: 'Screen out, top edge to the sky end', d: [0, 1, 0] },
-  'side-mirror':  { where: 'On the side', label: 'On the side of the tube, screen facing out, top edge toward the mirror end', edge: 'Screen out, top edge to the mirror end', d: [0, -1, 0] },
-  'across-left':  { where: 'Across the tube', label: 'Across the tube, left edge toward the sky end', edge: 'Left edge to the sky end', d: [-1, 0, 0] },
-  'across-right': { where: 'Across the tube', label: 'Across the tube, right edge toward the sky end', edge: 'Right edge to the sky end', d: [1, 0, 0] },
-  'camera':       { where: 'Looking along', label: 'Camera (back of phone) looking along the tube', edge: 'Back camera faces the sky end', d: [0, 0, -1] },
+  // Wording (Build 136, asked for): every position is described by which part of the phone points "the same way as the
+  // telescope", not by "sky end" and "mirror end" (a refractor has no mirror end, and a newcomer knows neither).
+  // `where` is the short name, `edge` the one-line description, `tile` the two or three words under a picture, `label` the
+  // whole thing in one phrase. The keys keep their old names ('-sky' = the same way as the telescope, '-mirror' = opposite).
+  'top-sky':      { where: 'Flat on top', label: 'Flat on top of the tube, screen up, top of the phone pointing the same way as the telescope', edge: 'Top of the phone points the same way as the telescope', tile: 'Screen up', d: [0, 1, 0] },
+  'top-mirror':   { where: 'Flat on top', label: 'Flat on top of the tube, screen up, top of the phone pointing the opposite way to the telescope', edge: 'Top of the phone points the opposite way to the telescope', tile: 'Screen up', d: [0, -1, 0] },
+  'side-sky':     { where: 'On the side', label: 'On the side of the tube, screen facing out, top of the phone pointing the same way as the telescope', edge: 'Screen out, top of the phone points the same way as the telescope', tile: 'Screen facing out', d: [0, 1, 0] },
+  'side-mirror':  { where: 'On the side', label: 'On the side of the tube, screen facing out, top of the phone pointing the opposite way to the telescope', edge: 'Screen out, top of the phone points the opposite way to the telescope', tile: 'Screen facing out', d: [0, -1, 0] },
+  'across-left':  { where: 'Across the tube', label: 'Across the tube, left edge of the phone pointing the same way as the telescope', edge: 'Left edge of the phone points the same way as the telescope', tile: 'Left edge ahead', d: [-1, 0, 0] },
+  'across-right': { where: 'Across the tube', label: 'Across the tube, right edge of the phone pointing the same way as the telescope', edge: 'Right edge of the phone points the same way as the telescope', tile: 'Right edge ahead', d: [1, 0, 0] },
+  'camera':       { where: 'Camera forward', label: 'Phone camera pointed in the same direction as the telescope', edge: 'Phone camera pointed in the same direction as the telescope', tile: 'Camera looks ahead', d: [0, 0, -1] },
 };
 /**
  * DeviceOrientation angles that put a phone in mounting `m` on a tube pointed at altitude `alt`, where `alpha0` is the

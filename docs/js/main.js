@@ -1682,7 +1682,7 @@ function doSync(o) {
   // object's height it cannot be centred, whatever the heading says. That one is refused outright.
   const here = pointing(), meas = here ? here.alt : altAzFromVec(mulMV(ob.R, model.axis())).alt;
   const dAlt = meas - ob.alt, altTol = align.fit ? 4 : 10;
-  if (Math.abs(dAlt) > altTol) { cue.miss(); toast(o.fix ? `Not synced. The camera puts the scope ${Math.abs(dAlt).toFixed(0)}° ${dAlt > 0 ? 'lower' : 'higher'} than the tilt sensor does. Check the phone is set to “Looking along” and has not slipped. Nothing was changed.` : `Not synced. The scope is tilted ${Math.abs(dAlt).toFixed(0)}° ${dAlt > 0 ? 'above' : 'below'} ${o.label}, so it can't be centred on it. Nothing was changed.`, 6000); return false; }
+  if (Math.abs(dAlt) > altTol) { cue.miss(); toast(o.fix ? `Not synced. The camera puts the scope ${Math.abs(dAlt).toFixed(0)}° ${dAlt > 0 ? 'lower' : 'higher'} than the tilt sensor does. Check the phone is set to “Camera forward” and has not slipped. Nothing was changed.` : `Not synced. The scope is tilted ${Math.abs(dAlt).toFixed(0)}° ${dAlt > 0 ? 'above' : 'below'} ${o.label}, so it can't be centred on it. Nothing was changed.`, 6000); return false; }
   const f = fitAlignment([ob], model.d0, { p: model.p, q: model.q }, { thetaOnly: true });
   const prev = align.syncs[align.syncs.length - 1];
   const seenBefore = skyTable() ? pointing() : null;       // with sky correction on, report the error of what the arrows actually showed
@@ -1832,9 +1832,9 @@ function mountCheckRead() {
  */
 const mountSet = () => !!(state.mountSet || state.dock || state.mountOk);
 let mountSkipped = false;   // "Not sure yet", this run only: flat on top is used and the question comes back next time
-const MOUNT_ASK = [['top-sky', 'Flat on top', 'Screen up, top of the phone toward the sky. The Skyward dock holds it this way.'],
-  ['side-sky', 'On the side', 'Screen facing out, top of the phone toward the sky.'],
-  ['camera', 'Looking along it', 'Standing on end, back camera toward the sky.'],
+const MOUNT_ASK = [['top-sky', 'Flat on top', 'Screen up, top of the phone pointing the same way as the telescope. The Skyward dock holds it this way.'],
+  ['side-sky', 'On the side', 'Screen facing out, top of the phone pointing the same way as the telescope.'],
+  ['camera', 'Camera forward', 'Phone camera pointed in the same direction as the telescope.'],
   // No telescope yet (asked for): the phone is used in the hand, held up like a window (state.handheld; the pointing is
   // the same as Looking along: out of the back of the phone). Picking any position on a telescope ends it.
   ['hand', 'No telescope yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.']];
@@ -1881,7 +1881,7 @@ let mountRowOpen = null;    // which screen's row has its pictures open ('align'
 function mountRowHTML(plain = false, at = 'align') {
   if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">Flat on top is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
-  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(plain ? `${m.where}, ${m.edge.charAt(0).toLowerCase()}${m.edge.slice(1)}` : m.label)}</b></span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
+  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
     <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on the tube.' : 'Tap the picture that matches how the phone sits on the tube.'}</p>${mountPickerHTML()}</div></div>`;
 }
 /** In the hand, the phone points the way it would on the tube: which edge (or the back) to aim at the sky for the position that is set. */
@@ -4633,13 +4633,13 @@ function renderLaunch() {
 }
 /**
  * Build 134 (asked for): the two start tiles are large squares that preview what they open.
- *  - Observe: the app's own sky chart (drawReticle) on a small canvas, with the real sky for this place and time. With
- *    the sensors on it follows the phone, as the sky view will; otherwise it drifts slowly along the sky. No lettering
- *    is drawn at this size (it would be a few pixels high): it is a picture of the chart, not a chart to read.
+ *  - Observe: the app's own sky chart (drawReticle) on a small canvas, with the real sky for this place and time, playing
+ *    a short film of a target being marked and steered to (see tileTick). The chart's own lettering is not drawn at
+ *    this size (it would be a few pixels high); only the target's name is.
  *  - Plan & play: a short list of real targets (the plan's first four, else tonight's best) being ticked off one by
  *    one, with a small running stopwatch for the game half. The ticking is CSS only.
- * Both stand still under the system's Reduce Motion setting. The chart is redrawn 8 times a second, only while the start
- * screen is showing.
+ * Both stand still under the system's Reduce Motion setting. The chart is redrawn about 16 times a second, only while
+ * the start screen is showing.
  */
 const TILE_SUB = { observe: 'Wander, or find targets', plan: 'A night’s list, or a game' };
 const TILE_FALLBACK = [['M31', 'Andromeda Galaxy'], ['M42', 'Orion Nebula'], ['Albireo', 'Double star'], ['M45', 'Pleiades']];
@@ -4653,33 +4653,79 @@ function tilePreviewHTML(k) {
   if (rows.length < 4) rows = TILE_FALLBACK;
   return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}<span class="tclock" id="l-clock">0:00</span></span>`;
 }
-let tileTimer = null, tileDrawn = 0;
+let tileTimer = null, tileDrawn = 0, tileNav = null;
 const tileT0 = performance.now();
-function tileAnimStart() { if (!tileTimer) tileTimer = setInterval(tileTick, 125); tileDrawn = 0; tileTick(); }
+function tileAnimStart() { if (!tileTimer) tileTimer = setInterval(tileTick, 60); tileDrawn = 0; tileTick(); }
+/**
+ * The Observe tile's little film (Build 137, asked for: "more obviously animated", showing "targets being indicated and
+ * navigated to"). Over and over: a real object that is up is marked (a pulsing ring with its name, or an arrow on the rim
+ * when it is off the chart, and a dashed line from the cross), the view swings across the sky to it, the ring lands under
+ * the cross with a "found" pulse, and the next object is marked. The objects are the tour's (helpTargets: the Moon,
+ * planets, bright stars). It is a film of what the sky view does, not the live sky view: it plays the same whether or not
+ * the sensors are on. With nothing suitable up it falls back to a slow drift; under Reduce Motion it is one still frame.
+ */
+const TILE_VIEW = 26, TILE_MARK = 1100, TILE_HOLD = 1700;   // chart radius, degrees; how long a target is marked before the swing, and held after landing, ms
 function tileTick() {
   const cv = $('#l-sky');
   if (!cv || document.hidden || $('#gate').classList.contains('hidden')) return;      // only while the start screen shows
   const now = performance.now(), t = (now - tileT0) / 1000, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still && tileDrawn && now - tileDrawn < 20000) return;                            // Reduce Motion: a still picture, refreshed now and then
   tileDrawn = now;
-  // Where the preview looks: where the phone points when the sensors can say (alignment, else compass); otherwise a slow drift.
-  let cur = null;
-  if (!still && sensors && sensors.fresh()) {
-    const R = avgR(0.25) || sensors.R, raw = altAzFromVec(mulMV(R, model.axis())), cmp = sensors.compassOffset();
-    const co = azOffset() ?? (cmp == null ? null : cmp + (state.compassCorr || 0));
-    if (co != null) cur = { alt: raw.alt, az: wrap360(raw.az + co), ready: true };
+  try { refreshSky(); } catch (e) { /* no site yet */ }
+  let N = tileNav;
+  if (!N || now - N.made > 600000) {                                                    // a fresh list every ten minutes: things rise and set
+    let list = []; try { list = helpTargets().list; } catch (e) { /* no sky yet */ }
+    const a = list[0];
+    N = tileNav = { made: now, list, i: 0, t0: now, from: a ? { alt: Math.max(15, Math.min(70, a.alt - 10)), az: wrap360(a.az - 38) } : null };
   }
-  if (!cur) cur = { alt: 40 + (still ? 0 : 8 * Math.sin(t / 19)), az: wrap360(150 + (still ? 0 : t * 0.8)), ready: true };
+  const o = N.list.length ? N.list[N.i % N.list.length] : null, tgt = o ? { alt: o.alt, az: o.az } : null;
+  let cur, phase = 'drift', h = 0;
+  if (!o) cur = { alt: 40 + (still ? 0 : 8 * Math.sin(t / 19)), az: wrap360(150 + (still ? 0 : t * 0.8)) };
+  else if (still) { cur = { alt: tgt.alt - 6, az: wrap360(tgt.az - 9) }; phase = 'mark'; }
+  else {
+    const dAz = wrap180(tgt.az - N.from.az), dAlt = tgt.alt - N.from.alt, far = sepDeg(N.from.alt, N.from.az, tgt.alt, tgt.az);
+    const D = Math.max(1500, Math.min(3200, far * 30)), e = now - N.t0;
+    if (e < TILE_MARK) { cur = N.from; phase = 'mark'; }
+    else if (e < TILE_MARK + D) { const u = (e - TILE_MARK) / D, k = u * u * (3 - 2 * u); cur = { alt: N.from.alt + dAlt * k, az: wrap360(N.from.az + dAz * k) }; phase = 'go'; }
+    else if (e < TILE_MARK + D + TILE_HOLD) { cur = tgt; phase = 'hit'; h = (e - TILE_MARK - D) / TILE_HOLD; }
+    else { N.from = { ...tgt }; N.i++; N.t0 = now; cur = tgt; phase = 'hit'; h = 1; }
+  }
+  cur = { ...cur, ready: true };
   const c = cv.getContext('2d'), cc = chartCentre, none = () => {};
-  c.fillText = none; c.strokeText = none; chartCentre = 'scope';
-  try { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: 26, noBanner: true, noTarget: true }); } catch (e) { /* no site yet */ }
+  c.fillText = none; c.strokeText = none; chartCentre = 'scope';                       // no lettering from the chart itself at this size
+  try { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: TILE_VIEW, noBanner: true, noTarget: true }); } catch (e) { /* no site yet */ }
   finally { delete c.fillText; delete c.strokeText; chartCentre = cc; }
+  const W = cv.width, x = W / 2, y = W / 2, Rpx = W * 0.46, sc = Rpx / TILE_VIEW, k = vis();
+  const scope = tint(230, 50, 25, 1, k), mark = tint(255, 225, 140, 1, k), found = tint(120, 235, 150, 1, k);
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (o) {
+    const q = tangentOffset(cur, tgt), r = q ? Math.hypot(q.x, q.y) : 999;
+    const ang = q ? Math.atan2(-q.y, q.x) : (wrap180(tgt.az - cur.az) > 0 ? 0 : Math.PI);     // which way it lies, on the screen
+    const beat = 0.5 + 0.5 * Math.sin(now / 150);
+    const name = (txt, tx, ty, colr) => { c.font = '600 27px system-ui'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(txt, tx, ty); c.fillStyle = colr; c.fillText(txt, tx, ty); };
+    if (phase === 'hit') {                                    // landed: the ring sits on the cross, and a pulse runs outward
+      c.strokeStyle = found; c.lineWidth = 5; c.beginPath(); c.arc(x, y, 27, 0, 7); c.stroke();
+      c.globalAlpha = Math.max(0, 1 - h * 1.6); c.lineWidth = 4; c.beginPath(); c.arc(x, y, 27 + h * 90, 0, 7); c.stroke(); c.globalAlpha = 1;
+      name(o.label, x, y - 46, found);
+    } else {
+      const on = r < TILE_VIEW * 0.88, tx = on ? x + q.x * sc : x + Math.cos(ang) * (Rpx - 30), ty = on ? y - q.y * sc : y + Math.sin(ang) * (Rpx - 30);
+      c.strokeStyle = mark; c.lineWidth = 2.5; c.setLineDash([7, 9]); c.lineDashOffset = -now / 40;      // the way to push, marching toward the target
+      c.beginPath(); c.moveTo(x + Math.cos(ang) * 36, y + Math.sin(ang) * 36); c.lineTo(tx - Math.cos(ang) * 28, ty - Math.sin(ang) * 28); c.stroke(); c.setLineDash([]);
+      if (on) {
+        c.lineWidth = 4.5; c.beginPath(); c.arc(tx, ty, 20 + 5 * beat, 0, 7); c.stroke();
+        name(o.label, Math.max(70, Math.min(W - 70, tx)), ty < 70 ? ty + 58 : ty - 34, mark);
+      } else {                                              // off the chart: two chevrons on the rim, pointing the way
+        c.translate(tx, ty); c.rotate(ang); c.lineWidth = 5.5;
+        for (const [dx, a] of [[-12, 0.45 + 0.55 * beat], [6, 1]]) { c.globalAlpha = a; c.beginPath(); c.moveTo(dx - 9, -15); c.lineTo(dx + 6, 0); c.lineTo(dx - 9, 15); c.stroke(); }
+        c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
+      }
+    }
+  }
   // the cross: where the telescope points
-  const x = cv.width / 2, y = cv.height / 2;
-  c.strokeStyle = tint(230, 50, 25, 1, vis()); c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, 17, 0, 7);
+  c.strokeStyle = scope; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, 17, 0, 7);
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 9, y + dy * 9); c.lineTo(x + dx * 30, y + dy * 30); }
-  c.stroke(); c.lineCap = 'butt';
-  const ck = $('#l-clock'); if (ck && !still) { const s = Math.floor(t) % 95, txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (ck.textContent !== txt) ck.textContent = txt; }
+  c.stroke(); c.restore();
+  const ck = $('#l-clock'); if (ck && !still) { const sN = Math.floor(t) % 95, txt = `${Math.floor(sN / 60)}:${String(sN % 60).padStart(2, '0')}`; if (ck.textContent !== txt) ck.textContent = txt; }
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
 // Asked for: a first-time flow that has the user select and equip their telescope, so the app stops assuming a Skyward
@@ -4833,7 +4879,7 @@ function renderHelp() {
 
     <h3>A night with it</h3>
     <ol class="nightsteps">
-      <li><b>Put the phone on the tube.</b> In the Skyward dock it sits screen up, top edge toward the sky end. Any other way works too; you tell the app how it sits.</li>
+      <li><b>Put the phone on the tube.</b> In the Skyward dock it sits screen up, with the top of the phone pointing the same way as the telescope. Any other way works too; you tell the app how it sits.</li>
       <li><b>Align on two bright stars.</b> The app names them and shows where to look. Centre each one in the eyepiece and tap. It takes about two minutes and it is what makes the arrows trustworthy.</li>
       <li><b>Pick a target and follow the arrows.</b> A chime means it should be in the eyepiece.</li>
       <li><b>Tap Sync now and then.</b> Whenever something is centred, a sync keeps the pointing sharp for the rest of the night.</li>
@@ -4964,7 +5010,7 @@ function camTruth(sol) {
 }
 /** Use a camera solution for pointing: the first two fixes align the scope, later ones are syncs. Returns a sentence. */
 function applyCameraFix(sol, refR) {
-  if (state.mounting !== 'camera') return 'Not used for pointing: the phone position is not set to “Looking along the tube”.';
+  if (state.mounting !== 'camera') return 'Not used for pointing: the phone position is not set to “Camera forward”.';
   if (!sensors || !sensors.fresh()) return 'Not used for pointing: the motion sensors are not running. Start them from the start screen.';
   const t = camTruth(sol), o = { key: 'cam:' + Date.now(), label: 'the camera', fix: { alt: t.alt, az: t.az }, R: refR || null };    // refR: the phone's attitude when the solved frame was taken
   if (state.mode === 'compass' || alignedNow()) return doSync(o) === false ? 'The camera fix was refused (see the message).' : 'Pointing synced to the camera.';
@@ -5002,7 +5048,7 @@ function renderCamera() {
   el.innerHTML = `${BACK}
     <h2>Camera star finder</h2>
     <p class="muted">The camera photographs the sky and the app recognises the stars, so it knows where the telescope points without you finding or centring anything.${nativeCam() ? '' : ' <span class="small">In a web browser the phone chooses the exposure; the iPhone app sets it for the sky.</span>'}</p>
-    ${along ? '' : `<div class="card"><b>The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone at the back with its camera facing the sky end, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Looking along the tube”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
+    ${along ? '' : `<div class="card"><b>The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
     ${wizardHTML(along)}
     ${on ? `<div class="camstage">${skyCam.isNative ? '<canvas id="cam-v"></canvas>' : '<video id="cam-v" playsinline muted autoplay></video>'}<canvas id="cam-ov"></canvas></div>
       <p class="muted small" style="margin:4px 0">Keep the phone still. After the light is collected, grey stripes show what was not used as sky.</p>
@@ -5459,7 +5505,7 @@ async function cameraFind() {
 // the phone's top edge points to (on top / on the side only), and "across the tube" tucked under "Other ways".
 // All seven positions in MOUNTINGS can be told to the app this way.
 function mountSVG(k) {
-  const tube = '<rect x="30" y="10" width="36" height="96" rx="5" class="mt-tube"/><path d="M30 20h36" class="mt-rim"/><text x="48" y="7" class="mt-lab">sky end ★</text><text x="48" y="117" class="mt-lab">mirror end</text>';
+  const tube = '<rect x="30" y="10" width="36" height="96" rx="5" class="mt-tube"/><path d="M30 20h36" class="mt-rim"/><text x="48" y="7" class="mt-lab">points here ★</text><text x="48" y="117" class="mt-lab">back end</text>';
   if (k === 'none') return `<svg viewBox="0 0 96 120" aria-hidden="true">${tube}<text x="48" y="72" class="mt-top" style="font-size:34px">?</text></svg>`;
   if (k === 'hand') return '<svg viewBox="0 0 96 120" aria-hidden="true"><text x="74" y="22" class="mt-top" style="font-size:20px">★</text><g transform="rotate(24 48 74)"><rect x="33" y="44" width="30" height="60" rx="5" class="mt-ph"/><rect x="36" y="50" width="24" height="46" rx="2" class="mt-scr"/></g><path d="M58 46 68 30m-8.500 1.500 8.500-1.500 1 8.500" class="mt-arrow"/></svg>';
   const side = k.startsWith('side'), top = k.startsWith('top');
@@ -5478,13 +5524,13 @@ function mountSVG(k) {
 }
 function mountPickerHTML() {
   const cur = state.handheld ? 'hand' : state.mounting, end = cur.endsWith('mirror') ? 'mirror' : 'sky', flips = cur.startsWith('top') || cur.startsWith('side');
-  const tile = (k) => { const v = MOUNTINGS[k]; return `<button class="mnt${k === cur ? ' on' : ''}" data-mount="${k}" aria-pressed="${k === cur}" aria-label="${esc(v.label)}">${mountSVG(k)}<b>${esc(v.where)}</b><span>${esc(v.edge)}</span></button>`; };
+  const tile = (k) => { const v = MOUNTINGS[k]; return `<button class="mnt${k === cur ? ' on' : ''}" data-mount="${k}" aria-pressed="${k === cur}" aria-label="${esc(v.label)}">${mountSVG(k)}<b>${esc(v.where)}</b><span>${esc(v.tile)}</span></button>`; };
   const across = cur.startsWith('across');
   return `<div class="mnt-grid">${[`top-${end}`, `side-${end}`, 'camera'].map(tile).join('')}</div>
-    ${flips ? `<div class="mnt-end"><span>Phone's top edge points to:</span><div class="chips">${[['sky', 'Sky end'], ['mirror', 'Mirror end']].map(([e, l]) => `<button data-end="${e}" class="${e === end ? 'on' : ''}" aria-pressed="${e === end}">${l}</button>`).join('')}</div>
-      <p class="muted small" style="margin:2px 0 0">The app's screen doesn't rotate. At a Newtonian you stand at the sky end, so with the top edge to the mirror end the screen reads the right way up from the eyepiece.</p></div>` : ''}
+    ${flips ? `<div class="mnt-end"><span>Top of the phone points:</span><div class="chips">${[['sky', 'Same way as the telescope'], ['mirror', 'Opposite way']].map(([e, l]) => `<button data-end="${e}" class="${e === end ? 'on' : ''}" aria-pressed="${e === end}">${l}</button>`).join('')}</div>
+      <p class="muted small" style="margin:2px 0 0">The app's screen doesn't rotate. At a Newtonian you stand near the front of the tube, so with the top of the phone pointing the opposite way the screen reads the right way up from the eyepiece.</p></div>` : ''}
     <details class="more mnt-other"${across ? ' open' : ''}><summary>Other ways</summary><div class="mnt-grid">${['across-left', 'across-right'].map(tile).join('')}</div></details>
-    <p class="muted small">Looking at the tube with the sky end at the top. The little bar and the word “top” mark the phone's top edge. ${cur.startsWith('side') ? 'On the side, the round focuser is facing you.' : ''}</p>
+    <p class="muted small">In the pictures the telescope points up the page, toward the star. The little bar and the word “top” mark the top of the phone. ${cur.startsWith('side') ? 'On the side, the round focuser is facing you.' : ''}</p>
     ${state.handheld ? '' : '<div class="btnrow"><button class="mini" data-hand>No telescope: I am using the phone in my hand</button></div>'}`;
 }
 function setMounting(k) {

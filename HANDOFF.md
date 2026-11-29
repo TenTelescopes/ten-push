@@ -715,6 +715,31 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 137 (Nov 29): the Observe tile shows targets being marked and steered to
+- Asked for: the Observe button "a bit more obviously animated", showing "targets being indicated and navigated to".
+  The tile now plays a short film on the real chart (`tileTick`, state in `tileNav`): a real object that is up (from
+  `helpTargets`: the Moon, planets, bright stars) is marked with a pulsing ring and its name, or with chevrons on the
+  rim when it is off the chart, and a marching dashed line runs from the cross toward it (1.1 s); the view swings to
+  it (1.5 to 3.2 s by distance, eased); the ring lands under the cross, turns green and sends a pulse outward (1.7 s);
+  then the next object. It replaces the slow drift of Build 134 and no longer follows the phone: it is a film of what
+  the sky view does, the same with sensors on or off. With nothing suitable up it drifts as before; under Reduce
+  Motion it is one still frame with a target marked. Redrawn about 16 times a second while the start screen shows
+  (was 8). The chart is lifted in the tile so the cross sits clear of the caption. Checked in the browser, night and
+  day clocks; not on a phone (smoothness and battery are not measured).
+
+## Build 136 (Nov 29): phone-position wording
+- Asked for: "the phone orientation wording isn't great; maybe phone camera pointed in the same direction as the
+  telescope". Every position is now described by which part of the phone points the same way as the telescope; "sky
+  end" and "mirror end" are gone from what the user reads (`MOUNTINGS` in model.js: `where`, `edge`, new `tile`, `label`).
+  - Flat on top: "Screen up, top of the phone pointing the same way as the telescope" (or "the opposite way to").
+  - On the side: "Screen facing out, top of the phone pointing the same way as the telescope".
+  - "Looking along" is renamed **Camera forward**: "Phone camera pointed in the same direction as the telescope".
+  - Across the tube: "Left / Right edge of the phone points the same way as the telescope".
+  The strip shows the short name in bold with the description under it. The picker's switch reads "Top of the phone
+  points: Same way as the telescope / Opposite way"; its pictures are lettered "points here ★" and "back end"; the
+  tiles carry two or three words ("Screen up", "Camera looks ahead"). The position keys in saved data are unchanged.
+  Checked in the browser; not on a phone.
+
 ## Build 135 (Nov 29): the forecast chips on one line
 - Asked: should tonight's forecast still be on the home screen, and can the hour tiles fit without it looking busy.
   The hour tiles (the faces, one per hour) were on the start screen all along, in `glanceHTML`; they were missing
