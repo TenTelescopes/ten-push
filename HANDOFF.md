@@ -715,6 +715,23 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 145 (Nov 29): Play page order: Race your plan, Quick race (eight), Messier Marathon
+- Asked for: "Race your plan should be the first option under Play, then an automatically selected 8 targets, then
+  the Messier".
+- `renderLobby` now draws three cards in that order. "Race your plan" was a link row at the bottom of the Race card;
+  it is now its own first card, with the first three target names and a main button. With fewer than two targets in
+  the plan the card stays and offers "Make a plan" / "Open your plan" instead. The old Race card is "Quick race" and
+  picks eight targets (`RACE_N`, passed to `pickTargets`; `pickTargets` itself still defaults to ten, which the test
+  uses). Its route picture has eight points. The Messier Marathon card is unchanged, now last.
+- "How you find them", Join a friend's race and the leaderboard stay in the Quick race card; the label says Race your
+  plan uses the same setting.
+- Wording that listed the games was reordered to match: the Plan & play hub, the start tile line, the Play stage
+  line, the Plan page's Play row, the help page, README.
+- Not changed, worth knowing: the leaderboard ranks by targets found first, then time (`points` in game.js). A
+  perfect quick race of eight therefore ranks below any earlier score with nine or ten found, and below longer plan
+  races. Left alone until asked.
+- Checked in the browser (with and without a plan, aligned and not). Not checked on a phone.
+
 ## Build 144 (Nov 29): Camera forward is the first card
 - Asked for: "option 3 should be option 1". `MOUNT_ORDER` now starts with Camera forward, then Flat on top, On the
   side, and the rest as before. Only the order of the cards changed: until someone answers, the app still assumes

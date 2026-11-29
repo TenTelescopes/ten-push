@@ -690,7 +690,7 @@ function renderPlanHere() {
     : `<div class="card" style="text-align:center"><b>No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`}
     <div id="pl-ev"></div>
     <div id="pl-hl"></div>
-    <button class="linkrow" id="pl-play"><svg class="ic" viewBox="0 0 24 24">${AIC.game}</svg><span><b>Play</b><span class="muted">The Messier Marathon, or a timed race${P.items.filter((x) => !x.sync).length >= 2 ? ' (this plan can be raced too)' : ''}</span></span></button>
+    <button class="linkrow" id="pl-play"><svg class="ic" viewBox="0 0 24 24">${AIC.game}</svg><span><b>Play</b><span class="muted">${P.items.filter((x) => !x.sync).length >= 2 ? 'Race this plan, a quick race of eight, or the Messier Marathon' : 'A quick race of eight, or the Messier Marathon'}</span></span></button>
     <div class="sech"><h3>Suggestions <span class="muted small">for this session</span></h3></div>
     <div class="chips" id="pl-lv">${[['all', 'All'], ['0', '●●● Obvious'], ['1', '●●○ Visible'], ['2', '●○○ Challenging']].map(([k, l]) => `<button data-lv="${k}" class="${planLevel === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="chips" id="pl-sort">${[['top', 'Top picks'], ['time', 'Looks best'], ['alt', 'Highest'], ['name', 'Catalog #']].map(([k, l]) => `<button data-s="${k}" class="${planSort === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -2113,13 +2113,16 @@ async function scanCode() {
   });
 }
 
+// How many targets a quick race picks (Build 145, asked for: eight; it was ten). A race from a friend's code, or of
+// your plan, has however many that code or plan holds.
+const RACE_N = 8, RACE_WORD = 'eight';
 function newGame(style) {
   sky.updateAll();
   const cur = pointing();
   const ceiling = state.history.slice().reverse().find((h) => h.test === 'check' && h.result && h.result.ceiling)?.result.ceiling;
   // Only things the visibility model rates Obvious or Visible right now: a race is no fun against a target you can't see.
   const fair = sky.objects.filter((o) => { const r = o.alt > 0 ? rateNow(o) : null; return !r || r.level <= 1; });
-  const T = pickTargets(fair, { aperture: profile().aperture, sunAlt: sky.sunAlt(), maxAlt: Math.min(80, ceiling || 80) });
+  const T = pickTargets(fair, { n: RACE_N, aperture: profile().aperture, sunAlt: sky.sunAlt(), maxAlt: Math.min(80, ceiling || 80) });
   if (T.length < 3) return toast(sky.sunAlt() > -6 ? 'Too bright. Wait until the sky is darker.' : 'Not enough suitable targets above 25° right now.', 4000);
   const route = routeOrder(T, cur && cur.ready ? cur : null);
   const code = encodeChallenge({ style, tokens: route.map(tokenFor), host: state.player || '' });
@@ -2224,11 +2227,34 @@ function renderLobby(el) {
   const sel = state.gameStyle || 'push';
   const M = state.marathon, tonight = nightOf(sky).id, mine = M && M.night === tonight ? M : null, nFound = mine ? Object.keys(mine.found).length : 0;
   const best = state.marathonBest;
-  const MC = marathonCard(mine ? mine.found : {}), nPlan = planRaceObjs().length;
+  const MC = marathonCard(mine ? mine.found : {}), planObjs = planRaceObjs(), nPlan = planObjs.length;
   const dark = sky.sunAlt() < -12;
   el.innerHTML = `<h2>Play</h2>
     <p class="playlead">Turn tonight's sky into a game. On your own, or against friends at the same site.</p>
-    ${aligned ? '' : `<div class="strip warn"><span>Both games follow the arrows, so align the telescope first. Two minutes.</span><button id="g-align" class="mini">Align</button></div>`}
+    ${aligned ? '' : `<div class="strip warn"><span>All three follow the arrows, so align the telescope first. Two minutes.</span><button id="g-align" class="mini">Align</button></div>`}
+    <div class="card gamecard raceplan">
+      <div class="gamehead"><h3>Race your plan</h3><span class="gamebadge">solo or with friends</span></div>
+      <p class="gamepitch">Your own list for tonight, against the stopwatch.</p>
+      ${nPlan >= 2 ? `<p class="gamestat">The <b>${nPlan}</b> targets in your plan, in its order: ${esc(planObjs.slice(0, 3).map((o) => o.label).join(', '))}${nPlan > 3 ? ` and ${nPlan - 3} more` : ''}.</p>
+      <div class="btnrow"><button id="g-plan" class="primary big" ${aligned ? '' : 'disabled'}>Race your plan</button></div>`
+      : `<p class="small">${nPlan ? 'Your plan has one target so far.' : 'You have no plan yet.'} A plan with two or more targets can be raced here.</p>
+      <div class="btnrow"><button id="g-toplan" class="primary big">${nPlan ? 'Open your plan' : 'Make a plan'}</button></div>`}
+    </div>
+    <div class="card gamecard race">
+      <div class="gamehead"><h3>Quick race</h3><span class="gamebadge">solo or with friends</span></div>
+      <p class="gamepitch">${RACE_WORD[0].toUpperCase() + RACE_WORD.slice(1)} targets picked for you, one route, and a stopwatch.</p>
+      <svg class="raceart" viewBox="0 0 300 64" aria-hidden="true"><path d="M14 46 52 22 92 40 130 14 170 30 208 12 248 40 286 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round" opacity=".7"/>${[[14, 46], [52, 22], [92, 40], [130, 14], [170, 30], [208, 12], [248, 40]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i ? 3.2 : 4.4}" fill="currentColor"/>`).join('')}<path d="M286 18l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8-4.2-2.6-4.2 2.6 1.1-4.8-3.7-3.2 4.9-.4z" class="racestar"/></svg>
+      <p class="small">The app picks the ${RACE_WORD} best targets for your sky right now. Friends scan your code to race the same ${RACE_WORD}, and you can all start on the same countdown.</p>
+      <div class="chiplab">How you find them <span class="muted">(Race your plan uses this too)</span></div>
+      <div class="seg" id="g-style">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" class="${k === sel ? 'on' : ''}">${v.name}</button>`).join('')}</div>
+      <p class="muted small" id="g-styledesc">${esc(STYLES[sel].desc)}</p>
+      <div class="btnrow"><button id="g-new" class="primary big" ${aligned ? '' : 'disabled'}>New race</button></div>
+      <div class="btnrow"><button id="g-scan">Join a friend's race</button><button id="g-paste" class="mini">Paste a code</button></div>
+      <details class="more"><summary>Leaderboard and your name</summary>
+        <label class="field"><span>Your name on the leaderboard</span><input id="g-name" value="${esc(state.player || '')}" placeholder="e.g. Bryan" maxlength="24"></label>
+        <label class="field"><span>Observing site <span class="muted small">(optional)</span></span><input id="g-site" value="${esc(state.siteName || '')}" placeholder="e.g. Torrance Barrens" maxlength="40"></label>
+        <div class="btnrow"><button id="g-board">Show leaderboard</button></div>
+        <div id="g-boardbox"></div></details></div>
     <div class="card gamecard marathon">
       <div class="gamehead"><h3>Messier Marathon</h3><span class="gamebadge">${mine && !mine.over ? 'in progress' : 'solo'}</span></div>
       <p class="gamepitch">How many of the 110 can you bag in one night?</p>
@@ -2238,24 +2264,10 @@ function renderLobby(el) {
       <div class="btnrow"><button id="mm-go" class="primary big" ${aligned ? '' : 'disabled'}>${mine && !mine.over ? 'Carry on' : mine ? 'Start again tonight' : 'Start the marathon'}</button></div>
       <p class="muted small">No clock, one point each. The app picks the order: whatever is about to set comes first, then the shortest hop.</p>
       <label class="row"><span>Sync stars before long hops <span class="muted small">(a bright star to centre first, so the arrows land closer)</span></span><input type="checkbox" id="mm-sync" ${state.marSync !== false ? 'checked' : ''}></label>
-    </div>
-    <div class="card gamecard race">
-      <div class="gamehead"><h3>Race</h3><span class="gamebadge">solo or with friends</span></div>
-      <p class="gamepitch">Ten targets, one route, and a stopwatch.</p>
-      <svg class="raceart" viewBox="0 0 300 64" aria-hidden="true"><path d="M14 46 44 22 78 40 106 14 138 30 168 12 198 38 226 24 256 44 286 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round" opacity=".7"/>${[[14, 46], [44, 22], [78, 40], [106, 14], [138, 30], [168, 12], [198, 38], [226, 24], [256, 44]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i ? 3.2 : 4.4}" fill="currentColor"/>`).join('')}<path d="M286 18l1.9 4.6 4.9.4-3.7 3.2 1.1 4.8-4.2-2.6-4.2 2.6 1.1-4.8-3.7-3.2 4.9-.4z" class="racestar"/></svg>
-      <p class="small">The app picks the ten best targets for your sky right now. Friends scan your code to race the same ten, and you can all start on the same countdown.</p>
-      <div class="chiplab">How you find them</div>
-      <div class="seg" id="g-style">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" class="${k === sel ? 'on' : ''}">${v.name}</button>`).join('')}</div>
-      <p class="muted small" id="g-styledesc">${esc(STYLES[sel].desc)}</p>
-      <div class="btnrow"><button id="g-new" class="primary big" ${aligned ? '' : 'disabled'}>New race</button></div>
-      <div class="btnrow"><button id="g-scan">Join a friend's race</button><button id="g-paste" class="mini">Paste a code</button></div>
-      ${nPlan >= 2 ? `<button class="linkrow" id="g-plan">${ICON.plan || ''}<span><b>Race your plan</b><span class="muted">The ${nPlan} targets in your plan, in its order</span></span></button>` : ''}
-      <details class="more"><summary>Leaderboard and your name</summary>
-        <label class="field"><span>Your name on the leaderboard</span><input id="g-name" value="${esc(state.player || '')}" placeholder="e.g. Bryan" maxlength="24"></label>
-        <label class="field"><span>Observing site <span class="muted small">(optional)</span></span><input id="g-site" value="${esc(state.siteName || '')}" placeholder="e.g. Torrance Barrens" maxlength="40"></label>
-        <div class="btnrow"><button id="g-board">Show leaderboard</button></div>
-        <div id="g-boardbox"></div></details></div>`;
+    </div>`;
+  // Build 145 (asked for): the order is Race your plan, then the quick race, then the Messier Marathon.
   if ($('#g-plan')) $('#g-plan').onclick = racePlan;
+  if ($('#g-toplan')) $('#g-toplan').onclick = () => showTab('plan');
   $('#g-name').onchange = (e) => { state.player = e.target.value.trim(); save(); };
   $('#g-site').onchange = (e) => { state.siteName = e.target.value.trim(); save(); };
   el.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { state.gameStyle = b.dataset.style; save(); el.querySelectorAll('[data-style]').forEach((x) => x.classList.toggle('on', x === b)); $('#g-styledesc').textContent = STYLES[state.gameStyle].desc; });
@@ -4437,10 +4449,10 @@ const AIC = {
 /** The two tiles on the start screen. */
 const ACTIVITIES = [
   ['observe', 'Observe', 'Look around, or follow the arrows to targets', AIC.observe],
-  ['plan', 'Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan],
+  ['plan', 'Plan & play', 'A list for the night, a race, or the Messier Marathon', AIC.plan],
 ];
 /** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
-const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'Messier Marathon or a timed race', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
+const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'A timed race, or the Messier Marathon', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
 /** Where each destination lands, as the step bar names it ("Skip → Play"). */
 const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
@@ -4552,9 +4564,9 @@ function renderLaunch() {
     <div class="card hubcard gamecard">
       <div class="gamehead"><h3>Play</h3><span class="gamebadge">${raceOn ? 'race in progress' : marOn ? 'marathon in progress' : 'solo or with friends'}</span></div>
       <p class="gamepitch">Turn tonight's sky into a game.</p>
-      <p class="small"><b>Messier Marathon:</b> how many of the 110 can you bag in one night? <b>Race:</b> ten targets, one route and a stopwatch, on your own or against friends at the same site.</p>
+      <p class="small"><b>Race your plan</b> against the stopwatch. <b>Quick race:</b> eight targets picked for you, on your own or against friends at the same site. <b>Messier Marathon:</b> how many of the 110 can you bag in one night?</p>
       <div class="btnrow"><button id="l-play" class="primary big">${playOn || 'Play'}</button></div>
-      <p class="muted small">Both games follow the arrows, so they begin with star alignment.</p>
+      <p class="muted small">All three follow the arrows, so they begin with star alignment.</p>
     </div>`;
     $('#l-back').onclick = () => { launchStage = null; renderLaunch(); $('#gate').scrollTop = 0; };
     $('#l-hubsteps').ontoggle = (e) => { hubStepsOpen = e.target.open; };
@@ -4880,7 +4892,7 @@ function renderHelp() {
     <h3>Two ways in</h3>
     <ul class="ways">
       ${way('observe', 'Observe', 'Pick targets and follow the arrows: the usual way to spend a night. Or tap <i>Just look around</i> for no set-up at all: swing the telescope, or hold the phone up, and see what is there. A good first look, even indoors.')}
-      ${way('plan', 'Plan & play', '<i>Plan:</i> say when you are going out and for how long, and the app picks what suits your telescope and your sky, in an order that saves pushing. <i>Play:</i> the Messier Marathon, or a timed race against friends at the same site.')}
+      ${way('plan', 'Plan & play', '<i>Plan:</i> say when you are going out and for how long, and the app picks what suits your telescope and your sky, in an order that saves pushing. <i>Play:</i> race your plan, race eight targets the app picks (on your own or against friends at the same site), or try the Messier Marathon.')}
     </ul>
 
     <h3>Reading the screen</h3>
