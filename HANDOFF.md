@@ -715,6 +715,53 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 144 (Nov 29): Camera forward is the first card
+- Asked for: "option 3 should be option 1". `MOUNT_ORDER` now starts with Camera forward, then Flat on top, On the
+  side, and the rest as before. Only the order of the cards changed: until someone answers, the app still assumes
+  flat on top (the "Not chosen yet" strip says so). Checked in the browser.
+
+## Build 143 (Nov 29): a star for each telescope on the picker cards
+- Asked for: "a star for each OTA so that we don't have a refractor that almost seems upside down". In
+  `mountPairSVG` the two telescopes no longer lean in to share one star: each stands straight up the page with its
+  own "points here" star above it and the dotted sight line between. Checked in the browser.
+- Build numbers 141 and 142 are skipped on purpose: an earlier commit (the one for Build 132) was titled with one of
+  them by mistake, and this keeps commit titles from repeating. Uploads only need the number to go up.
+
+## Build 140 (Nov 29): "On the side" shows both telescopes from the same side
+- Reported: with the reflector's focuser on the right, the reflector and refractor phones were not on the same side;
+  "make sure the orientations match". The reflector's "On the side" picture is its right side (focuser facing the
+  viewer), but the refractor's eyepiece stuck out to the right of the picture, which is its left side. Both are now
+  the right side: from there the top of the tube is to the left of the picture, so the refractor's eyepiece sticks
+  out to the left, and only the near focus knob shows, face-on. The reflector's knobs in that view moved to ahead of
+  and behind the focuser, matching the view from above. The two "On the side" cards say which side is shown.
+  Checked in the browser.
+
+## Build 139 (Nov 29): the reflector's focuser is drawn on the right
+- Asked for: "our Newtonians have the focuser on the right side of the OTA by default; don't show the focuser on the
+  left". In `scopeArt` the reflector's focuser, knobs and eyepiece (the view from above: flat on top, across, camera
+  forward) moved to the right of the tube, matching Setup's "On a Skyward it is on the right". In the pair it now
+  sits between the two telescopes; it clears the refractor. Checked in the browser.
+
+## Build 138 (Nov 29): phone-position pictures redrawn, picker is a swipe row of cards
+- Asked for: the "points here" star at the centre top with more space between it and the front of the tube, so the
+  telescope looks some distance toward the star; larger tiles; a more obvious focuser and eyepiece ("focusing knobs
+  or something"); swipe-selectable cards with room for a refractor and a Newtonian side by side (refractor: focuser
+  and eyepiece at the end away from the star); the less common positions as further cards in the same row.
+- Pictures (`scopeArt(refr, k)` draws one telescope with the phone on it, pointing up, tube middle at 0,0):
+  `mountPairSVG(k)` puts a reflector and a refractor side by side, each turned 24.7° to aim at one star at the centre
+  top, with a dotted sight line across the gap. The focuser is solid, with two knobs and the eyepiece. `mountSVG(k)`
+  (the small picture in the "Phone on the scope" strips) draws one telescope: a refractor when the telescope in use
+  has the eyepiece at the back (`lensView`), otherwise the reflector.
+- Picker: `mountCarHTML(attr, cur)` is a scroll-snap row of seven cards in `MOUNT_ORDER` (flat on top, on the side,
+  camera forward, then the two "turned round" positions and the two across the tube), titles and lines in
+  `MOUNT_CARD`. `mountCarInit(root)` runs the dots and the two arrow buttons (for a mouse) and opens the row on the
+  chosen card. The same row is used by the first-time question (`data-ask`, one tap answers) and by Change
+  (`data-mount`). Gone: the "Top of the phone points" switch, the "Other ways" fold, the "Another way" button and the
+  `'other'` answer from `wireMountAsk`/`askMount`, and `ob.other` in the first-time set-up. "No telescope yet" and
+  "Not sure yet" stay under the row.
+- Checked in the browser at phone and desktop width, Day and Night looks: first-time set-up, the tour, the pop-up
+  from Start, Change on the start screen. Not checked on a phone: how the swipe feels in the iPhone app.
+
 ## Build 137 (Nov 29): the Observe tile shows targets being marked and steered to
 - Asked for: the Observe button "a bit more obviously animated", showing "targets being indicated and navigated to".
   The tile now plays a short film on the real chart (`tileTick`, state in `tileNav`): a real object that is up (from

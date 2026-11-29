@@ -1832,42 +1832,37 @@ function mountCheckRead() {
  */
 const mountSet = () => !!(state.mountSet || state.dock || state.mountOk);
 let mountSkipped = false;   // "Not sure yet", this run only: flat on top is used and the question comes back next time
-const MOUNT_ASK = [['top-sky', 'Flat on top', 'Screen up, top of the phone pointing the same way as the telescope. The Skyward dock holds it this way.'],
-  ['side-sky', 'On the side', 'Screen facing out, top of the phone pointing the same way as the telescope.'],
-  ['camera', 'Camera forward', 'Phone camera pointed in the same direction as the telescope.'],
-  // No telescope yet (asked for): the phone is used in the hand, held up like a window (state.handheld; the pointing is
-  // the same as Looking along: out of the back of the phone). Picking any position on a telescope ends it.
-  ['hand', 'No telescope yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.']];
+// Build 138: the question shows the same swipe row of cards as the Change picker (every position, the common ones
+// first), so "Another way" is gone: one tap on any card answers it.
+// No telescope yet (asked for): the phone is used in the hand, held up like a window (state.handheld; the pointing is
+// the same as Camera forward: out of the back of the phone). Picking any position on a telescope ends it.
 function mountAskHTML(first = false, noHand = false) {
   return `<div class="mntask"><h3>${first ? 'First: how' : 'How'} will the phone sit on your telescope?</h3>
-    <p class="muted small">The app has to know this to point you the right way. Tap the one that matches. You can change it any time.</p>
-    ${MOUNT_ASK.filter(([k]) => !(noHand && k === 'hand')).map(([k, t, d]) => `<button class="mntopt" data-ask="${k}"><span class="mntpic" aria-hidden="true">${mountSVG(k)}</span><span class="mnttxt"><b>${t}</b><span class="muted">${d}</span></span></button>`).join('')}
-    <div class="btnrow"><button class="mini" data-ask="other">Another way</button><button class="mini" data-ask="skip">Not sure yet</button></div>
+    <p class="muted small">The app has to know this to point you the right way. Swipe through the pictures and tap the one that matches. You can change it any time.</p>
+    ${mountCarHTML('data-ask', mountSet() && !state.handheld ? state.mounting : null)}
+    ${noHand ? '' : `<button class="mntopt" data-ask="hand"><span class="mntpic" aria-hidden="true">${mountSVG('hand')}</span><span class="mnttxt"><b>No telescope yet</b><span class="muted">Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.</span></span></button>`}
+    <div class="btnrow"><button class="mini" data-ask="skip">Not sure yet</button></div>
     <p class="muted small" style="margin-bottom:0">However it is held, it must sit square to the tube and must not shift when you push the telescope.</p></div>`;
 }
-/** `done(how)`: 'set' (a picture was tapped), 'other' (wants the full set of positions: the caller opens them) or 'skip'. It runs inside the tap. */
+/** `done(how)`: 'set' (a picture was tapped) or 'skip'. It runs inside the tap. */
 function wireMountAsk(root, done) {
   root.querySelectorAll('[data-ask]').forEach((b) => { b.onclick = () => {
     const k = b.dataset.ask;
     if (k === 'skip') { mountSkipped = true; done('skip'); return; }
-    if (k !== 'other') { setMounting(k === 'hand' ? 'camera' : k); state.handheld = k === 'hand'; }
+    setMounting(k === 'hand' ? 'camera' : k); state.handheld = k === 'hand';
     state.mountSet = true; save();
-    if (k !== 'other') toast(state.handheld ? 'No telescope yet: hold the phone up, back toward the sky' : `Phone on the scope: ${MOUNTINGS[state.mounting].label.toLowerCase()}`, 3000);
-    done(k === 'other' ? 'other' : 'set');
+    toast(state.handheld ? 'No telescope yet: hold the phone up, back toward the sky' : `Phone on the scope: ${MOUNTINGS[state.mounting].label.toLowerCase()}`, 3000);
+    done('set');
   }; });
+  mountCarInit(root);
 }
-/** The question as a pop-up (from a "Choose" button, or from Start). "Another way" shows every position, then Carry on. */
+/** The question as a pop-up (from a "Choose" button, or from Start). */
 function askMount(done) {
-  const el = $('#dockq'), card = $('#dockq-card'), close = (how) => { el.classList.add('hidden'); done(how); };
-  const other = () => {
-    card.innerHTML = `<h3 style="margin-top:0">How does your phone sit?</h3><p class="muted small">Tap the picture that matches.</p>${mountPickerHTML()}
-      <div class="btnrow"><button id="dq-go" class="primary">Carry on</button></div>`;
-    wireMountPicker(card, () => other());
-    $('#dq-go').onclick = () => close('set');
-  };
+  const el = $('#dockq'), card = $('#dockq-card');
   card.innerHTML = mountAskHTML();
-  wireMountAsk(card, (how) => (how === 'other' ? other() : close(how)));
+  wireMountAsk(card, (how) => { el.classList.add('hidden'); done(how); });
   el.classList.remove('hidden');
+  mountCarInit(card);       // again now that it is on screen and has a width
 }
 const mountChecked = () => state.mountOk && state.mountOk.mount === state.mounting && Date.now() - state.mountOk.t < 14 * 3600e3;
 /**
@@ -1882,7 +1877,7 @@ function mountRowHTML(plain = false, at = 'align') {
   if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">Flat on top is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
   return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
-    <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on the tube.' : 'Tap the picture that matches how the phone sits on the tube.'}</p>${mountPickerHTML()}</div></div>`;
+    <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on it.' : 'Tap the picture that matches how the phone sits on the telescope.'}</p>${mountPickerHTML()}</div></div>`;
 }
 /** In the hand, the phone points the way it would on the tube: which edge (or the back) to aim at the sky for the position that is set. */
 function handHint() {
@@ -1891,9 +1886,9 @@ function handHint() {
     : `point the ${d[1] > 0 ? 'top' : d[1] < 0 ? 'bottom' : d[0] > 0 ? 'right' : 'left'} edge of the phone at the sky${d[1] > 0 ? ', like a TV remote' : ''}`;
 }
 function wireMountRow(redraw, root = document, at = 'align') {
-  const ask = $('.mr-ask', root); if (ask) { ask.onclick = () => askMount((how) => { if (how === 'other') mountRowOpen = at; redraw(); }); return; }
+  const ask = $('.mr-ask', root); if (ask) { ask.onclick = () => askMount(() => redraw()); return; }
   const b = $('.mr-change', root), pick = $('.mr-pick', root); if (!b || !pick) return;
-  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; };
+  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; if (open) mountCarInit(pick); };
   wireMountPicker(pick, (ch) => {
     if (ch) { state.mountOk = { mount: state.mounting, t: Date.now(), manual: true }; save(); toast(state.handheld ? 'No telescope: hold the phone up, back camera toward the sky.' : `Phone on the scope: ${MOUNTINGS[state.mounting].label.toLowerCase()}. Align again.`, 3500); }
     redraw();
@@ -4738,12 +4733,12 @@ function tileTick() {
 // range with its three routes (build one, get a kit, borrow one). It opens outside the app.
 const SKYWARD_URL = 'https://www.tentelescopes.com';
 const skywardLink = (text = 'See the Skyward telescopes') => `<a href="${SKYWARD_URL}" target="_blank" rel="noopener">${text}</a>`;
-let ob = null;                       // { step, hist, eps: Set of focal lengths ticked, extra: sizes typed in, custom, other, locate } while it shows
+let ob = null;                       // { step, hist, eps: Set of focal lengths ticked, extra: sizes typed in, custom, locate } while it shows
 const OB_EPS = [32, 25, 23, 20, 15, 10, 9, 6, 4];   // common eyepiece focal lengths, mm
 const OB_AFOV = 52;                  // apparent field assumed for an eyepiece the app knows nothing about (an ordinary Plössl); Setup can correct it
 const scopeLine = (q) => `${q.aperture} mm ${q.type === 'refractor' ? 'refractor' : q.type === 'sct' ? 'Schmidt-Cassegrain or Maksutov' : 'reflector'}, ${q.fl} mm focal length (f/${(q.fl / q.aperture).toFixed(1).replace(/\.0$/, '')})`;
 function startOnboard(atLaunch = false) {
-  ob = { step: 'have', hist: [], eps: null, extra: [], custom: false, other: false, locate: false };
+  ob = { step: 'have', hist: [], eps: null, extra: [], custom: false, locate: false };
   helpFrom = null; launchStage = null;
   if (!atLaunch) { $('#launch').style.animation = 'none'; $('#gate').classList.remove('hidden'); }
   renderOnboard(); $('#gate').scrollTop = 0;
@@ -4758,7 +4753,7 @@ function endOnboard(done, then) {
 function renderOnboard() {
   const el = $('#launch'), q = profile(), kit = /^sw/.test(state.active) && !q.custom;
   el.classList.add('gatehelp', 'onboard');
-  const go = (step) => { ob.hist.push(ob.step); ob.step = step; ob.custom = ob.other = false; renderOnboard(); $('#gate').scrollTop = 0; };
+  const go = (step) => { ob.hist.push(ob.step); ob.step = step; ob.custom = false; renderOnboard(); $('#gate').scrollTop = 0; };
   const n = { have: 1, scope: 2, eps: 3, phone: 4 }[ob.step];
   const head = (title, lead) => `${ob.hist.length ? '<button class="back" id="ob-back">‹ Back</button>' : ''}${n ? `<div class="obstep">Set-up · ${n} of 4</div>` : ''}<h2>${title}</h2>${lead ? `<p class="helplead">${lead}</p>` : ''}`;
   const skip = '<div class="obskip"><button class="mini" id="ob-skip">Skip set-up for now</button><p class="muted small">Everything here can be changed later in Setup.</p></div>';
@@ -4796,9 +4791,7 @@ function renderOnboard() {
       <p class="gpserr small" id="ob-err"></p>
       <div class="btnrow"><button class="primary" id="ob-next">Next</button><button id="ob-unsure">I'm not sure</button></div>${skip}`;
   } else if (ob.step === 'phone') {
-    h = `${head('The phone', '')}${ob.other
-      ? `<h3>How does your phone sit?</h3><p class="muted small">Tap the picture that matches.</p>${mountPickerHTML()}<div class="btnrow"><button class="primary" id="ob-next">Carry on</button></div>`
-      : mountAskHTML(false, true)}${skip}`;
+    h = `${head('The phone', '')}${mountAskHTML(false, true)}${skip}`;
   } else {
     const eps = q.eyepieces.map((e) => `${e.fl} mm (${Math.round(q.fl / e.fl)}×)`).join(', ');
     h = `${head('You’re set', '')}
@@ -4810,7 +4803,7 @@ function renderOnboard() {
   }
   el.innerHTML = h;
   const on = (sel, fn) => { const b = $(sel, el); if (b) b.onclick = fn; };
-  on('#ob-back', () => { ob.step = ob.hist.pop(); ob.custom = ob.other = false; renderOnboard(); });
+  on('#ob-back', () => { ob.step = ob.hist.pop(); ob.custom = false; renderOnboard(); });
   on('#ob-skip', () => endOnboard(false));
   on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('top-sky'); save(); } go('scope'); });
   on('#ob-no', () => { setMounting('camera'); state.handheld = true; state.mountSet = true; save(); go('done'); });
@@ -4839,8 +4832,7 @@ function renderOnboard() {
     on('#ob-unsure', () => go('phone'));
   }
   if (ob.step === 'phone') {
-    if (ob.other) { wireMountPicker(el, () => renderOnboard()); on('#ob-next', () => go('done')); }
-    else wireMountAsk(el, (how) => { if (how === 'other') { ob.other = true; renderOnboard(); } else go('done'); });
+    wireMountAsk(el, () => go('done'));
   }
   on('#ob-tour', () => endOnboard(true, 'tour'));
   on('#ob-start', () => endOnboard(true));
@@ -4921,7 +4913,7 @@ function renderHelp() {
   $('#h-back').onclick = () => (fromStart ? toStart() : showTab(backTo));
   if ($('#h-start')) $('#h-start').onclick = toStart;
   wireMountRow(renderHelp, el, 'help');
-  if ($('#hd-ask', el)) wireMountAsk($('#hd-ask', el), (how) => { if (how === 'other') mountRowOpen = 'help'; renderHelp(); });
+  if ($('#hd-ask', el)) wireMountAsk($('#hd-ask', el), () => renderHelp());
   helpDemoStart();
 }
 /**
@@ -5500,37 +5492,115 @@ async function cameraFind() {
   if (tab === 'camera') { renderCamera(); const c = $('#cam-pic'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 }
 
-// ---- Phone position picker: a small picture of each way the phone can sit on the tube ----
-// Phone positions (Build 122): three pictures (on top, on the side, camera along the tube), a switch for which end
-// the phone's top edge points to (on top / on the side only), and "across the tube" tucked under "Other ways".
-// All seven positions in MOUNTINGS can be told to the app this way.
-function mountSVG(k) {
-  const tube = '<rect x="30" y="10" width="36" height="96" rx="5" class="mt-tube"/><path d="M30 20h36" class="mt-rim"/><text x="48" y="7" class="mt-lab">points here ★</text><text x="48" y="117" class="mt-lab">back end</text>';
-  if (k === 'none') return `<svg viewBox="0 0 96 120" aria-hidden="true">${tube}<text x="48" y="72" class="mt-top" style="font-size:34px">?</text></svg>`;
-  if (k === 'hand') return '<svg viewBox="0 0 96 120" aria-hidden="true"><text x="74" y="22" class="mt-top" style="font-size:20px">★</text><g transform="rotate(24 48 74)"><rect x="33" y="44" width="30" height="60" rx="5" class="mt-ph"/><rect x="36" y="50" width="24" height="46" rx="2" class="mt-scr"/></g><path d="M58 46 68 30m-8.500 1.500 8.500-1.500 1 8.500" class="mt-arrow"/></svg>';
-  const side = k.startsWith('side'), top = k.startsWith('top');
-  const foc = side ? '<circle cx="48" cy="29" r="6.5" class="mt-foc"/><circle cx="48" cy="29" r="3" class="mt-foc"/>' : '<rect x="66" y="23" width="10" height="11" rx="1.5" class="mt-foc"/>';
-  let ph = '';
-  if (top || side) {
-    const up = k.endsWith('sky');
-    ph = `<rect x="37" y="42" width="22" height="44" rx="3.5" class="mt-ph"/><rect x="39" y="${up ? 47 : 44.5}" width="18" height="36.5" rx="1.5" class="mt-scr"/><rect x="44" y="${up ? 43.6 : 82.6}" width="8" height="1.8" rx=".9" class="mt-ear"/><text x="48" y="${up ? 54.5 : 79}" class="mt-top">top</text>`;
-  } else if (k.startsWith('across')) {
-    const right = k === 'across-left';     // left edge to the sky end means the phone's top edge points to the right in this picture
-    ph = `<rect x="26" y="53" width="44" height="22" rx="3.5" class="mt-ph"/><rect x="${right ? 28.5 : 31}" y="55" width="36.5" height="18" rx="1.5" class="mt-scr"/><rect x="${right ? 66.6 : 27.6}" y="60" width="1.8" height="8" rx=".9" class="mt-ear"/><text x="${right ? 58 : 38}" y="66.5" class="mt-top">top</text>`;
+// ---- Phone position pictures and picker ----
+// Build 138 (asked for): the pictures were redrawn and the picker became a swipe row of larger cards.
+//  - The "points here" star sits at the centre top with clear sky between it and the front of the tube, and a dotted
+//    sight line, so the telescope reads as looking some way off toward the star.
+//  - The focuser is drawn solid, with its two focus knobs and the eyepiece, so the eyepiece end is easy to spot.
+//  - Each card shows two telescopes side by side, each under its own star: a reflector (Newtonian: eyepiece near the
+//    front) and a refractor (lens at the front, focuser and eyepiece at the back end, away from the star).
+//  - Every position in MOUNTINGS has its own card, the three common ones first (order: MOUNT_ORDER). That replaces the old "top of the
+//    phone points" switch and the "Other ways" fold.
+// The small picture in the "Phone on the scope" strips draws one telescope: the kind the person owns.
+
+/**
+ * One telescope with the phone on it in position `k`, drawn pointing straight up the page with the middle of its tube
+ * at 0,0 (the caller places and turns it). `refr`: a refractor; otherwise a Newtonian reflector. `k` 'none' draws a
+ * question mark where the phone would go.
+ * On top, across and camera forward are seen looking down on the top of the tube. On the side is seen looking at the
+ * RIGHT side of the tube, for both telescopes (Build 140, asked for: the two must match): the phone is on that side,
+ * a Newtonian's focuser faces the viewer, and the top of the tube is to the left in the picture, so a refractor's
+ * eyepiece (it points up out of the diagonal) sticks out to the left. Before, the refractor was drawn from its left side. Seen from above, the Newtonian's focuser is on the right of the tube (Build 139, asked
+ * for: that is where a Skyward has it; standing behind the telescope, looking the way it points).
+ */
+function scopeArt(refr, k) {
+  const side = k.startsWith('side');
+  let s;
+  if (refr) {
+    s = '<rect x="-14" y="-46" width="28" height="19" rx="2.5" class="mt-tube"/><path d="M-10.5-39.500Q0-44 10.5-39.5" class="mt-rim"/>'   // dew shield and the lens inside it
+      + '<rect x="-11" y="-27" width="22" height="65" class="mt-tube"/>'
+      + '<rect x="-6" y="38" width="12" height="9" class="mt-foc"/>'      // focuser
+      + (side ? '<circle cx="0" cy="42.5" r="2.8" class="mt-knob"/>' : '<circle cx="-10" cy="42.5" r="2.8" class="mt-knob"/><circle cx="10" cy="42.5" r="2.8" class="mt-knob"/>')   // its knobs stick out left and right: from the side, the near one faces the viewer
+      + (side ? '<rect x="-6" y="47" width="12" height="11" rx="2" class="mt-foc"/><rect x="-17" y="48.5" width="11" height="8" rx="1.5" class="mt-eye"/>'
+        : '<rect x="-7" y="47" width="14" height="13" rx="2" class="mt-foc"/><circle cx="0" cy="53.5" r="4.2" class="mt-eye"/>');
   } else {
-    ph = '<rect x="28" y="92" width="40" height="5" rx="2" class="mt-ph"/><circle cx="48" cy="88" r="2.6" class="mt-ear"/><path d="M48 80V40m-5 7 5-7 5 7" class="mt-arrow"/>';
+    s = '<rect x="-15" y="-46" width="30" height="92" rx="4" class="mt-tube"/><path d="M-15-39h30" class="mt-rim"/><path d="M-15 40h30" class="mt-rim"/>'   // open front end, and the mirror at the back
+      + (side ? '<circle cx="0" cy="-40" r="2.8" class="mt-knob"/><circle cx="0" cy="-18" r="2.8" class="mt-knob"/><circle cx="0" cy="-29" r="8" class="mt-foc"/><circle cx="0" cy="-29" r="4.2" class="mt-eye"/>'
+        : '<circle cx="20.5" cy="-39.5" r="2.8" class="mt-knob"/><circle cx="20.5" cy="-18.5" r="2.8" class="mt-knob"/><rect x="15" y="-36.5" width="11" height="15" rx="1.5" class="mt-foc"/><rect x="26" y="-33" width="9" height="8" rx="1.5" class="mt-eye"/>');
   }
-  return `<svg viewBox="0 0 96 120" aria-hidden="true">${tube}${k === 'camera' ? '' : foc}${ph}</svg>`;
+  let ph;
+  if (k === 'none') ph = '<text x="0" y="18" class="mt-top" style="font-size:32px">?</text>';
+  else if (k.startsWith('top') || side) {
+    const up = k.endsWith('sky');           // the top of the phone points the same way as the telescope
+    ph = `<rect x="-10" y="-13" width="20" height="41" rx="3.5" class="mt-ph"/><rect x="-8" y="${up ? -8 : -11}" width="16" height="34" rx="1.5" class="mt-scr"/><rect x="-5" y="${up ? -11.6 : 24.2}" width="10" height="2.4" rx="1.2" class="mt-ear"/><text x="0" y="${up ? -0.5 : 20.5}" class="mt-top">top</text>`;
+  } else if (k.startsWith('across')) {
+    const right = k === 'across-left';      // left edge toward the star: the top of the phone points to the right in the picture
+    ph = `<rect x="-20.5" y="-3" width="41" height="20" rx="3.5" class="mt-ph"/><rect x="${right ? -18.5 : -15.5}" y="-1" width="34" height="16" rx="1.5" class="mt-scr"/><rect x="${right ? 16.2 : -18.6}" y="2" width="2.4" height="10" rx="1.2" class="mt-ear"/><text x="${right ? 8.5 : -8.5}" y="9.5" class="mt-top">top</text>`;
+  } else {
+    // camera forward: the phone stands on the tube, seen edge-on from above, its back camera looking along the telescope
+    ph = '<rect x="-13" y="24" width="26" height="5.5" rx="2.5" class="mt-ph"/><circle cx="0" cy="20.5" r="2.8" class="mt-ear"/><path d="M0 12V-24m-5 7 5-7 5 7" class="mt-arrow"/>';
+  }
+  return s + ph;
+}
+/** The small picture for the strips and rows: one telescope (the kind in use) under the star. 'none': not chosen yet. 'hand': the phone held up, no telescope. */
+function mountSVG(k) {
+  if (k === 'hand') return '<svg viewBox="0 0 96 120" aria-hidden="true"><text x="74" y="22" class="mt-top" style="font-size:20px">★</text><g transform="rotate(24 48 74)"><rect x="33" y="44" width="30" height="60" rx="5" class="mt-ph"/><rect x="36" y="50" width="24" height="46" rx="2" class="mt-scr"/></g><path d="M58 46 68 30m-8.500 1.500 8.500-1.500 1 8.500" class="mt-arrow"/></svg>';
+  let refr = false; try { refr = lensView(profile()); } catch { /* no telescope chosen yet: draw the reflector */ }
+  // Cropped close (the picture is only about 50 px wide on screen): star, a short sight line, then the telescope.
+  return `<svg viewBox="16 0 64 104" aria-hidden="true"><text x="48" y="11" class="mt-star" style="font-size:12px">★</text><path d="M48 15V22" class="mt-sight"/><g transform="translate(48 ${refr ? 57 : 59}) scale(.74)">${scopeArt(refr, k)}</g></svg>`;
+}
+/**
+ * The large picture on a picker card: a reflector (left) and a refractor (right), each with the phone in position `k`.
+ * Build 143 (asked for): each telescope stands straight up the page under a star of its own. Before, both leaned in
+ * to share one star at the centre top, and the leaning refractor read as almost upside down.
+ */
+function mountPairSVG(k) {
+  // Tube middles at (60, 136) and (160, 136), drawn 1.2× size; each star is straight above, with the dotted sight line across the gap.
+  const one = (refr) => { const x = refr ? 160 : 60; return `<text x="${x}" y="9.5" class="mt-lab">points here</text><text x="${x}" y="28.5" class="mt-star">★</text><g transform="translate(${x} 136) scale(1.2)"><path d="M0-51V-83" class="mt-sight"/>${scopeArt(refr, k)}</g>`; };
+  return `<svg viewBox="0 0 220 212" aria-hidden="true">${one(false)}${one(true)}</svg>`;
+}
+// The cards in the order they are swiped through. Camera forward comes first (Build 144, asked for: "option 3 should
+// be option 1"), then flat on top and on the side, then the less common ones. Title and one line each; the long form
+// for screen readers is MOUNTINGS[k].label.
+const MOUNT_ORDER = ['camera', 'top-sky', 'side-sky', 'top-mirror', 'side-mirror', 'across-left', 'across-right'];
+const MOUNT_CARD = {
+  'top-sky': ['Flat on top', 'Screen up. Top of the phone points the same way as the telescope. The Skyward dock holds it this way.'],
+  'side-sky': ['On the side', 'Screen facing out. Top of the phone points the same way as the telescope. Both are seen from the right-hand side, so the reflector’s focuser faces you.'],
+  'camera': ['Camera forward', 'Phone camera pointed in the same direction as the telescope.'],
+  'top-mirror': ['Flat on top, turned round', 'Screen up. Top of the phone points the opposite way to the telescope. At a reflector you stand near the front, so the screen then reads the right way up from the eyepiece.'],
+  'side-mirror': ['On the side, turned round', 'Screen facing out. Top of the phone points the opposite way to the telescope. Both are seen from the right-hand side.'],
+  'across-left': ['Across the tube, left edge ahead', 'Left edge of the phone points the same way as the telescope.'],
+  'across-right': ['Across the tube, right edge ahead', 'Right edge of the phone points the same way as the telescope.'],
+};
+/**
+ * The swipe row of cards. `attr` is the data attribute each card carries ('data-ask' in the first-time question,
+ * 'data-mount' in the Change picker); `cur` is the position to mark as chosen, or null.
+ */
+function mountCarHTML(attr, cur) {
+  const cap = '<span class="mntcap"><span>Reflector<i>eyepiece near the front</i></span><span>Refractor<i>eyepiece at the back</i></span></span>';
+  return `<div class="mntcar" role="group" aria-label="Ways the phone can sit on the telescope">${MOUNT_ORDER.map((k) => `<button class="mntcard${k === cur ? ' on' : ''}" ${attr}="${k}" aria-pressed="${k === cur}" aria-label="${esc(MOUNTINGS[k].label)}">${k === cur ? '<span class="mnttag">Chosen</span>' : ''}${mountPairSVG(k)}${cap}<b>${MOUNT_CARD[k][0]}</b><span class="mntsub">${MOUNT_CARD[k][1]}</span></button>`).join('')}</div>
+    <div class="mntdots"><button class="mntarrow" data-step="-1" aria-label="Previous way">‹</button>${MOUNT_ORDER.map(() => '<i></i>').join('')}<button class="mntarrow" data-step="1" aria-label="Next way">›</button></div>`;
+}
+/**
+ * Brings a swipe row to life: the dots follow the swipe, the arrows step one card (for a mouse), and it opens on the
+ * chosen card. Safe to call again (after a hidden row is shown, its widths are only known then).
+ */
+function mountCarInit(root) {
+  const car = $('.mntcar', root); if (!car) return;
+  const cards = [...car.children], dots = [...root.querySelectorAll('.mntdots i')], arrows = [...root.querySelectorAll('.mntarrow')];
+  const mid = (c) => c.offsetLeft + c.offsetWidth / 2;
+  const at = () => { const m = car.scrollLeft + car.clientWidth / 2; let best = 0; cards.forEach((c, i) => { if (Math.abs(mid(c) - m) < Math.abs(mid(cards[best]) - m)) best = i; }); return best; };
+  const mark = () => { const i = at(); dots.forEach((d, j) => d.classList.toggle('on', j === i)); arrows.forEach((a) => { a.disabled = (+a.dataset.step < 0 ? i === 0 : i === cards.length - 1); }); };
+  const to = (i, smooth) => { const c = cards[Math.max(0, Math.min(cards.length - 1, i))]; car.scrollTo({ left: mid(c) - car.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' }); };
+  car.onscroll = mark;
+  arrows.forEach((a) => { a.onclick = () => to(at() + +a.dataset.step, true); });
+  const on = cards.findIndex((c) => c.classList.contains('on'));
+  if (car.clientWidth) to(on < 0 ? 0 : on, false);
+  mark();
 }
 function mountPickerHTML() {
-  const cur = state.handheld ? 'hand' : state.mounting, end = cur.endsWith('mirror') ? 'mirror' : 'sky', flips = cur.startsWith('top') || cur.startsWith('side');
-  const tile = (k) => { const v = MOUNTINGS[k]; return `<button class="mnt${k === cur ? ' on' : ''}" data-mount="${k}" aria-pressed="${k === cur}" aria-label="${esc(v.label)}">${mountSVG(k)}<b>${esc(v.where)}</b><span>${esc(v.tile)}</span></button>`; };
-  const across = cur.startsWith('across');
-  return `<div class="mnt-grid">${[`top-${end}`, `side-${end}`, 'camera'].map(tile).join('')}</div>
-    ${flips ? `<div class="mnt-end"><span>Top of the phone points:</span><div class="chips">${[['sky', 'Same way as the telescope'], ['mirror', 'Opposite way']].map(([e, l]) => `<button data-end="${e}" class="${e === end ? 'on' : ''}" aria-pressed="${e === end}">${l}</button>`).join('')}</div>
-      <p class="muted small" style="margin:2px 0 0">The app's screen doesn't rotate. At a Newtonian you stand near the front of the tube, so with the top of the phone pointing the opposite way the screen reads the right way up from the eyepiece.</p></div>` : ''}
-    <details class="more mnt-other"${across ? ' open' : ''}><summary>Other ways</summary><div class="mnt-grid">${['across-left', 'across-right'].map(tile).join('')}</div></details>
-    <p class="muted small">In the pictures the telescope points up the page, toward the star. The little bar and the word “top” mark the top of the phone. ${cur.startsWith('side') ? 'On the side, the round focuser is facing you.' : ''}</p>
+  return `${mountCarHTML('data-mount', state.handheld ? null : state.mounting)}
+    <p class="muted small">Swipe for more ways. Each picture shows two kinds of telescope, each pointing up at its star: a reflector on the left and a refractor on the right. The bright bar and the word “top” mark the top of the phone.</p>
     ${state.handheld ? '' : '<div class="btnrow"><button class="mini" data-hand>No telescope: I am using the phone in my hand</button></div>'}`;
 }
 function setMounting(k) {
@@ -5542,10 +5612,9 @@ function setMounting(k) {
 function wireMountPicker(root, after) {
   // Any position on a telescope ends "no telescope yet"; that counts as a change even when the pointing stays the same.
   const pick = (k, hand = false) => { const was = !!state.handheld; state.handheld = hand; const ch = setMounting(k) || was !== hand; if (was !== hand) { state.mountSet = true; save(); } after(ch); };
-  root.querySelectorAll('.mnt').forEach((b) => { b.onclick = () => pick(b.dataset.mount); });
-  // The end switch keeps the position (on top / on the side) and turns the phone round.
-  root.querySelectorAll('[data-end]').forEach((b) => { b.onclick = () => pick(`${state.mounting.split('-')[0]}-${b.dataset.end}`); });
+  root.querySelectorAll('[data-mount]').forEach((b) => { b.onclick = () => pick(b.dataset.mount); });
   root.querySelectorAll('[data-hand]').forEach((b) => { b.onclick = () => pick('camera', true); });
+  mountCarInit(root);
 }
 function launch(dest) {
   if (!siteKnown() && !locAsked && !state.locNever) { askLocation(dest); return; }

@@ -381,17 +381,15 @@ textarea.dlgin { resize: vertical; }
 .whereami a { display: inline-block; padding: 12px 4px; margin: -12px 0; }
 #toast { cursor: pointer; }
 
-/* Phone position picker */
-.mnt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 8px 0; }
-.mnt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; min-height: 44px; text-align: center; line-height: 1.25; }
-.mnt svg { width: 100%; max-width: 92px; height: auto; }
-.mnt b { font-size: 13px; }
-.mnt span { font-size: 11.5px; color: var(--dim); }
-.mnt.on { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi) inset; }
-.mnt.on b { color: var(--hi); }
-.mt-tube { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .55; }
-.mt-rim { stroke: currentColor; stroke-width: 1; opacity: .35; fill: none; }
-.mt-foc { fill: none; stroke: currentColor; stroke-width: 1.3; opacity: .55; }
+/* Phone position pictures (redrawn in Build 138). The telescope is drawn in the text colour, the phone in the highlight. */
+.mt-tube { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .6; }
+.mt-rim { stroke: currentColor; stroke-width: 1.1; opacity: .4; fill: none; }
+/* the focuser, its knobs and the eyepiece are solid so the eyepiece end is easy to spot */
+.mt-foc { fill: currentColor; fill-opacity: .2; stroke: currentColor; stroke-width: 1.4; }
+.mt-eye { fill: currentColor; fill-opacity: .55; stroke: currentColor; stroke-width: 1.4; }
+.mt-knob { fill: currentColor; }
+.mt-sight { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: .1 4.5; opacity: .6; }
+.mt-star { font-size: 15px; fill: var(--hi); text-anchor: middle; }
 .mt-ph { fill: var(--panel); stroke: var(--hi); stroke-width: 1.8; }
 .mt-scr { fill: var(--hi); opacity: .22; }
 .mt-ear { fill: var(--hi); }
@@ -667,10 +665,6 @@ html.dlg-open #dlg .hdbody { touch-action: pan-y; }
 .hdcard .hdswipe { text-align: center; margin: 10px 0 4px; }
 html.dlg-open #dlg .hdcard { touch-action: pan-y; }
 /* Phone position: which end the phone's top edge points to (Build 122) */
-.mnt-end { margin: 4px 0 8px; }
-.mnt-end > span { font-size: 14px; }
-.mnt-end .chips { margin: 4px 0; }
-.mnt-other summary { font-size: 14px; }
 /* Shared race start (Build 123) */
 .gwait { text-align: center; }
 .gwait-n { font-size: 44px; font-weight: 700; color: var(--hi); line-height: 1.1; margin-top: 4px; }
@@ -859,3 +853,25 @@ dl.obsum { margin: 10px 0; } dl.obsum dt { font-size: 13px; color: var(--dim); m
 .stagehead h2 { margin: 0; }
 #launch .back { margin-bottom: 4px; }
 .lgrid button.act { position: relative; }
+
+/* ---- Build 138: phone-position cards in a swipe row ---- */
+/* One card fills most of the width and the next one peeks in at the edge, which is the hint that it swipes. */
+.mntcar { position: relative; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; margin: 10px -4px 0; padding: 2px 9% 6px; }
+.mntcar::-webkit-scrollbar { display: none; }
+button.mntcard { position: relative; flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 10px 12px 14px; text-align: center; line-height: 1.3; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--fg); }
+.mntcard svg { display: block; width: 100%; max-width: 300px; height: auto; }
+.mntcard svg .mt-lab { font-size: 9px; }
+.mntcard svg .mt-star { font-size: 17px; }
+.mntcard > b { margin-top: 8px; font-family: var(--round); font-size: 18px; font-weight: 600; color: var(--hi); }
+.mntsub { font-size: 14px; line-height: 1.35; color: var(--dim); }
+/* the two names under the two telescopes */
+.mntcap { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 300px; font-size: 12.5px; font-weight: 600; opacity: .85; }
+.mntcap i { display: block; font-style: normal; font-weight: 400; font-size: 11.5px; color: var(--dim); }
+button.mntcard.on { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi) inset; }
+.mnttag { position: absolute; top: 8px; right: 10px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--hi); border: 1px solid var(--hi); background: var(--panel); }
+/* where you are in the row, and arrows for a mouse */
+.mntdots { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 2px 0 8px; }
+.mntdots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.mntdots i.on { background: var(--hi); }
+button.mntarrow { min-width: 44px; min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--hi); font-size: 24px; line-height: 1; }
+button.mntarrow:disabled { opacity: .25; }
