@@ -715,6 +715,13 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 149 (Nov 29): one leftover "10", and screenshots for sharing
+- The Push race line on the Play page still said "Fastest to all 10 wins" (game.js `STYLES.push.desc`). A quick
+  race is eight now and a plan race is however long the plan is, so it reads "Fastest to all the targets wins".
+- `media/shots/` (repo root, outside `docs/` so it is not served as part of the app or copied into the iPhone
+  bundle): three phone-size screenshots (start screen, Observe part way through a push, a built plan) for posts
+  and the README. Taken in the browser with simulated sensors and a Toronto test location.
+
 ## Build 148 (Nov 29): the Observe chart is edge to edge all the time; the corner button is a real maximise
 - Feedback on 147: "Still not using the full width. It's basically the most important view of the whole app.
   Consider what can be sacrificed to get it back to full width, or make that maximize button truly effective."
