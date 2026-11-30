@@ -32,7 +32,8 @@ state ("Not aligned", "Synced 4 min ago").
   the phone sits on it. It can be run again from Setup.
 - **Start screen**: tonight at a glance (dark or not, the Moon, how dark the sky is here, the seeing, and the
   hour-by-hour forecast when online), the "Phone on the scope" strip, and two tiles: **Observe** and **Plan & play**.
-  Each tile is a small live preview of what it leads to.
+  Each tile is a small live preview of what it leads to. Once a plan is made, two more buttons appear:
+  **Observe your plan** and **Game your plan** (race it against the stopwatch).
 - **How this app works**: a two-minute tour with a live sky chart you steer by moving the phone, and astronomy terms
   explained.
 - Before observing or playing, the app offers the checks that matter for that activity (location, Blocked sky, Sky

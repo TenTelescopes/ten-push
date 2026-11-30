@@ -4566,7 +4566,7 @@ const ACTIVITIES = [
 /** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
 const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'A timed race, or the Messier Marathon', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
 /** Where each destination lands, as the step bar names it ("Skip → Play"). */
-const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', play: 'Play', plan: 'Plan', resume: 'Your plan' };
+const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', play: 'Play', planrace: 'Your race', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
   check: ['Phone check-up', 'optional, 4 min, once per phone: how far to trust the arrows'],
   sky: ['Sky darkness check', '30 s, once fully dark: count Little Dipper stars'],
@@ -4663,6 +4663,11 @@ function renderLaunch() {
   const M = state.marathon, marOn = !!M && !M.over && M.night === nightOf(sky).id, marFound = marOn ? Object.keys(M.found).length : 0;
   const raceOn = !!game && ['ready', 'count', 'play'].includes(game.phase);   // a race set up or running: one tap back to it
   const playOn = raceOn ? 'Back to your race' : marOn ? `Carry on with the Marathon: ${marFound} found` : '';
+  // Build 157 (asked for): with a plan made, the home page offers two buttons side by side: Observe your plan (work
+  // through it target by target) and Game your plan (race it against the stopwatch; needs two targets or more). A
+  // race already set up or running keeps its own "Back to your race" button and the Game button steps aside.
+  const nRace = planRaceObjs().length, canObs = !!(pp && pp.next), canGame = nRace >= 2 && !raceOn && !!planProgress();
+  const planBtns = canObs || canGame ? `<div class="planbtns">${canObs ? `<button id="l-resume" class="primary"><b>Observe your plan</b><span>${pp.done ? `${pp.done} of ${pp.total} done` : `${pp.total} target${pp.total === 1 ? '' : 's'}, one by one`}</span></button>` : ''}${canGame ? `<button id="l-gameplan" class="primary"><b>Game your plan</b><span>Race its ${nRace} targets</span></button>` : ''}</div>` : '';
   const resumeBtn = pp && pp.next ? `<button id="l-resume" class="primary" style="width:100%;margin:6px 0 2px">${pp.done ? `Carry on with your plan: ${pp.done} of ${pp.total} done` : `Observe your plan: ${pp.total} target${pp.total === 1 ? '' : 's'}`}</button>` : '';
   if (launchStage === 'plan') {
     // ---- Plan & play: the two halves of a planned night. Planning needs no telescope and no sensors; a game starts
@@ -4733,7 +4738,7 @@ function renderLaunch() {
     <details class="more tdetail"><summary>Tonight in detail</summary><p class="tonight">${esc(tonightLine())}</p><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
     <div class="whereline"><span class="muted small">${ICON.pin}${whereText()}</span><button id="l-loc" class="mini">Update location</button></div>
     ${mountRowHTML(true, 'start')}
-    ${resumeBtn}
+    ${planBtns}
     ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
     <div class="lgrid two">${ACTIVITIES.map(([k, t, sub]) => `<button class="act tile" data-act="${k}" aria-label="${t}: ${sub}">${tilePreviewHTML(k)}<span class="tcap"><b>${t}</b><span class="muted">${TILE_SUB[k]}</span></span></button>`).join('')}</div>
@@ -4752,6 +4757,7 @@ function renderLaunch() {
   $('#l-shade').onclick = (e) => { e.stopPropagation(); openShade(); };
   if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('start');
   if ($('#l-mar')) $('#l-mar').onclick = () => openPlay('start');
+  if ($('#l-gameplan')) $('#l-gameplan').onclick = () => launch('planrace');
   applyTheme();
   tileAnimStart();
 }
@@ -5752,7 +5758,8 @@ function launch(dest) {
   state.seenIntro = true; state.welcomed = true;
   if (!state.launch.check && !lastCheck()) state.skipCheck = true;   // chose not to test: don't nag about it later
   save();
-  flow = { steps: stepsFor(dest === 'resume' ? 'observe' : dest), i: -1, dest, started: false, quiet: dest === 'plan' };
+  // 'planrace' (Game your plan, Build 157) runs star alignment first when the telescope is not aligned, and nothing else.
+  flow = { steps: dest === 'planrace' ? (alignedNow() ? [] : ['align']) : stepsFor(dest === 'resume' ? 'observe' : dest), i: -1, dest, started: false, quiet: dest === 'plan' };
   $('#gate-msg').innerHTML = '';
   // Planning needs no sensors, so it doesn't ask for motion access; "Start observing" asks later, when it's needed.
   if (dest === 'plan' || (sensors && sensors.fresh())) { $('#gate').classList.add('hidden'); if (sensors) keepAwake(); flowNext(); return; }
@@ -5784,6 +5791,13 @@ function goActivity(d) {
   if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
   else if (d === 'plan') showTab('plan');
   else if (d === 'game' || d === 'play') showTab('game');
+  else if (d === 'planrace') {
+    // Game your plan: the plan becomes a race, waiting on its Start button. Not aligned (the step was skipped)? Then it
+    // is the Play page, which says alignment comes first. A race already under way is left alone.
+    showTab('game');
+    const busy = !!game && ['ready', 'count', 'play'].includes(game.phase);
+    if (!busy && alignedNow() && planRaceObjs().length >= 2) racePlan();
+  }
   else if (d === 'resume') { const nx = planNext(); if (nx) { state.target = nx.key; save(); showTab('push'); } else showTab('plan'); }
   else showTab('find');
 }

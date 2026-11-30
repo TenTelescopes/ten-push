@@ -900,3 +900,8 @@ body.skymax[data-tab="push"] #tab-push .actionbar { padding-bottom: calc(8px + v
 body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 /* Build 154: the coma corrector switch on the full-screen eyepiece view, lit while the corrector is on */
 #epz-cc.on { border-color: var(--hi); color: var(--hi); }
+/* Build 157: the home page's two plan buttons, side by side (one alone takes the full width) */
+.planbtns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin: 8px 0 2px; }
+.planbtns button { display: block; min-height: 58px; padding: 9px 10px; text-align: center; line-height: 1.25; }
+.planbtns button b { display: block; font-family: var(--round); font-size: 16px; font-weight: 600; }
+.planbtns button span { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; opacity: .82; }

@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 157 (Nov 30): the home page offers "Observe your plan" and "Game your plan"
+- Asked for: "On the home page should have two buttons, observe your plan or game your plan."
+- With a plan made (and its session not long over), the start screen shows two buttons side by side under the
+  phone strip (`planBtns`, `.planbtns`): **Observe your plan** (as before: the plan's start-up screen, then target
+  by target) and **Game your plan** (new, needs two or more targets). One alone takes the full width. The single
+  full-width "Observe your plan" button it replaces is still what the Plan & play screen shows.
+- Game your plan is `launch('planrace')`: location and phone position are asked if unknown, the sensors start,
+  star alignment runs if the telescope is not aligned (a race follows the arrows), then `goActivity` opens Play and
+  calls `racePlan()`, so the plan is waiting on its Start button. Alignment skipped: the Play page, which says to
+  align first. A race already set up or running is left alone, and the home page shows "Back to your race" instead.
+- Checked in the browser with simulated sensors. Not checked on a phone.
+
 ## Build 156 (Nov 30): four loose ends
 Asked for as a set ("clear the loose ends").
 - **One spelling for Almach.** The RASC double-star list calls Gamma Andromedae "Almaak" and the bright-star list
