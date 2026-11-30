@@ -2357,7 +2357,7 @@ function renderLobby(el) {
       <div class="btnrow"><button id="g-new" class="primary big" ${aligned ? '' : 'disabled'}>New race</button></div>
       <div class="btnrow"><button id="g-scan">Join a friend's race</button><button id="g-paste" class="mini">Paste a code</button></div>
       <details class="more"><summary>Leaderboard and your name</summary>
-        <label class="field"><span>Your name on the leaderboard</span><input id="g-name" value="${esc(state.player || '')}" placeholder="e.g. Bryan" maxlength="24"></label>
+        <label class="field"><span>Your name on the leaderboard</span><input id="g-name" value="${esc(state.player || '')}" placeholder="e.g. Alex" maxlength="24"></label>
         <label class="field"><span>Observing site <span class="muted small">(optional)</span></span><input id="g-site" value="${esc(state.siteName || '')}" placeholder="e.g. Torrance Barrens" maxlength="40"></label>
         <div class="btnrow"><button id="g-board">Show leaderboard</button></div>
         <div id="g-boardbox"></div></details></div>

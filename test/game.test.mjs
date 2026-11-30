@@ -27,15 +27,15 @@ ok(routed <= naive && new Set(R).size === T.length, `route shorter than pick ord
   const best = Math.min(...perm(S).map(pathLength)); const got = pathLength(routeOrder(S));
   ok(got <= best * 1.05, `route within 5% of optimal on 7 targets (${got.toFixed(1)}° vs best ${best.toFixed(1)}°)`); }
 // codes
-const code = encodeChallenge({ style: 'hop', tokens: R.map(tokenFor), created: night.getTime(), host: 'Bryan' });
+const code = encodeChallenge({ style: 'hop', tokens: R.map(tokenFor), created: night.getTime(), host: 'Alex' });
 const dc = decodeChallenge(code);
-ok(dc.style === 'hop' && dc.tokens.join() === R.map(tokenFor).join() && dc.host === 'Bryan', `challenge round-trips (${code.length} chars)`);
+ok(dc.style === 'hop' && dc.tokens.join() === R.map(tokenFor).join() && dc.host === 'Alex', `challenge round-trips (${code.length} chars)`);
 const idx = buildTokenIndex(sky.objects); ok(dc.tokens.every((t) => idx.has(t)), 'every token resolves to a catalog object');
 { const all = sky.objects.filter((o) => !o.key.startsWith('st:') && !o.key.startsWith('as:')); const toks = all.map(tokenFor); const dup = toks.filter((t, i) => toks.indexOf(t) !== i);
   ok(dup.length === 0, `tokens are unique across the catalog (${all.length} objects${dup.length ? ', dupes: ' + [...new Set(dup)].join(' ') : ''})`); }
 let threw = false; try { decodeChallenge(code.replace('hop', 'push')); } catch (e) { threw = true; } ok(threw, 'tampered challenge rejected');
-const res = { challenge: challengeId(code), player: 'Bryan', style: 'hop', found: 9, targets: 10, totalSec: 754.3, penaltySec: 120, splits: [40, 61, null, 80] };
-const rr = decodeResult(encodeResult(res)); ok(rr.found === 9 && rr.totalSec === 754 && rr.splits[2] === null && rr.player === 'Bryan', 'result round-trips');
+const res = { challenge: challengeId(code), player: 'Alex', style: 'hop', found: 9, targets: 10, totalSec: 754.3, penaltySec: 120, splits: [40, 61, null, 80] };
+const rr = decodeResult(encodeResult(res)); ok(rr.found === 9 && rr.totalSec === 754 && rr.splits[2] === null && rr.player === 'Alex', 'result round-trips');
 threw = false; try { decodeResult(encodeResult(res).replace('|9|', '|10|')); } catch (e) { threw = true; } ok(threw, 'edited result (9→10 found) rejected');
 // ranking: more found beats faster
 const ranked = rank([{ found: 9, totalSec: 300 }, { found: 10, totalSec: 900 }, { found: 10, totalSec: 600 }]);

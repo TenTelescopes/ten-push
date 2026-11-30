@@ -2,60 +2,163 @@
 
 **Try it on a phone:** https://tentelescopes.github.io/skyward-pushto/ (GitHub Pages, served from `docs/`)
 
-Offline push-to guidance and sensor testing for Ten Telescopes' **Skyward 150 Compact** and **Skyward 200 Visual**.
-The phone rides in the Skyward bridge mount (screen up, top edge toward the sky end) and tells you which way to push.
+A phone app for hand-guided telescopes. The phone rides on the telescope, and the app shows which way to push, and
+how far, to reach the target you picked. It is made for Ten Telescopes' **Skyward 150 Compact** and
+**Skyward 200 Visual**, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
+With no telescope at all, hold the phone up to the sky and it shows what is there.
 
-Everything runs on the phone: catalog, star positions, planets and Moon (computed on-device), and all pointing math.
-No network is needed after installation. GPS is optional and also works with no cell signal.
+<p>
+  <img src="media/shots/start.png" alt="Start screen" width="230">
+  <img src="media/shots/observe.png" alt="Observe: part way through a push to Saturn" width="230">
+  <img src="media/shots/plan.png" alt="A plan for the night" width="230">
+</p>
+
+**Status: beta.** The web app is the version to test. An iPhone app (the same code in a Capacitor shell) is in
+TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
+sensors; `HANDOFF.md` records, build by build, what was and was not tried on a real phone.
+
+The catalogue, star positions, planets, Moon and all the pointing math run on the phone, so observing needs no signal.
+A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data),
+this week's highlights and the aurora outlook, and the online leaderboard.
 
 ## What's in it
 
-The app has five tabs — **Find**, **Plan**, **Push**, **Game** and **More** (alignment, observing log, sky check, phone tests, setup).
-The header shows the scope and the pointing state ("Not aligned — tap", "Synced 4 min ago"); tap it to align.
+Five tabs: **Find**, **Plan**, **Observe**, **Play** and **More**. The header shows the telescope and the pointing
+state ("Not aligned", "Synced 4 min ago").
 
-- **Start screen**: a one-line "tonight" summary (when it gets dark, the Moon, which planets are up), the optional **Tune-up** steps (Phone check, Sky darkness check, Star alignment) and four activities: Observe, Explore the sky, Plan a session, Play a game. Each activity runs only the tune-up steps that are ticked and apply to it. A "How it works" panel opens on first run.
-- **Find**: Messier (110), Caldwell (109), Herschel 400, RASC double stars (110), SAC named asterisms (114), planets and Moon, and 78 bright stars.
-  The top row is **Best right now**: the showpieces the visibility model rates Obvious or Visible for this scope and sky, one tap each. Rows show the common name, a ●●● rating, and where the object is; a ✓ marks things you have logged. Sort by Best now, catalog number, height or brightness; filter to what's up, or what you haven't seen. Only what still needs doing (location, alignment, phone test) is shown as a one-line prompt.
-- **Push**: big **Turn** and **Tilt** arrows, a status line, and a zoomable chart (pinch, or buttons from eyepiece field out to 60°) with the eyepiece's true field drawn to scale.
-  When the target should be in the eyepiece the screen says so, plays a chime, and asks "See it?". **Centred — Sync**, **Log** and previous/next stay pinned at the bottom of the screen.
-  The chart shows stars to magnitude 8 when zoomed in and constellation figures and the horizon when zoomed out, so you can match the star pattern to what you see. Longer explanations and the raw numbers are folded away under "View options" and "Numbers".
-- **Plan**: pick when you're going out and for how long (defaults to tonight at full dark). **Build a plan for me** chooses a varied tour — a planet, a double star, clusters, a nebula, a galaxy, mostly Obvious and Visible, about four an hour — and orders it so pushes are short, things about to set come first, and a bright sync star precedes each long jump. Or add your own from the suggestions. Tap any target for a card saying what it is, how it will look tonight, the best time and the best eyepiece.
-- **Observing log** (More): log each target as seen, not sure, or not seen. Tracks your Messier count, planets, nights out and a dozen milestones; exports as CSV.
-- **Sounds** (More): a chime when the target enters the field, a tone on Sync and on logging, and optional approach ticks that speed up as you close in, so you can watch the sky instead of the phone.
-- **Stays awake**: the screen is kept on while the app is open, where the browser allows it. If the app was put away for more than a few seconds it asks for a sync before you trust the arrows again.
-- **Align**: gyro azimuth with star alignment. Two or three stars solve the phone-to-tube tilt in the bridge mount.
-  You save that tilt per scope, and after that one star is enough each night. Syncs measure gyro drift, and you can choose to apply that drift.
-- **Phone check** (offered first on the start screen; optional): a 4-minute guided test, no stars needed, that grades the phone in its mount as Solid / Usable / Poor / Not suitable.
-  It checks for a gyroscope, tilt-sensor consistency (table reversal), and jitter and drift while still. A horizon-to-zenith sweep finds the altitude where azimuth stops being reliable and separates phone-not-square geometry from sensor error, with an optional altitude zero if the tube is confirmed horizontal using a level. Full turns at the horizon give return error, tilt error while moving, how level the base is, and compass distortion, all without stars. Each one is graded against the field of the eyepiece you'll use.
-  The cut-offs are design choices, not yet validated on many phones. Raw numbers are saved with the phone model so the thresholds can be tuned from real results.
-- **Accuracy-aware chart**: after a Phone check, the app estimates pointing uncertainty live. It combines jitter, gyro drift × time since the last sync, slew error × distance from the last sync, and the alignment fit.
-  The chart won't zoom tighter than about 3× that uncertainty, draws it as a dashed circle, says "sweep or sync" instead of "in the field" when the uncertainty is wider than the eyepiece, and flags eyepieces narrower than the phone can support.
-- **Guided alignment**: the app picks bright stars at good heights (a second star well separated, to calibrate the phone tilt) and gives plain directions ("about 4 fists up in the west, the brightest star in Lyra") with a finder chart.
-  Altitude guidance works before alignment, since gravity gives altitude. A wrong-star check compares the scope's altitude, and the angle between the two stars, with the catalogue.
-- **Long-push stopovers**: when the estimated error at a far target exceeds the eyepiece field, Push suggests a bright check star near the target. After you sync there it returns you to the target with a smaller error.
-- **Sky-consistency dome** (More > Alignment): every centred object (alignment, syncs, accuracy test) is plotted on a dome, looking up, as truth vs what the sensors said. The azimuth offset, phone tilt and gyro drift are removed first, so only distortion remains, drawn as a warped mesh. White is the true sky; the mesh is coloured by local mismatch against the eyepiece field: green perfect (≤ r/10), blue good (≤ r/4), yellow fair (≤ r/2), red poor. A Red-only switch keeps night vision at the eyepiece.
-  There's also a model-free pair-distance check. Points that disagree with the rest are named, with a Remove button.
-- **Look**: a two-second splash, then a start screen where you pick an activity and see the optional stops on the way (phone check-up, sky darkness check, star alignment) as a small constellation; planning and exploring need no phone check-up. One fader (sun/moon button on every screen) blends the whole app from the Day look (evening-sky blues with stars) to Night (red on black). The app always opens in the Day look. Colours live in `docs/js/theme.js`.
-- **Sky view always shows a sky**: before alignment the chart is a labelled best guess from the compass. With no compass reading it still turns with the phone, assuming south until you tap a compass point or drag the chart sideways. With no sensor data at all, drag the chart to look around. With a target chosen and no direction known, the chart shows the sky around the target and no turn arrow is invented.
-- **Sky correction** (switch on the same card, on by default): the dome is also a lookup table that corrects the arrows. Every Sync, alignment star and test star is a confirmed object. From all of them the app refits the offset, drift and phone tilt, then keeps what is left over at each object as a table of local errors, blended across the sky (25° Gaussian, older objects fade with a 60 min half-life, capped at 2°). The last Sync still sets the heading and stays exact; the table says how the error differs between there and where the scope points now.
-  Safeguards: it needs 6 objects that agree with each other; objects that disagree are left out; a heading jump (app in the background for more than 20 s, or a knock found from the data) starts a new stretch with its own offset instead of being learned as an error; and it has to earn its place. The app replays the session: for each of the last 8 objects it builds the correction from only the earlier ones and compares the miss on arrival with and without it. The arrows are corrected only while that replay shows a clear gain (at least 15% and 1′); otherwise the card says "Standing by" and the arrows are left alone. The card shows the replay numbers.
-  Simulator only so far (`test/dome.test.mjs`, and the browser simulator with `sim.bend`): on a sky bent by 3° at the zenith, mean error at fresh targets went from 22′ to 9′ after 2 alignment stars and 8 syncs. Not yet tried on a real phone.
-- **Where am I**: Push shows live which constellation you're in, using the official IAU boundaries (B1875, Stellarium/pbarbier data). The lookup was checked against all 669 catalog objects' listed constellations, with 669/669 matching. It also shows any named asterism you're inside and the nearest named star or Messier object. The line flashes when you cross into a new constellation.
-- **Auto-zoom while slewing**: the chart zooms out (20–50° depending on speed) while the scope is moving and eases back when it settles. **Lock** keeps the zoom fixed.
-- **Game**: the app picks the best 8 targets for your sky, scope and time. The rules: 25–80° up, within the scope's reach, a mix of types, spread out, twilight-aware. It plans a short route, then times you, and each find is confirmed by holding the target in the eyepiece field for 2 seconds.
-  Three styles: **Push race** (arrows), **Star-hop** (finder chart only), **Hybrid** (Hint shows arrows for 10 s, +30 s penalty). Skip costs 120 s. Ranking is targets found first, then time.
-  - **Same site, offline**: the host shows a challenge QR code and others scan it (or paste the code) to play the identical 10 in the same order. Afterwards, players scan each other's result codes into a local table. Codes carry a checksum, so edited codes are rejected.
-  - **Remote**: scores post to the Ten Telescopes Wix site (CMS collection `SkywardScores`) through a public Wix headless client id with anonymous visitor tokens. Anyone can add and read; only the site owner can edit or delete. Without signal, scores are queued and sent later.
-    Players at other sites can play the same challenge code; targets not above 20° there are left out without penalty.
-  - **Honest limits**: results are sensor-confirmed but not cheat-proof. Anyone determined could post fake rows, and the site owner can delete them in the Wix CMS.
-- **In the eyepiece** (Push tab): the target centred in the 23, 10 or 4 mm eyepiece, drawn to scale, with a one-line note on what the object is for about 95 showpieces.
-  Stars come from Hipparcos to magnitude 8. Deep-sky shapes use their OpenNGC size and position angle, and planet discs use their real size tonight. It's shown in the orientation your Newtonian gives, computed from the scope's altitude and the focuser position, assuming your head is upright. It has N, E and zenith markers, and reports magnification, true field and exit pupil. Brightness dims with exit pupil² for extended objects, but not for stars.
-- **Sensor tests** (More): four detailed sensor tests, saved and exportable as CSV or JSON:
-  - *Precision & drift*: scope untouched. Reports noise (1σ, peak-to-peak) and drift rate for the gyro and the compass.
-  - *Repeatability*: return to the same land or sky target several times and report the scatter. Sky motion is removed for sky targets.
-  - *Level bias (reversal)*: phone flat, then rotated 180°. Separates accelerometer bias from table tilt with no reference.
-  - *Sky accuracy*: centre known stars. Reports altitude error, compass error and a compass deviation curve versus azimuth (picks up nearby steel), plus the aligned push-to error.
-- **Setup** (More): scope presets, eyepieces (with a drift-timing tool to measure true field), mounting, compass or gyro mode, location, red brightness.
+### First run and the start screen
+
+- **First-time set-up** asks four things in plain words: do you have a telescope, which one, which eyepieces, and how
+  the phone sits on it. It can be run again from Setup.
+- **Start screen**: tonight at a glance (dark or not, the Moon, how dark the sky is here, the seeing, and the
+  hour-by-hour forecast when online), the "Phone on the scope" strip, and two tiles: **Observe** and **Plan & play**.
+  Each tile is a small live preview of what it leads to.
+- **How this app works**: a two-minute tour with a live sky chart you steer by moving the phone, and astronomy terms
+  explained.
+- Before observing or playing, the app offers the checks that matter for that activity (location, Blocked sky, Sky
+  darkness check, Star alignment). Planning needs none of them; its checks are optional and off by default.
+
+### How the phone can sit
+
+The app has to know this to point the right way. It is asked once, shown on every screen that depends on it, and can
+be changed any time. The picker is a swipe row of cards, each showing a reflector and a refractor:
+
+- **Camera forward**: the phone's camera pointed in the same direction as the telescope.
+- **Flat on top** of the tube, screen up (the Skyward dock holds it this way), or **on the side**, screen facing out.
+  Either can be turned round, so the top of the phone points away from the sky end.
+- **Across the tube**, left or right edge ahead.
+- **No telescope**: the phone in your hand, back toward the sky.
+
+However it is held, it must sit square to the tube and must not shift when the telescope is pushed.
+
+### Observe
+
+- With no target it is a **sky view** that follows the telescope, with tonight's best picks underneath and a
+  **Find a target** button.
+- With a target, the **sky chart fills the width of the screen**. **Turn** and **Tilt** sit on its bottom corners, the
+  status line ("11° to go") is above it, and everything else scrolls below. A corner button hides the app's bars for an
+  even cleaner view. The chart zooms itself as the telescope moves (pinch to set it by hand), draws the eyepiece's true
+  field to scale, and shows stars to magnitude 8 when zoomed in and constellation figures when zoomed out. The
+  constellation you are pointing in is drawn strongest and the ones toward the edge fade.
+- When the target should be in the eyepiece the screen says so, plays a chime and asks whether you saw it.
+  **Centred: sync**, **Log** and previous/next stay pinned at the bottom.
+- **Where am I**: a line under the chart names the constellation you are in (official IAU boundaries), any named
+  asterism, and the nearest named star or Messier object.
+- **Long pushes**: when the estimated error at a far target is wider than the eyepiece field, the app suggests a bright
+  check star near the target to sync on first.
+- **Before alignment** the chart is a labelled best guess from the compass. With no compass it still turns with the
+  phone, and with no sensors at all you can drag it to look around.
+- Optional **sounds**: a chime when the target enters the field, tones on Sync and Log, and ticks that speed up as you
+  close in, so you can watch the sky and not the phone.
+
+### Find
+
+Messier (110), Caldwell (109), Herschel 400, RASC double stars (110), named asterisms (114), the planets and Moon,
+bright stars, and what is passing through: meteor showers near their peak, comets and novae from a weekly highlights
+feed, and the aurora outlook. **Best right now** lists what the visibility model rates Obvious or Visible for your
+telescope and sky. Every row has a ●●● rating; tap one for a page saying what it is, how it will look tonight, the best
+time and the best eyepiece.
+
+### Plan
+
+Pick when you are going out and for how long. **Build a plan for me** chooses a varied tour (a planet, a double star,
+clusters, a nebula, a galaxy; mostly Obvious and Visible; about four an hour) and orders it so pushes are short, things
+about to set come first, and a bright sync star comes before each long jump. Or build your own. **Start observing**
+runs the plan target by target.
+
+### Play
+
+- **Race your plan**: your own list, against the stopwatch.
+- **Quick race**: the app picks the eight best targets for your sky, telescope and time, plans a short route and times
+  you. Each find is confirmed by holding the target in the eyepiece field. Three styles: **Push race** (arrows),
+  **Star-hop** (chart only) and **Hybrid** (a Hint shows the arrows for 10 s at a 30 s penalty). Ranking is targets
+  found first, then time.
+- **Messier Marathon**: how many of the 110 can you find in one night? No clock; the app picks the order.
+
+Racing with friends: the host shows a QR code and others scan it to race the same targets in the same order, offline,
+with an optional shared countdown. Scores can also be posted to an online leaderboard on the Ten Telescopes site.
+Results are sensor-confirmed but not cheat-proof.
+
+### In the eyepiece
+
+Small previews of the target in each eyepiece, drawn to scale: stars from Hipparcos to magnitude 8, deep-sky objects at
+their catalogue size and angle, planets at tonight's real size. They are shown the way your telescope presents them
+(from the focuser position, or a refractor's star diagonal), with N, E and zenith marked, and they account for the
+Moon, light pollution, twilight, transparency, altitude and seeing. Tap one for a full-screen view where each effect
+can be switched off to see what it does.
+
+A mirror telescope's **coma** is drawn as a faint outward smear on stars toward the edge of the field. Each telescope
+has a **Coma corrector fitted** switch (Setup, and on the full-screen view) that draws the previews without it.
+
+### More
+
+- **Star alignment**: guided. The app picks bright stars at good heights and gives plain directions with a finder
+  chart. Two or three stars solve how the phone is tilted against the tube; that is saved per telescope, so one star is
+  enough on later nights. A wrong-star check compares the telescope's altitude, and the angle between the stars, with
+  the catalogue.
+- **Camera star finder**: with the phone's camera looking along the tube, a photo of the sky is matched against the
+  star catalogue and used to align or sync.
+- **Sky darkness check**, **Blocked sky** (trace the parts of the sky that trees and buildings hide, once per place)
+  and a **Telescope simulator** (build any telescope and eyepiece, set the sky and the air, see what each changes).
+- **Phone check-up and sensor tests**: a guided test, no stars needed, that grades the phone on its mount, plus four
+  detailed tests (precision and drift, repeatability, level bias, sky accuracy), saved and exportable.
+- **Observing log**: seen, not sure or not seen for each target; Messier count, planets, nights out and milestones;
+  exports as CSV. **Back up or restore** keeps a copy of the log, plans and places.
+- **Setup**: telescope (reflector, refractor, or Schmidt-Cassegrain or Maksutov), eyepieces, focuser position, coma
+  corrector, phone position, azimuth source (gyro with star alignment, or compass), location.
+- **Look**: one fader on every screen blends the whole app from the Day look (evening-sky blues) to Night (red on
+  black). Colours live in `docs/js/theme.js`.
+
+## Pointing and accuracy, in more detail
+
+- **Accuracy-aware chart**: after a Phone check-up the app estimates pointing uncertainty live, from jitter, gyro
+  drift × time since the last sync, slew error × distance from the last sync, and the alignment fit. The chart won't
+  zoom tighter than about 3× that uncertainty, draws it as a dashed circle, says "sweep or sync" in place of "in the
+  field" when the uncertainty is wider than the eyepiece, and flags eyepieces narrower than the phone can support.
+- **Sky-consistency dome** (More > Star alignment): every centred object (alignment, syncs, accuracy test) is plotted
+  on a dome, looking up, as truth against what the sensors said. The azimuth offset, phone tilt and gyro drift are
+  removed first, so only distortion remains, drawn as a warped mesh coloured against the eyepiece field. Points that
+  disagree with the rest are named, with a Remove button.
+- **Sky correction** (on by default): the dome is also a lookup table that corrects the arrows. From every confirmed
+  object the app refits the offset, drift and phone tilt, then keeps what is left over at each object as a table of
+  local errors, blended across the sky. It needs 6 objects that agree with each other, starts a new stretch after a
+  heading jump, and has to earn its place: the app replays the session and corrects the arrows only while the replay
+  shows a clear gain; otherwise the card says "Standing by".
+  Simulator only so far (`test/dome.test.mjs`): on a sky bent by 3° at the zenith, mean error at fresh targets went
+  from 22′ to 9′ after 2 alignment stars and 8 syncs. Not yet tried on a real phone.
+
+### How the pointing works
+
+- Altitude comes from gravity, so it is absolute. The mount doesn't need to be level.
+- Gyro azimuth has an arbitrary zero. One centred star sets the offset.
+- The phone never sits perfectly parallel to the tube. Two or more stars solve that tilt by least squares, and it is
+  saved per telescope.
+- Gyro azimuth drifts slowly. **Sync** on anything you centre resets it. Two syncs at least 2 minutes apart give a
+  measured drift rate.
+- Compass mode (Setup > Azimuth source) skips alignment and uses the magnetometer plus a correction (true − magnetic).
+  Gyro with star alignment is the recommended mode and is usually more accurate.
+- Near the zenith the phone is vertical and azimuth readings become unstable. Every phone-sensor push-to has this
+  limit.
 
 ## Build the iOS and Android apps
 
@@ -69,28 +172,23 @@ npm run ios             # opens Xcode: pick your team under Signing, then Run on
 npm run android         # opens Android Studio: Run, or Build > Build APK(s)
 ```
 
-After changing anything in `docs/`, run `npm run sync` (or `npm run ios` / `npm run android`).
+After changing anything in `docs/`, run `npm run sync` (or `npm run ios:sync` for iOS only).
 
-`scripts/patch-native.mjs` adds the motion and location usage strings (iOS), location permissions (Android), portrait lock, and a keep-screen-on flag.
-It is safe to run repeatedly. It was checked against the Capacitor 8.6 project templates.
+`scripts/patch-native.mjs` adds the motion and location usage strings (iOS), location permissions (Android), portrait
+lock and a keep-screen-on flag, and sets the iOS build number from the `Build NN` label in `docs/index.html`. It is
+safe to run repeatedly. Only the iPhone app is being built and tested at the moment.
 
 ### Desktop testing
 
 `npm run serve`, then open `http://localhost:8080/index.html?sim=1` and choose **Simulate sensors**.
-The arrow keys move the simulated scope (Shift for fine moves). In the console, `sim.drift` (°/min), `sim.noise` (°) and `sim.trueOffset` (°) change its behaviour.
+The arrow keys move the simulated telescope (Shift for fine moves). In the console, `sim.drift` (°/min), `sim.noise`
+(°) and `sim.trueOffset` (°) change its behaviour.
 
 ## Tests
 
-`npm test` runs the pointing-math tests (Euler→pointing, alignment recovery with exact and noisy synthetic data for all three mountings, guidance, projection, compass deviation fit).
-
-## How the pointing works
-
-- Altitude comes from gravity, so it is absolute. The mount doesn't need to be level.
-- Gyro azimuth has an arbitrary zero. One centred star sets the offset θ.
-- The phone never sits perfectly parallel to the tube. Two or more stars solve that tilt (two angles) by least squares, and it is saved per scope.
-- Gyro azimuth drifts slowly. **Sync** on anything you centre resets θ. Two syncs at least 2 minutes apart give a measured drift rate, which you can apply.
-- Compass mode skips alignment and uses the magnetometer plus a correction (true − magnetic). The Sky accuracy test measures that correction for you.
-- Near the zenith the phone is vertical and azimuth readings become unstable. Every phone-sensor push-to has this limit.
+`npm test` runs the unit tests in `test/`: pointing math and alignment recovery for the phone positions, the dome and
+sky correction, constellation lookup, planning, the games and their codes, the eyepiece model, the forecast parser and
+more. They do not exercise the screens.
 
 ## Rebuilding the catalog
 
@@ -102,6 +200,13 @@ git clone --depth 1 https://github.com/brickbots/PiFinder ../data/PiFinder
 npm run catalog
 ```
 
+## Project notes
+
+- `HANDOFF.md` is the build log: one entry per build saying what was asked for, what changed and how it was checked.
+- Each build bumps the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`.
+- `media/shots/` holds phone-size screenshots used here and in posts. It is outside `docs/` so it is not part of the
+  app.
+
 ## Credits and licences
 
 - App code: MIT (see `LICENSE`).
@@ -111,5 +216,6 @@ npm run catalog
   Only identifiers, positions and numeric data were taken; no descriptive text.
 - QR codes: qrcode-generator © Kazuhiko Arase (MIT); jsQR (Apache-2.0).
 - Star field: Hipparcos main catalogue (ESA 1997), stars to V 8.0 with proper motion applied to J2000.
-- Constellation figures: Stellarium 'modern' sky culture. Named asterisms: Saguaro Astronomy Club asterism list v3.2 (names, positions and sizes only).
+- Constellation figures: Stellarium 'modern' sky culture. Constellation boundaries: IAU (B1875). Named asterisms: Saguaro Astronomy Club asterism list v3.2 (names, positions and sizes only).
+- Forecast data: Environment and Climate Change Canada (see the licence link shown with the forecast in the app).
 - Scope specs come from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).

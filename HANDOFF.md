@@ -6,14 +6,17 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
 
 - The app is a plain web app (HTML, CSS, vanilla ES modules) in `docs/`, served by GitHub Pages at
   https://tentelescopes.github.io/skyward-pushto/ from branch `main` of `TenTelescopes/skyward-pushto`.
-- Bryan commits and pushes himself with GitHub Desktop. Do not commit or push for him without an explicit yes.
+- Since Build 153 the assistant makes each commit on the Mac ("Build NNN" plus a short description, same author as
+  the earlier commits, no co-author or session lines). The owner presses Push in GitHub Desktop. Never push for him.
+- `README.md` and the repository's About text on GitHub are kept up to date as the app changes (asked for at Build 155).
+- No personal names or private details anywhere in this public repository.
 - After every delivery, end with the link above and the build label to expect, so he can tap it and confirm what his phone loaded.
 - Each build: bump the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`
   (`skyward-pushto-vNN`). New files under `docs/` must be added to the FILES list in `docs/sw.js`.
 - Writing files to the PC has, more than once, reported success without changing the file. After every write, read the
   files back and compare them byte for byte with what was tested. Rewrite any that differ.
 - Audience: first-time astronomers. Keep it practical and fun, few hurdles before the app starts, plain wording.
-  Bryan wants direct, evidence-based answers and to be told plainly what is untested.
+  the owner wants direct, evidence-based answers and to be told plainly what is untested.
 
 ## Testing
 
@@ -30,7 +33,7 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
   - `blank43.js`: draws every target in every eyepiece and lists any preview that comes up empty.
   - `gate.mjs`: thousands of simulated sessions for the sky-correction safeguards (Node only, no browser).
   - Start-screen flow in scripts: untick `[data-step=...]`, click `[data-act=...]`, then click `#l-go`.
-- Nothing has been tested on a real telescope. On a real iPhone only informally, by Bryan.
+- Nothing has been tested on a real telescope. On a real iPhone only informally, by the owner.
 
 ## Not yet verified on real hardware
 
@@ -39,7 +42,7 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
 - The Phone check-up has never been run on the telescope.
 - Posting scores to the Wix leaderboard from a phone.
 
-## Open questions waiting on Bryan
+## Open questions waiting on the owner
 
 - Build 27: on his iPhone 16 Pro, the unaligned sky view was blank. Two causes were found and fixed in the simulator,
   but which one his phone hit is unknown. Ask what the line above the chart says in Explore with no set-up:
@@ -51,7 +54,7 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
 
 ## Next feature: satellite alerts (not started)
 
-Bryan's request: alerts for the roughly 100 brightest or most notable satellites and space stations, about one minute
+The owner's request: alerts for the roughly 100 brightest or most notable satellites and space stations, about one minute
 before they appear, with a short note on what each is. The user can switch it off.
 
 Plan:
@@ -67,9 +70,9 @@ Plan:
 
 This was deferred because the previous session could not install packages or reach CelesTrak from its workspace.
 Check both first. If the workspace still cannot reach CelesTrak, vendor the library, mock the data for tests, and tell
-Bryan the live fetch is untested until he tries it.
+The owner the live fetch is untested until he tries it.
 
-## Double-star classification (labels agreed with Bryan; data incomplete)
+## Double-star classification (labels agreed with the owner; data incomplete)
 
 Labels, agreed 2026-11-16: **True binary**, **Likely binary**, **True multiple**, **Likely multiple**, **Optical double**,
 **Optical multiple**, and plain **Double star** when not known. "True" = bound by gravity and confirmed (an orbit is
@@ -81,7 +84,7 @@ doubles, entered from general knowledge. The other ~95 show as "Double star", an
 Fill the rest from a real source: Washington Double Star Catalog note codes first (orbit, proper motion says physical or
 not, parallax same or different), Gaia distances and motions for both components to fill gaps; leave anything unclear
 as "Double star". The catalogue entries carry a `wds` discoverer code to match on. Label by the main pair; mention an
-unrelated extra star in the object-page sentence. Still open with Bryan: whether to add a small symbol beside the label
+unrelated extra star in the object-page sentence. Still open with the owner: whether to add a small symbol beside the label
 (linked rings = bound, separate dots = optical) and a "True pairs only" filter in Find.
 
 ## Smaller ideas not built
@@ -90,9 +93,9 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
 - Feeding observing-log results back into the visibility ratings.
 
 ## Build 55 notes
-- Splash now uses Bryan's own side-view render (`docs/icons/skyward.webp`, cut out from his image) instead of a drawing. He wants to start realistic and move toward whimsical from there. The tube no longer swings (single image).
-- First-run question "Does your telescope have a phone dock?" (`askDock` in main.js, `state.dock` 'yes'/'no', changeable in Setup). Naming: the **phone dock** is standard; it sits on a **bridge mount** that is specific to the telescope. No link for people without a dock yet (Bryan has not given one). `state.dock` does not change the pointing maths.
-- Build 56: splash image regenerated from Bryan's second, line-free render: simplified, thin lines between features, slim cream edge, gold sparkle, original logo pasted back. He called it "fine for a little phone splash screen".
+- Splash now uses the owner's own side-view render (`docs/icons/skyward.webp`, cut out from his image) instead of a drawing. He wants to start realistic and move toward whimsical from there. The tube no longer swings (single image).
+- First-run question "Does your telescope have a phone dock?" (`askDock` in main.js, `state.dock` 'yes'/'no', changeable in Setup). Naming: the **phone dock** is standard; it sits on a **bridge mount** that is specific to the telescope. No link for people without a dock yet (the owner has not given one). `state.dock` does not change the pointing maths.
+- Build 56: splash image regenerated from the owner's second, line-free render: simplified, thin lines between features, slim cream edge, gold sparkle, original logo pasted back. He called it "fine for a little phone splash screen".
 - Build 57: chart label for the unaligned scope marker is now "Best guess" (was "scope? (guess)"). Note: another chat is editing the same deploy copy (focuser picker in Setup); the PC main.js for Build 57 does NOT include that picker.
 
 ## Build 58 notes
@@ -118,10 +121,10 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
 - Build 68: the skyline trace finishes itself (`hzSaveTrace(true)` from `updateHorizon`) when every direction is swept, or the scope has turned a full 355° with at least 60% of directions covered (gaps are bridged). A partial sweep still needs the Save button.
 - Build 69: **Route preview** (Plan → "▶ Preview the route"; tab `route`, code under "ROUTE PREVIEW" in main.js: `routeStops`, `renderRoute`, `routeCard`, `updateRoute`, `drawRouteMap`). Stops = the alignment stars the Align screen would offer at the session start, then every plan item in order (targets spread evenly through the session). Whole-sky map (N up, E right, same as the Blocked sky ring) with the blocked sky hatched, the path traced as it plays, and beside it the stop in the widest eyepiece ("Find it") and the recommended one ("Then look"). Plays by itself; ‹ › step and pause. Simulator only.
 - Build 70: on the Blocked sky screen the trace is now the "Quick way: one slow turn" with the big primary button; tapping directions moved below it as "Or mark it by hand" / "Your blocked sky".
-- Build 71: **marking blocked sky by tapping is removed** (Bryan's call). The ring on the Blocked sky screen is now only a picture of the traced result. The trace has two modes (`hzTrace.mode`): **phone in the hand** (default; `handPointing()` = the phone's top edge, height from gravity, direction from the compass; a 3-second countdown after Start so the phone can be raised to the eye) and **phone on the telescope** (offered only when star-aligned; uses `pointing()`). Saved horizons carry `by: 'hand' | 'scope'`. `setWedge`/`LEVELS` remain in horizon.js for tests and summaries. Older walk scripts that click `[data-wedge]` no longer work; seed `state.horizon` in localStorage instead (see `b66.js`).
+- Build 71: **marking blocked sky by tapping is removed** (the owner's call). The ring on the Blocked sky screen is now only a picture of the traced result. The trace has two modes (`hzTrace.mode`): **phone in the hand** (default; `handPointing()` = the phone's top edge, height from gravity, direction from the compass; a 3-second countdown after Start so the phone can be raised to the eye) and **phone on the telescope** (offered only when star-aligned; uses `pointing()`). Saved horizons carry `by: 'hand' | 'scope'`. `setWedge`/`LEVELS` remain in horizon.js for tests and summaries. Older walk scripts that click `[data-wedge]` no longer work; seed `state.horizon` in localStorage instead (see `b66.js`).
 - Build 72: **plan ordering rewritten** (`orderTargets` in plan.js, used by `routePlan`). Old: nearest-next, with anything under 45 minutes from setting jumping the queue at every step, which split neighbours (reproduced: M82 → M57 → Albireo → M81 at 8 pm on Nov 17). New: things under 45 minutes from setting at the start go first; the rest starts nearest-next and is then improved by moving, swapping and reversing until total sky travel stops shrinking, with heavy charges for visiting a target below the height limit or outside its window and a small charge for height lost by sinking targets. Sync stars are added afterwards and are never also targets. Tests in `test/plan.test.mjs` (neighbours adjacent, travel compared with nearest-next, pair not split at the height limit).
 - Build 73: drag to reorder the plan. In Edit mode each row has a grip (≡); rows are shifted visually during the drag and `P.items` is spliced on drop (`bindPlanList`). Window-level pointer listeners, `touch-action: none` on the grip, edge auto-scroll. The ↑ ↓ buttons are kept as a fallback until the drag is confirmed on a real touch screen (Playwright can only drive it with a mouse).
-- Nov 17: usability audit of Build 73 written to `AUDIT.md` (26 findings, ranked). Nothing fixed yet; waiting for Bryan to choose.
+- Nov 17: usability audit of Build 73 written to `AUDIT.md` (26 findings, ranked). Nothing fixed yet; waiting for the owner to choose.
 - Build 74: audit fixes. See the table at the end of `AUDIT.md`. New: in-app dialogs (`askText`, `#dlg`), `askLocation`, `openBackup`/`backupData`/`restoreData`, `planSchedule`, `backTo`, tabs renamed Observe and Play, 44 px touch targets, check-up optional by default (`DEFAULTS.launch.check = false`), `SYNC_DIST` 50. Walk scripts written before this build need `#loc-skip` (or a seeded `site` with source "entered manually") to get past the location question.
 
 
@@ -249,7 +252,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   solver's refine step is the next accuracy improvement. Collection also stopped after one frame (20 stars = enough).
 
 ## Build 87 — camera, eyepiece and red-dot finder lined up together (Nov 20)
-- Context: first real-sky native fix (handheld, Orion) solved blind; Bryan asked for an alignment flow in which the
+- Context: first real-sky native fix (handheld, Orion) solved blind; The owner asked for an alignment flow in which the
   red-dot finder, the telescope and the phone all agree.
 - Camera screen, phone looking along the tube: "Line up the camera, telescope and red-dot finder" (`camWiz`,
   `wizardFix`, `wizardHTML`, `wireWizard`). Steps: 1 rough fix → `wizPick` names the bright star (mag ≤ 2.5, within 15°
@@ -269,7 +272,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   related to this build.
 
 ## Build 88 — red-dot finder first, with drawings (Nov 20)
-- Bryan: the finder should come first — it is how the star gets into the eyepiece, and turning its knobs nudges the
+- the owner: the finder should come first — it is how the star gets into the eyepiece, and turning its knobs nudges the
   telescope, so the camera picture must come after the last nudge.
 - Camera line-up steps now: 1 rough fix names the star → 2 `finder`: get it in the eyepiece with the finder (or line
   the finder up on it), buttons "It's centred and the dot is on it" / "It's centred — no finder"; the picture button is
@@ -288,7 +291,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   laser's own error (dot circling as it turns); optional star test at night. Drawings made in code; photos cropped from
   the Skyward 150 build manual (p24 secondary screws → img/secondary-screws.png, p30 render → img/primary-knobs.jpg;
   the original 150 design, the Compact may differ). "Collimated today" saves `profile().collimated` (shown in More).
-  Bryan said "laser like in the build manual", but manual v0.1f in the Skyward150 repo has no laser pages; the 150
+  the owner said "laser like in the build manual", but manual v0.1f in the Skyward150 repo has no laser pages; the 150
   Compact sourcing guide and the SW200 RASC packing list both include a laser collimator. Ask for the newer manual.
 - iOS home-screen icon and launch picture: `native/ios/AppIcon-1024.png` (the Skyward render from docs/icons/
   skyward.webp on a starry navy-to-violet gradient) and `native/ios/splash-2732.png` (same, smaller, centred);
@@ -334,7 +337,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
 - Walks b91, b87, b78 pass.
 
 ## Build 93 — choosing the exposure faster (Nov 21)
-- Bryan: the window spent a long time on "Reading the sky to choose the exposure".
+- the owner: the window spent a long time on "Reading the sky to choose the exposure".
 - Native trial: at most 3 test pictures (was 5); the first is also the first light frame. In the dark, once the
   frame is as long as allowed, the gain jumps straight to what is needed (up to ×16, capped at ISO 800) instead of
   doubling per step. Status shows "test picture k of up to 3 (exposure, ISO)".
@@ -344,12 +347,12 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
 - Walks b91, b87 pass.
 - Timing in the report (first 4 RAW pictures of each attempt): camera time (exposure + Apple's processing, from
   `capturePhoto` to `didFinishProcessingPhoto`), binning (Swift, incl. the RAW-check statistics), hand-over (bridge +
-  base64) and unpacking (JS). Bryan suggested subsampling for the exposure tests; measure first — the analysis already
+  base64) and unpacking (JS). The owner suggested subsampling for the exposure tests; measure first — the analysis already
   runs on the 4×4-binned picture, and the suspicion is that Apple's capture pipeline and the Debug build (Swift loops
   run unoptimised from Xcode's Run) dominate. Try Release (Edit Scheme › Run › Build Configuration) as a comparison.
 
 ## Build 94 — "Not aligned yet" instead of "Best guess" (Nov 21)
-- Bryan: while exploring, "Best guess" should say it is not aligned yet, so people know alignment improves it.
+- the owner: while exploring, "Best guess" should say it is not aligned yet, so people know alignment improves it.
 - Chart label under the telescope circle: "Not aligned yet" (was "Best guess"); banner "NOT ALIGNED YET — ROUGH
   POSITION" with "… · align to make it accurate". Sky view (Explore) with only a compass: the status line now says
   "Not aligned yet — the position comes from the phone's compass, so it's rough" with an Align button (it was empty).
@@ -364,7 +367,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   Xcode's ▶ Run gives App Store speed. Side effect: the debugger shows fewer variables. Not yet measured on the phone.
 
 ## Build 96 — light-pollution estimate from a built-in map (Nov 22) — app side done, map data pending
-- Bryan: use location plus light-pollution maps to estimate the sky in Plan and elsewhere.
+- the owner: use location plus light-pollution maps to estimate the sky in Plan and elsewhere.
 - Data choice: NASA Black Marble yearly night lights (VNP46A4, US government work, current) rather than the World
   Atlas 2016 (CC BY-NC 4.0: a grey area for an app tied to a business, ~10 years old, 2.9 GB). Black Marble measures
   upward light, so sky glow is modelled: `tools/lightmap/build.py` (sum to 0.025°, glow = Σ light ×
@@ -373,26 +376,26 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   50 km, matching Walker's-law expectations). Needs h5py, which this workspace cannot install: run it on the Mac (or
   the desktop Linux VM) once the tiles are downloaded.
 - Anchors: only one measured value so far (downtown Toronto 16.8–17.0 mag/arcsec², University of Toronto
-  photometry, 2002, pre-LED). Add Bryan's own Sky darkness checks (Guelph etc.) as more anchors.
+  photometry, 2002, pre-LED). Add the owner's own Sky darkness checks (Guelph etc.) as more anchors.
 - App: `docs/js/skyglow.js` (load/parse `data/skyglow.bin`, bilinear lookup, SQM→NELM, Bortle). `skyNelm()` now uses,
   in order: the user's sky check, the map estimate for `state.site`, then the suburban default. Plan shows e.g.
   "Suburban sky (light-pollution map, about Bortle 6)"; More › Sky darkness check shows the estimate. Ratings caches
   key on `skyNelm()`, so they update when the map arrives. No map file yet: the app behaves as before.
-- First tiles requested from Bryan: h08v04 h09v04 h10v04 h08v05 h09v05 h10v05 (southern Ontario, NE US), into
+- First tiles requested from the owner: h08v04 h09v04 h10v04 h08v05 h09v05 h10v05 (southern Ontario, NE US), into
   `Documents/GitHub/skyward-lightdata/` (outside the repo). When `docs/data/skyglow.bin` exists, add it to sw.js FILES.
 - Tests: `test/skyglow.test.mjs` (in npm test). Checked in Chromium with a made-up map: Plan and More show the estimate.
 - Icons: home-screen icon, launch picture and the web app's icons (docs/icons/icon-192/512.png) are now the Ten
-  Telescopes logo (telescope against a starry Moon, navy background), from Bryan's logo file; crop centred on the art.
+  Telescopes logo (telescope against a starry Moon, navy background), from the owner's logo file; crop centred on the art.
 
 ## Build 97 — first real light-pollution map (Nov 22)
 - `docs/data/skyglow.bin` (240 kB): 2025 Black Marble tiles h08–h10 × v04–v05 (lon −100…−70, lat 30…50), built on
-  Bryan's Mac with `tools/lightmap/build.py` in a venv (`~/skyward-venv`; Homebrew Python refuses pip installs).
+  the owner's Mac with `tools/lightmap/build.py` in a venv (`~/skyward-venv`; Homebrew Python refuses pip installs).
   Downloads: built-in browser, one at a time (NASA returned 502 to several at once); the Earthdata profile needed
   User Type / Organization / Study Area before NASA would serve files.
 - Sample estimates (SQM, Bortle): Toronto 17.0 (anchor), Chicago 16.5, Detroit 16.7, Hamilton 17.7, Kitchener 18.0,
   Guelph 18.35 (B8), Orangeville 19.2, Wellington County 20.0, Muskoka 20.6, Torrance Barrens 21.2, Algonquin 21.8,
   Tobermory 21.7, Cherry Springs PA 21.6. Mid-sized city centres look too bright (one anchor only, 2002 pre-LED):
-  needs more anchors — Bryan's own sky checks — before trusting the city end. Dark sites look sensible.
+  needs more anchors — the owner's own sky checks — before trusting the city end. Dark sites look sensible.
 - Added to sw.js FILES (offline). Grid edge: places outside the six tiles get no estimate (suburban default).
 
 ## Build 98 (Nov 22)
@@ -632,7 +635,7 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     arrows use the same animation.
   - The eyepiece preview row and the "Best right now" cards snap card by card.
   - `tick()`: a light Taptic tap on each snap through `Capacitor.Plugins.Haptics`. It does nothing until
-    @capacitor/haptics is installed in the iPhone app (`npm install @capacitor/haptics@8 && npx cap sync ios`; Bryan
+    @capacitor/haptics is installed in the iPhone app (`npm install @capacitor/haptics@8 && npx cap sync ios`; The owner
     runs it, since npm is blocked from the cloud sandbox).
 - Full-screen eyepiece view, "As you'd see it" / "Catalogue data" switch (`state.ui.epRaw`, `opts.raw` in
   drawEyepiece). Catalogue data means:
@@ -714,6 +717,16 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
   - Bug fixed: once steady air had been checked or picked that day (for example with Plan's "Steady air" picker), the
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
+
+## Build 155 (Nov 30): README brought up to date; the owner's name taken out of the repo
+- Asked for: keep the README and the repository's About text up to date. `README.md` was rewritten to describe the
+  app as it is now (five tabs named Find, Plan, Observe, Play, More; first-time set-up; the two start tiles; the
+  phone positions; the full-width Observe chart; the three games; eyepiece previews with coma and the corrector
+  switch; the More list). Sections that had not changed (accuracy, dome, sky correction, building, credits) were
+  kept, trimmed. Three screenshots at the top come from `media/shots/`, retaken at this build.
+- The owner's first name appeared in this file and as a sample name in the leaderboard field and two tests. It is
+  now "the owner" here and "Alex" as the sample. It is still in the Git history.
+- No change to how the app behaves apart from that placeholder.
 
 ## Build 154 (Nov 30): a coma corrector switch for the eyepiece previews
 - Asked for: "make it possible to enable and disable coma corrector preview".
@@ -1235,7 +1248,7 @@ a basic help page, and nothing that looks more machine-made. Audited from screen
 
 ## Build 120 (Nov 25): globulars break into stars; "there's more to see"
 - Globulars resolve into stars (new `js/globulars.js`, `gcResolve` in vis.js): Harris 2010 horizontal-branch magnitudes
-  (V_HB) for the 107 NGC/IC globulars, fetched Nov 25 with Bryan's OK and checked against known values (M13 14.90,
+  (V_HB) for the 107 NGC/IC globulars, fetched Nov 25 with the owner's OK and checked against known values (M13 14.90,
   M3 15.64, M5 15.07, M92 15.10). Brightest giants ≈ V_HB − 3. With the faintest star the scope shows in its best
   eyepiece (less 0.5 mag for the cluster's glow and extinction): reaches V_HB + 0.3 → "resolved right across its face",
   V_HB − 1.5 → "edges break into stars", V_HB − 2.7 → "grainy, a few stars at the edges", else a glow. Thresholds are a
