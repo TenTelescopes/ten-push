@@ -60,7 +60,7 @@ await ok('Apple Weather: merged by hour, fills missing cloud, warns of dew, gust
   const base = rows([[23, null, 3, 3], [24, 5, 3, 3], [25, 0, 3, 3]]);
   const ap = { hours: [23, 24, 25].map((h, i) => ({ t: H(h), temp: 4 - i * 2, dew: 1, cloud: 10, wind: 10, gust: i === 2 ? 32 : 15, high: 50 })) };
   const m = mergeApple(base, ap, base.map((r) => r.t));
-  assert.equal(m[0].cloud, 10); assert.equal(m[0].cloudSrc, 'apple'); assert.equal(m[1].cloud, 5); assert.equal(m[1].cloudSrc, 'eccc');
+  assert.equal(m[0].cloud, 10); assert.equal(m[0].cloudSrc, 'apple'); assert.equal(m[1].cloud, 7.5); assert.equal(m[1].cloudSrc, 'both');   // Build 158: Apple's cloud is averaged in
   const o = outlook(m, { moonUp: noMoon, nelm: 6 });
   assert.equal(o.kind, 'clear'); assert.equal(o.extra.wind, 32); assert.ok(o.extra.dew && o.extra.dew.from.getTime() === H(24).getTime());
   assert.equal(o.extra.highCloud, 50); assert.equal(o.extra.warn.length, 4);   // dew, cold (3.7 °C, feels lower), gusts, high cloud
@@ -82,4 +82,33 @@ await ok('cold: Environment Canada wind chill, warnings and dressing advice', ()
   assert.ok(o.extra.warn.some((w) => /Dress for about -3\d°C/.test(w)), o.extra.warn.join(' / '));
   assert.ok(!o.extra.dew);                                           // 8–10° above the dew point: dry
   assert.equal(comfort({ ap: { temp: 2, dew: 1, wind: 4 } }).gap, 1);   // Apple Weather fills in
+});
+
+// Build 158: cloud is a blend of opinions, so one clear square in a broken deck no longer reads as a great hour
+import { blendCloud } from '../docs/js/forecast.js';
+await ok('cloud blend: mean of the opinions, area in place of the single square, split when 50 points apart', () => {
+  assert.deepEqual(blendCloud({ pt: 5 }), { cloud: 5, split: false, n: 1 });
+  assert.equal(blendCloud({ pt: 5, area: 81, reg: 88 }).cloud, 84.5); assert.equal(blendCloud({ pt: 5, area: 81, reg: 88 }).split, false);
+  assert.equal(blendCloud({ pt: 0, area: 0, reg: 90 }).cloud, 45); assert.equal(blendCloud({ pt: 0, area: 0, reg: 90 }).split, true);
+  assert.equal(blendCloud({ pt: 10, reg: 20, apple: 90 }).cloud, 40); assert.equal(blendCloud({}).cloud, null);
+});
+await ok('a clear square in a broken deck (Guelph, Nov 30): the squares around and the regional model overrule it', async () => {
+  const seen = [];
+  // Hour 0: 5% over the spot, 100% all round, 88% regional. Hour 1: 99% over the spot (no look around needed), 91% regional.
+  const fake = async (url) => { seen.push(url); const L = /layers=([^&]+)/.exec(url)[1], hr = /time=[^&]*T(\d\d)/.exec(url)[1] === '23' ? 0 : 1;
+    const bb = /bbox=([-\d.]+),([-\d.]+)/.exec(url), centre = Math.abs(+bb[1] + 0.05 - 43.55) < 1e-6 && Math.abs(+bb[2] + 0.05 + 80.27) < 1e-6;
+    const v = L === 'HRDPS.CONTINENTAL_NT' ? (hr === 0 ? (centre ? 5 : 100) : 99) : L === 'RDPS_10km_TotalCloudCover' ? (hr === 0 ? 88 : 91) : /Seeing|Transparency/.test(L) ? 3 : 1;
+    return { ok: true, json: async () => ({ features: [{ properties: { value: v } }] }) }; };
+  const r = await hourlyForecast(43.55, -80.27, hoursBetween(H(23), H(24)), { fetchFn: fake, storage: null });
+  assert.equal(r[0].cl.pt, 5); assert.equal(r[0].cl.area, 81); assert.equal(r[0].cloud, 84.5); assert.equal(r[0].cloudSplit, false);
+  assert.equal(r[1].cl.area, null); assert.equal(r[1].cloud, 95);
+  assert.equal(seen.filter((u) => u.includes('HRDPS.CONTINENTAL_NT')).length, 2 + 4);          // four more squares, only for the hour that looked clear
+  const o = outlook(r, { moonUp: noMoon, nelm: 6 }); assert.equal(o.kind, 'cloudy');
+});
+await ok('models disagree: a clear high-resolution model against a cloudy regional one is flagged, not called clear', async () => {
+  const fake = async (url) => { const L = /layers=([^&]+)/.exec(url)[1];
+    return { ok: true, json: async () => ({ features: [{ properties: { value: L === 'HRDPS.CONTINENTAL_NT' ? 0 : L === 'RDPS_10km_TotalCloudCover' ? 90 : 3 } }] }) }; };
+  const r = await hourlyForecast(43.55, -80.27, hoursBetween(H(23), H(25)), { fetchFn: fake, storage: null });
+  assert.equal(r[0].cloud, 45); assert.equal(r[0].cloudSplit, true);
+  const o = outlook(r, { moonUp: noMoon, nelm: 6 }); assert.equal(o.kind, 'cloudy'); assert.match(o.text, /disagree/);
 });

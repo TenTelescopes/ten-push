@@ -7,7 +7,15 @@
 //   RDPS_10km_SkyTransparencyIndex  transparency (haze, from the humidity of the whole air column), same 0–5 scale
 // Scales from ECCC's "Seeing Forecast" and "Sky Transparency Forecast" pages. The seeing forecast was calibrated with
 // 28–35 cm telescopes; ECCC notes it can read slightly pessimistic for smaller ones. Transparency ignores smoke, dust
-// and other aerosols. Licence: ECCC Data Servers End-use Licence; the attribution below must be shown with the data.
+// and other aerosols.
+//
+// Cloud is a blend, not one number (Build 158). The HRDPS draws individual gaps in broken cloud, but where and when
+// each gap falls is not predictable to a 2.5 km square and an hour, so one square can read 5% inside a deck that is
+// 100% all round (seen at Guelph on Nov 30, 2026, when the app called 11 PM a great hour). So: the RDPS cloud is
+// always fetched as a second opinion; when the HRDPS square over the spot is under 50%, four more squares about
+// 15 km north, east, south and west are fetched and averaged with it; the hour's cloud is the mean of the opinions
+// (HRDPS area, RDPS, and Apple Weather in the iPhone app), flagged `cloudSplit` when they are 50 points or more apart.
+// Licence: ECCC Data Servers End-use Licence; the attribution below must be shown with the data.
 
 export const ATTRIB = 'Data Source: Environment and Climate Change Canada';
 export const LICENCE_URL = 'https://eccc-msc.github.io/open-data/licence/readme_en/';
@@ -26,6 +34,18 @@ async function point(layer, lat, lon, t, fetchFn = fetch) {
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
   } catch (e) { return null; }
 }
+
+/**
+ * One cloud number from several opinions: `pt` the HRDPS square over the spot, `area` its average with the squares
+ * about 15 km round it (when fetched), `reg` the 10 km RDPS, `apple` Apple Weather. Returns { cloud, split, n }:
+ * the mean of the opinions that exist (area in place of pt), and whether they are 50 points or more apart.
+ */
+export function blendCloud({ pt = null, area = null, reg = null, apple = null } = {}) {
+  const v = [area != null ? area : pt, reg, apple].filter((x) => x != null);
+  if (!v.length) return { cloud: null, split: false, n: 0 };
+  return { cloud: v.reduce((a, b) => a + b, 0) / v.length, split: Math.max(...v) - Math.min(...v) >= 50, n: v.length };
+}
+export const AREA_KM = 15, AREA_BELOW = 50;
 
 /** Run promises a few at a time (be gentle with a free public service). */
 async function pool(jobs, n = 6) {
@@ -48,7 +68,7 @@ export const FRESH_MS = 90 * 60000, KEEP_MS = 12 * 3600000;
 export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage = (typeof localStorage !== 'undefined' ? localStorage : null),
   online = (typeof navigator === 'undefined' || navigator.onLine !== false), now = Date.now() } = {}) {
   if (!hours.length || lat == null || lon == null) return null;
-  const key = `fc3:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc3: one entry per place and night
+  const key = `fc4:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: one entry per place and night (Build 158: blended cloud)
   // The saved copy, cut to the hours asked for (later in the night the first hours have passed).
   const saved = () => {
     try {
@@ -63,7 +83,8 @@ export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage
   if (!online) return c ? Object.assign(c, { cached: true }) : null;
   const jobs = [];
   for (const t of hours) {
-    jobs.push(async () => { const v = await point('HRDPS.CONTINENTAL_NT', lat, lon, t, fetchFn); return v != null ? v : point('RDPS_10km_TotalCloudCover', lat, lon, t, fetchFn); });
+    jobs.push(() => point('HRDPS.CONTINENTAL_NT', lat, lon, t, fetchFn));
+    jobs.push(() => point('RDPS_10km_TotalCloudCover', lat, lon, t, fetchFn));
     jobs.push(() => point('RDPS_10km_SeeingIndex', lat, lon, t, fetchFn));
     jobs.push(() => point('RDPS_10km_SkyTransparencyIndex', lat, lon, t, fetchFn));
     // Build 114: the comfort side. Temperature and dew point at 2 m (°C) and wind at 10 m (m/s), HRDPS first, then RDPS.
@@ -73,8 +94,18 @@ export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage
     jobs.push(two('HRDPS.CONTINENTAL_TD', 'RDPS_10km_DewPoint_2m'));
     jobs.push(two('HRDPS.CONTINENTAL_WSPD', 'RDPS_10km_WindSpeed_10m'));
   }
-  const v = await pool(jobs), N = 6;
-  const rows = hours.map((t, k) => ({ t, cloud: v[N * k], seeing: v[N * k + 1], transp: v[N * k + 2], temp: v[N * k + 3], dew: v[N * k + 4], wind: v[N * k + 5] != null ? v[N * k + 5] * 3.6 : null }));
+  const v = await pool(jobs), N = 7;
+  // Hours the HRDPS square calls fairly clear: look about 15 km round before believing it.
+  const dLat = AREA_KM / 111.2, dLon = dLat / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  const near = [[dLat, 0], [0, dLon], [-dLat, 0], [0, -dLon]], want = hours.map((t, k) => k).filter((k) => v[N * k] != null && v[N * k] < AREA_BELOW);
+  const nb = await pool(want.flatMap((k) => near.map(([a, b]) => () => point('HRDPS.CONTINENTAL_NT', lat + a, lon + b, hours[k], fetchFn))));
+  const rows = hours.map((t, k) => {
+    const pt = v[N * k], reg = v[N * k + 1], w = want.indexOf(k);
+    const round = w < 0 ? [] : nb.slice(4 * w, 4 * w + 4).filter((x) => x != null);
+    const area = round.length ? (pt + round.reduce((a, b) => a + b, 0)) / (round.length + 1) : null;
+    const b = blendCloud({ pt, area, reg });
+    return { t, cloud: b.cloud, cloudSplit: b.split, cl: { pt, area, reg }, seeing: v[N * k + 2], transp: v[N * k + 3], temp: v[N * k + 4], dew: v[N * k + 5], wind: v[N * k + 6] != null ? v[N * k + 6] * 3.6 : null };
+  });
   if (rows.every((r) => r.cloud == null && r.seeing == null && r.transp == null)) return c ? Object.assign(c, { cached: true }) : null;   // nothing came back: the saved copy, if any
   try { if (storage) storage.setItem(key, JSON.stringify({ at: now, rows })); } catch (e) { /* full or blocked */ }
   return Object.assign(rows, { at: now, cached: false });
@@ -106,16 +137,19 @@ export async function appleHourly(plugin, lat, lon, from, to, { storage = (typeo
 }
 
 /**
- * Put Apple's hours beside Environment Canada's: same hour → extra fields on the row (`ap`), and Apple's total cloud
- * fills in where Environment Canada has none (outside its area). Without Environment Canada rows, Apple's hours become
- * the rows (no seeing or transparency then).
+ * Put Apple's hours beside Environment Canada's: same hour → extra fields on the row (`ap`). Apple's total cloud is
+ * one more opinion in the blend (Build 158; `cloudSrc` 'both'), or the only one where Environment Canada has none
+ * (outside its area; 'apple'). Without Environment Canada rows, Apple's hours become the rows (no seeing or
+ * transparency then).
  */
 export function mergeApple(rows, apple, hours) {
   if (!apple || !apple.hours) return rows;
   const byHour = new Map(apple.hours.map((h) => [Math.round(h.t / 3600000), h]));
   const base = rows || hours.map((t) => ({ t, cloud: null, seeing: null, transp: null }));
   const out = base.map((r) => { const h = byHour.get(Math.round(r.t / 3600000)); if (!h) return r;
-    return { ...r, cloud: r.cloud != null ? r.cloud : h.cloud, cloudSrc: r.cloud != null ? 'eccc' : 'apple', ap: h }; });
+    if (r.cloud == null || h.cloud == null) return { ...r, cloud: r.cloud != null ? r.cloud : h.cloud ?? null, cloudSrc: r.cloud != null ? 'eccc' : 'apple', ap: h };
+    const cl = { ...(r.cl || { pt: r.cloud }), apple: h.cloud }, b = blendCloud(cl);
+    return { ...r, cloud: b.cloud, cloudSplit: b.split, cl, cloudSrc: 'both', ap: h }; });
   return out.some((r) => r.cloud != null || r.ap) ? out : rows;
 }
 
@@ -157,14 +191,15 @@ export const transpAdj = (i) => (i == null || i === 0 ? 0 : [0, -0.8, -0.4, 0, 0
 export function outlook(rows, { moonUp, nelm, fromCheck = false, restOfNight = false } = {}) {
   const ok = rows.filter((r) => r.cloud != null);
   if (!ok.length) return null;
-  const clear = (r) => r.cloud < 35;
+  const clear = (r) => r.cloud < 35 && !r.cloudSplit;                       // an hour the forecasts dispute is not a clear hour (Build 158)
   // Longest run of clear hours.
   let best = null, cur = null;
   for (const r of ok) { if (clear(r)) { cur = cur ? { ...cur, to: r.t, n: cur.n + 1 } : { from: r.t, to: r.t, n: 1 }; if (!best || cur.n > best.n) best = cur; } else cur = null; }
   const nClear = ok.filter(clear).length;
   if (!best || best.n < 2 && nClear < 2) {
     const someGaps = ok.some((r) => r.cloud < 60);
-    return { kind: 'cloudy', text: someGaps ? 'Mostly cloudy, with only short breaks in the forecast.' : 'Clouded out: the forecast has cloud all night.', best: [], hints: ['Cloud forecasts are least sure about thin high cloud and the exact timing of clearing; it can be worth a look outside.'] };
+    const split = ok.some((r) => r.cloudSplit);
+    return { kind: 'cloudy', text: someGaps ? `Mostly cloudy, with only short breaks in the forecast${split ? ' (the forecasts disagree about when)' : ''}.` : 'Clouded out: the forecast has cloud all night.', best: [], hints: ['Cloud forecasts are least sure about thin high cloud and the exact timing of clearing; it can be worth a look outside.'] };
   }
   const win = ok.filter((r) => r.t >= best.from && r.t <= best.to);
   const pos = (x) => (x > 0 ? x : null);                                     // 0 means "cloudy here", not a rating

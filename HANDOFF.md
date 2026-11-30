@@ -723,6 +723,29 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 158 (Nov 30): the cloud forecast no longer trusts one small square
+- Reported from the owner's phone: "Tonight's forecast seems a little too optimistic compared to other forecasts."
+  The strip showed a star-eyed 11 PM between clouded-out hours and a "Clear 6:00 PM–8:00 PM" chip.
+- Cause, measured that afternoon from GeoMet for the same spot: the HRDPS square over the spot read 5% cloud at
+  11 PM while squares 15 km north, east and south read 99–100%, the 10 km RDPS read 88%, and ECMWF and ICON (via
+  Open-Meteo, for comparison only) read 80–89%. The HRDPS draws single gaps in broken cloud; their place and hour
+  are not predictable at 2.5 km, and the app took the one square at face value. The RDPS cloud was only ever used
+  beyond the HRDPS's range.
+- Now (`forecast.js`): every hour fetches the HRDPS square and the RDPS cloud. Hours where the HRDPS square is under
+  50% (`AREA_BELOW`) also fetch four squares about 15 km (`AREA_KM`) north, east, south and west, averaged with it.
+  `blendCloud` takes the mean of the opinions (HRDPS area or square, RDPS, and Apple Weather's cloud in the iPhone
+  app via `mergeApple`, `cloudSrc: 'both'`) and sets `cloudSplit` when they are 50 points or more apart. Rows keep
+  the parts in `cl: { pt, area, reg, apple }`. Cache key `fc3` → `fc4`, so old single-square copies are not reused.
+- `outlook`: a split hour is not a clear hour. `hourLevel`: "forecasts disagree about cloud" takes an hour down a
+  step. The hour's detail lists the parts ("76%, the average of 5% right over this spot, 64% within about 15 km,
+  88% in the wider regional model") and says when the forecasts disagree.
+- Same night with the fix: chip "Cloudy"; 11 PM so-so (76%); 7 PM still "good" (47%, some cloud).
+- Cost: about 115 requests for a 14-hour night in place of 84 (4.6 s against about 3 s, measured once), still
+  saved for 90 minutes per place and night.
+- Checked: unit tests with stand-in data (233 pass) and the start screen in a desktop browser fed the real GeoMet
+  numbers from that afternoon. Not checked: a live fetch by the new code itself, the iPhone app, the Apple Weather
+  blend with real WeatherKit data. Whether the averages match the sky better over many nights is unmeasured.
+
 ## Build 157 (Nov 30): the home page offers "Observe your plan" and "Game your plan"
 - Asked for: "On the home page should have two buttons, observe your plan or game your plan."
 - With a plan made (and its session not long over), the start screen shows two buttons side by side under the

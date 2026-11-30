@@ -18,7 +18,8 @@ TestFlight testing and headed for the App Store. Most checking so far has been i
 sensors; `HANDOFF.md` records, build by build, what was and was not tried on a real phone.
 
 The catalogue, star positions, planets, Moon and all the pointing math run on the phone, so observing needs no signal.
-A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data),
+A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data;
+cloud is averaged over two of its models and the area around you, so one lucky gap is not called a clear hour),
 this week's highlights and the aurora outlook, and the online leaderboard.
 
 ## What's in it

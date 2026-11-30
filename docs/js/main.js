@@ -3952,12 +3952,24 @@ const MOONPIC = '<svg viewBox="0 0 24 24" class="skm"><circle cx="11.5" cy="12.5
  * hour with one drawback is "good" and with two or more "so-so". Before, the hours only counted cloud and haze, so a
  * clear night under a full Moon in a Bortle 8 sky with unsteady air still got the star-eyed face.
  */
+/** The opinions behind an hour's cloud figure, in words, when there is more than one (Build 158). */
+function cloudParts(r) {
+  const c = r.cl; if (!c) return '';
+  const p = (x) => Math.round(x) + '%', bits = [];
+  if (c.pt != null) bits.push(`${p(c.pt)} right over this spot`);
+  if (c.area != null) bits.push(`${p(c.area)} within about 15 km`);
+  if (c.reg != null) bits.push(`${p(c.reg)} in the wider regional model`);
+  if (c.apple != null) bits.push(`${p(c.apple)} from Apple Weather`);
+  if (bits.length < 2) return '';
+  return `, the average of ${bits.join(', ')}${r.cloudSplit ? '. <b>The forecasts disagree</b>: expect broken cloud with gaps that are hard to time, and look outside before setting up' : ''}`;
+}
 function hourLevel(r) {
   if (r.cloud == null) return { lvl: 2, why: ['no cloud forecast'] };
   if (r.cloud >= 80) return { lvl: 3, why: ['cloud'] };
   if (r.cloud >= 50) return { lvl: 2, why: ['mostly cloudy'] };
   const why = [];
   if (r.cloud >= 20) why.push('some cloud');
+  if (r.cloudSplit) why.push('forecasts disagree about cloud');                 // Build 158: a gap one model draws and another doesn't
   const m = sky.moonInfo(r.t); if (m.alt > 0 && m.frac > 0.4) why.push('bright Moon up');
   if (sky.sunAlt(r.t) > -15) why.push('twilight');
   if (r.transp && r.transp <= 2) why.push('hazy');
@@ -4036,7 +4048,7 @@ function openHourDetail(rec, ix) {
     <div class="hdbody">
     ${hl.why.length ? `<p class="small" style="margin:0 0 6px">Held back by: ${esc(hl.why.join(', '))}.</p>` : '<p class="small" style="margin:0 0 6px">Nothing holding it back.</p>'}
     <div class="kv hdkv">
-      ${row('Cloud', r.cloud == null ? 'no forecast' : `${Math.round(r.cloud)}%${r.cloudSrc === 'apple' ? ' (Apple Weather)' : ''}`)}
+      ${row('Cloud', r.cloud == null ? 'no forecast' : `${Math.round(r.cloud)}%${r.cloudSrc === 'apple' ? ' (Apple Weather)' : ''}${cloudParts(r)}`)}
       ${ap && ap.high != null ? row('High cloud', `${Math.round(ap.high)}%${ap.high >= 40 ? ': thin haze, dims faint things' : ''}`) : ''}
       ${row('Steadiness (seeing)', see)}
       ${row('Clear air', tr)}
@@ -4051,7 +4063,7 @@ function openHourDetail(rec, ix) {
     </div>
     ${suits.length ? `<p class="small"><b>Good night for:</b> ${esc(suits.join('; '))}.</p>` : ''}
     ${fcCachedNote(rec) ? `<p class="muted small"><b>${fcCachedNote(rec)}.</b></p>` : ''}
-    <p class="muted small">${rec.eccc ? `Cloud, steadiness (seeing), clear air (transparency), temperature, dew point and wind: Environment Canada${rec.apple ? '; gusts and high cloud: Apple Weather' : ''}. Feels-like: Environment Canada's wind-chill formula.` : 'Cloud, dew and wind: Apple Weather (no steadiness (seeing) or clear-air forecast outside Environment Canada\'s area).'} Moon, twilight and town lights: worked out by the app for this spot.</p>
+    <p class="muted small">${rec.eccc ? `Cloud${rec.apple ? ' (averaged with Apple Weather\'s)' : ''}, steadiness (seeing), clear air (transparency), temperature, dew point and wind: Environment Canada${rec.apple ? '; gusts and high cloud: Apple Weather' : ''}. Feels-like: Environment Canada's wind-chill formula.` : 'Cloud, dew and wind: Apple Weather (no steadiness (seeing) or clear-air forecast outside Environment Canada\'s area).'} Moon, twilight and town lights: worked out by the app for this spot.</p>
     <p class="muted small hdswipe">Swipe sideways for the next hour.</p></div>`;
   const body = dlgCard().querySelector('.hdbody'); if (body) body.scrollTop = 0;
   fastTap($('#hd-prev'), () => openHourDetail(rec, ix - 1));
