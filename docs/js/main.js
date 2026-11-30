@@ -1076,50 +1076,58 @@ const targetObj = () => sky.objects.find((o) => o.key === state.target);
 const HZ_TOGGLE = () => (horizonNow() ? `<button id="z-hz" class="${state.hzShow === false ? '' : 'on'}" title="Show or hide the hatching over sky you marked as blocked">${state.hzShow === false ? 'Blocked sky: hidden' : 'Blocked sky: shown'}</button>` : '');
 const EP_ROW = () => `<div class="chips epq" id="ep-quick" aria-label="Eyepiece">${profile().eyepieces.map((e, i) => `<button data-epq="${i}" class="${i === state.ep ? 'on' : ''}">${esc(e.name)}<span> ${(profile().fl / e.fl).toFixed(0)}×</span></button>`).join('')}</div>`;
 const ZOOM_ROW = () => `<div class="btnrow zoom"><button id="z-out" aria-label="Zoom out">−</button><button id="z-in" aria-label="Zoom in">+</button><button id="z-auto" class="${zoom == null ? 'on' : ''}">${zoom == null ? 'Auto zoom: on' : 'Auto zoom'}</button>${HZ_TOGGLE()}</div>`;
-// ---- The sky chart on Observe: as large as the screen allows (Builds 146 and 147) ----
-// Reported: the boxes above the chart (rating, Turn and Tilt, the check-star suggestion, the eyepiece buttons)
-// pushed it down until the action bar cut its circle off. Build 146 shrank the chart to fit, which made it small.
-// Asked for instead: "as large as possible", with the other things scrolling away or coming and going with a tap.
-//  - Only the name, Turn and Tilt and the status line stay above the chart. The rating line, the check-star
-//    suggestion and the eyepiece buttons sit under it, so they scroll.
-//  - A button in the chart's corner (#z-big, state.bigSky, remembered) is "Big sky": the chart runs edge to edge and
-//    Turn and Tilt shrink to two chips over its bottom corners, so nothing but the name and the status line is above
-//    it. Tap again to put the large Turn and Tilt boxes back. All of the look is CSS on #tab-push.bigsky.
-//  - fitChart() still guarantees the whole circle shows: the chart is as wide as it can be (the column, or the full
-//    screen width in Big sky) unless the space down to the action bar is shorter, and never under CHART_MIN.
+// ---- The sky chart on Observe: always the full width of the screen (Builds 146 to 148) ----
+// This is the most important view in the app, and the chart is what it is for.
+// History: the boxes above the chart pushed it down until the action bar cut its circle off (reported). Build 146
+// shrank it to fit ("Nope": too small). Build 147 kept it column-wide and added a "Big sky" switch ("still not using
+// the full width... consider what can be sacrificed... or make that maximize button truly effective").
+// Build 148, what was given up so the chart is edge to edge all the time:
+//  - the side margins: the chart runs from one edge of the screen to the other;
+//  - the two large Turn and Tilt boxes: they are two chips over the chart's bottom corners (the same #d-az / #d-alt
+//    elements, so setDelta is unchanged);
+//  - everything else that sat above it: only the name and the one status line are above the chart. The rating line,
+//    the check-star suggestion and the eyepiece buttons are under it and scroll;
+//  - the "In Lyra · on Vega" line under the chart no longer has to fit above the action bar (it shows when there is
+//    room, otherwise a small scroll reaches it).
+// The corner button (#z-big, state.skyMax, remembered) is now a real maximise: it hides the app's top bar, the bottom
+// tab bar and the name line while the Observe screen shows, which is what gets the chart to full width on a short
+// screen (a small phone, or a browser with its own toolbars). Tap it again and the bars come back. CSS: body.skymax.
+// fitChart() only ever makes the chart smaller than the screen width when the screen is too short to show the whole
+// circle above the action bar, and never smaller than CHART_MIN.
 const BIG_ICON = (on) => `<svg viewBox="0 0 24 24" aria-hidden="true">${on ? '<path d="M20 4l-6 6m0-5v5h5M4 20l6-6m-5 0h5v5"/>' : '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>'}</svg>`;
-const BIG_LABEL = (on) => (on ? 'Show Turn and Tilt large again' : 'Make the sky as big as it goes');
-/** The chart and its corner button. `big`: the sky view's chart (class big only sets its size before the first fit). */
-const CHART_BOX = (big) => `<div class="chartwrap" id="chartwrap"><canvas id="reticle" class="chart${big ? ' big' : ''}" width="800" height="800"></canvas><button id="z-big" class="bigbtn${state.bigSky ? ' on' : ''}" aria-pressed="${!!state.bigSky}" aria-label="${BIG_LABEL(state.bigSky)}" title="${BIG_LABEL(state.bigSky)}">${BIG_ICON(state.bigSky)}</button></div>`;
+const BIG_LABEL = (on) => (on ? 'Show the top and bottom bars again' : 'Hide the top and bottom bars: sky only');
+/** The chart, its corner button, and (with a target) the Turn and Tilt chips that sit on it. `big`: the sky view's chart (the class only sets its size before the first fit). */
+const CHART_BOX = (big, guide = '') => `<div class="chartwrap" id="chartwrap"><canvas id="reticle" class="chart${big ? ' big' : ''}" width="800" height="800"></canvas><button id="z-big" class="bigbtn${state.skyMax ? ' on' : ''}" aria-pressed="${!!state.skyMax}" aria-label="${BIG_LABEL(state.skyMax)}" title="${BIG_LABEL(state.skyMax)}">${BIG_ICON(state.skyMax)}</button>${guide}</div>`;
 const CHART_MIN = 250;
 let fitT = 0;
 /** Sizes the chart. Called after the screen is drawn, a few times a second while it shows (things above it come and go), and on resize. */
 function fitChart(force = false) {
   const now = performance.now(); if (!force && now - fitT < 400) return; fitT = now;
-  const box = $('#chartwrap'), c = $('#reticle'), sc = $('main'), cap = $('#whereami'), tabEl = $('#tab-push');
-  if (!box || !c || !sc || !cap || !c.offsetParent) return;
+  const box = $('#chartwrap'), c = $('#reticle'), sc = $('main'), tabEl = $('#tab-push');
+  if (!box || !c || !sc || !c.offsetParent) return;
   const bar = $('#tab-push .actionbar'), cs = getComputedStyle(tabEl);
   const col = tabEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);   // the page's column
-  const full = state.bigSky ? tabEl.clientWidth : col;                                         // Big sky runs edge to edge
+  const full = tabEl.clientWidth;                                                              // edge to edge
   const top = c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;   // where the chart starts when the page is at the top
-  const room = sc.clientHeight - (bar ? bar.offsetHeight : 0) - top - Math.max(20, cap.offsetHeight) - 12;
+  const room = sc.clientHeight - (bar ? bar.offsetHeight : 0) - top - 4;                       // down to the action bar
   const size = Math.round(Math.min(full, Math.max(CHART_MIN, room)));
   if (Math.abs(size - box.offsetWidth) > 1 || !box.style.width) {
     box.style.width = `${size}px`;
-    box.style.marginLeft = box.style.marginRight = `${(col - size) / 2}px`;   // centred; negative in Big sky, which lets it reach the screen edges
+    box.style.marginLeft = box.style.marginRight = `${(col - size) / 2}px`;   // centred; negative when it reaches past the column to the screen edges
+    box.classList.toggle('edge', size >= full);                               // edge to edge: no side borders or round corners
   }
 }
 window.addEventListener('resize', () => fitChart(true));
-function setBigSky(on) {
-  state.bigSky = !!on; save();
-  $('#tab-push').classList.toggle('bigsky', state.bigSky);
-  const b = $('#z-big'); if (b) { b.classList.toggle('on', state.bigSky); b.innerHTML = BIG_ICON(state.bigSky); b.setAttribute('aria-pressed', state.bigSky); b.setAttribute('aria-label', BIG_LABEL(state.bigSky)); b.title = BIG_LABEL(state.bigSky); }
-  const box = $('#chartwrap'); if (box) box.style.width = '';
+/** Maximise: hides the app's bars while Observe shows (CSS on body.skymax). */
+function setSkyMax(on) {
+  state.skyMax = !!on; save();
+  document.body.classList.toggle('skymax', state.skyMax);
+  const b = $('#z-big'); if (b) { b.classList.toggle('on', state.skyMax); b.innerHTML = BIG_ICON(state.skyMax); b.setAttribute('aria-pressed', state.skyMax); b.setAttribute('aria-label', BIG_LABEL(state.skyMax)); b.title = BIG_LABEL(state.skyMax); }
   fitChart(true);
 }
 function renderPush() {
   const el = $('#tab-push'); const o = targetObj();
-  el.classList.toggle('bigsky', !!state.bigSky);
+  document.body.classList.toggle('skymax', !!state.skyMax);
   pstatKey = null; rateT = 0;
   if (!o) {
     el.innerHTML = `<div class="target-h"><span class="name">Sky view</span><span class="muted">no target</span></div>
@@ -1152,14 +1160,11 @@ function renderPush() {
     ${planBar(o)}
     <div class="target-h"><span class="name">${esc(o.label)}</span>${o.name ? `<span class="cname">${esc(o.name)}</span>` : ''}${o.name && o.name.toLowerCase().includes(kindLabel(o).toLowerCase()) ? '' : `<span class="muted">${esc(kindLabel(o))}</span>`}</div>
     ${sky.sunAlt() > -2 && sunSep(o) < SUN_KEEP ? `<div class="card bad" style="border-color:var(--hi)">${WARN} ${esc(o.label)} is only ${sunSep(o).toFixed(0)}° from the Sun. Don't sweep toward the Sun — a moment of sunlight through the scope or finder can blind you. Keep the cap on the finder and approach from the side away from the Sun.</div>` : ''}
-    <div class="skybox">
-      <div class="guide">
-        <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
-        <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
-      </div>
-      <div class="pstat" id="pstat"></div>
-      ${CHART_BOX(false)}
-    </div>
+    <div class="pstat" id="pstat"></div>
+    ${CHART_BOX(false, `<div class="guide">
+      <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
+      <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
+    </div>`)}
     <div id="whereami" class="whereami"></div>
     <div id="waypt"></div>
     <div class="rateline" id="p-rate">${rateLineHTML(o, sky.altAz(o))}</div>
@@ -1470,7 +1475,7 @@ function bindChartControls() {
   const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = f; };
   on('z-in', () => setZoom((zoom ?? cv._lastView) / 1.6));
   on('z-out', () => setZoom((zoom ?? cv._lastView) * 1.6));
-  on('z-big', () => { setBigSky(!state.bigSky); if (state.bigSky && targetObj()) toast('Big sky: Turn and Tilt are now on the chart’s bottom corners. Tap the corner button to go back.', 4000); });
+  on('z-big', () => { setSkyMax(!state.skyMax); if (state.skyMax) toast('Top and bottom bars hidden. Tap the corner button to bring them back.', 3500); });
   on('z-auto', () => { setZoom(null); toast('Auto zoom: closes in while the scope is still, widens as you move it', 3500); });
   document.querySelectorAll('#ep-quick [data-epq]').forEach((b) => b.onclick = () => pickEyepiece(+b.dataset.epq));
   on('z-hz', () => { state.hzShow = state.hzShow === false; save(); const b = $('#z-hz'); b.classList.toggle('on', state.hzShow); b.textContent = state.hzShow ? 'Blocked sky: shown' : 'Blocked sky: hidden'; toast(state.hzShow ? 'Hatching on: sky hidden from this spot is marked. Targets behind it stay off your suggestions.' : 'Hatching off. Targets behind your blocked sky still stay off your suggestions.', 4500); });
@@ -1658,8 +1663,8 @@ function drawReticle(cur, tgt, o, opt = {}) {
   c.fillStyle = col(140); c.font = f(28); c.textAlign = 'left';
   c.fillText(`${view >= 2 ? (2 * view).toFixed(view < 5 ? 1 : 0) + '°' : (2 * view * 60).toFixed(0) + '′'} across${zoom == null && !opt.view ? ' · auto' : ''}`, 12, 32);
   c.fillStyle = col(200, 40, 15); c.font = f(26);
-  // In Big sky the Turn and Tilt chips cover the chart's bottom corners, so this note is written above them.
-  const noteY = !opt.canvas && state.bigSky && tgt ? H - 104 : H - 16;
+  // With a target the Turn and Tilt chips cover the chart's bottom corners, so this note is written above them.
+  const noteY = !opt.canvas && tgt ? H - 104 : H - 16;
   if (limited && !guess && U) c.fillText(`Auto zoom stops at the phone's accuracy (±${fmt.am(U)})`, 12, noteY);
   else if (pastPhone) c.fillText(guess ? 'Closer than the rough position allows: align first' : U ? `Closer than the phone's accuracy (±${fmt.am(U)})` : '', 12, noteY);
   // Unmistakable label whenever the chart is not showing a known pointing: a best guess, or no pointing at all.

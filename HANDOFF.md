@@ -715,6 +715,19 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 148 (Nov 29): the Observe chart is edge to edge all the time; the corner button is a real maximise
+- Feedback on 147: "Still not using the full width. It's basically the most important view of the whole app.
+  Consider what can be sacrificed to get it back to full width, or make that maximize button truly effective."
+- Given up so the chart is always the full width of the screen: the side margins; the two large Turn/Tilt boxes
+  (now always the two chips over the chart's bottom corners, inside `.chartwrap`); the requirement that the line
+  under the chart fit above the action bar. Build 147's "Big sky" look is simply the layout now (`state.bigSky`
+  and the `.bigsky` / `.skybox` CSS are gone).
+- The corner button now maximises (`state.skyMax`, `setSkyMax`, `body.skymax`): while Observe shows, the top bar,
+  the bottom tab bar and the name line are hidden. That is what reaches full width on a short screen.
+- Messages (toasts) show at the top of the screen on Observe, so they never cover the chips.
+- Measured in the browser at 390 px wide, with a target: full width (390 px) at 844, 763 and 664 px tall; at
+  553 px tall 306 px, and 390 px when maximised. Not checked on a phone.
+
 ## Build 147 (Nov 29): the Observe chart as large as it goes, and "Big sky"
 - Build 146 made the whole circle show by shrinking the chart; the answer was "Nope, find a creative way to make it
   as large as possible and maybe scroll the other stuff away or make it appear and disappear with a tap".
