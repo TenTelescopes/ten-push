@@ -875,3 +875,22 @@ button.mntcard.on { border-color: var(--hi); box-shadow: 0 0 0 1px var(--hi) ins
 .mntdots i.on { background: var(--hi); }
 button.mntarrow { min-width: 44px; min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--hi); font-size: 24px; line-height: 1; }
 button.mntarrow:disabled { opacity: .25; }
+
+/* ---- Build 147: the sky chart on Observe as large as it goes ---- */
+/* The chart sits in .chartwrap, whose width fitChart() sets (main.js); the canvas fills it. */
+.chartwrap { position: relative; margin: 0 auto; }
+.chartwrap canvas.chart { width: 100%; }
+/* the corner button that switches Big sky on and off */
+button.bigbtn { position: absolute; top: 6px; right: 6px; z-index: 3; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--hi); }
+button.bigbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.bigbtn.on { border-color: var(--hi); }
+.skybox { position: relative; }
+/* Big sky: the chart runs edge to edge; Turn and Tilt become two chips over its bottom corners */
+#tab-push.bigsky .chartwrap canvas.chart { border-radius: 0; border-left: 0; border-right: 0; }
+#tab-push.bigsky .skybox .guide { position: absolute; left: -6px; right: -6px; bottom: 8px; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin: 0; pointer-events: none; }
+#tab-push.bigsky .skybox .delta { display: flex; align-items: baseline; gap: 6px; padding: 3px 10px 4px; border-radius: 12px; background: var(--panel); background: color-mix(in srgb, var(--panel) 88%, transparent); }
+#tab-push.bigsky .skybox .delta .lab { display: none; }
+#tab-push.bigsky .skybox .delta .val { font-size: 23px; }
+#tab-push.bigsky .skybox .delta.ok { background: var(--glow); }
+#tab-push.bigsky .skybox .delta .dir { min-height: 0; font-size: 14px; }
+#tab-push.bigsky .pstat { margin: 2px 0 4px; }

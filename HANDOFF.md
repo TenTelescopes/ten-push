@@ -715,6 +715,23 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 147 (Nov 29): the Observe chart as large as it goes, and "Big sky"
+- Build 146 made the whole circle show by shrinking the chart; the answer was "Nope, find a creative way to make it
+  as large as possible and maybe scroll the other stuff away or make it appear and disappear with a tap".
+- Above the chart now: only the name, Turn/Tilt and the status line. The rating line (`#p-rate`), the check-star
+  suggestion (`#waypt`) and the eyepiece buttons sit under the chart and scroll. The chart is full column width on
+  a screen about 760 px tall or more.
+- "Big sky": a button in the chart's top right corner (`#z-big`, `state.bigSky`, remembered, `setBigSky`). The
+  chart runs edge to edge and Turn/Tilt become two chips over its bottom corners (CSS on `#tab-push.bigsky`; the
+  same `.delta` elements, so `setDelta` is untouched). Works in the sky view too. The canvas note about the
+  phone's accuracy is drawn above the chips in that mode (`noteY` in `drawReticle`).
+- Markup: Turn/Tilt, the status line and the chart share `.skybox`; the canvas sits in `.chartwrap` with the
+  button (`CHART_BOX`). `fitChart()` sets the wrap's width and side margins: the column, or the full screen width
+  in Big sky, unless the space down to the action bar is shorter; never under `CHART_MIN`.
+- Measured in the browser at 390 px wide, target view: normal 362 px at 844 and 763 tall, 290 px at 667; Big sky
+  390 px (edge to edge) at all three, with the whole circle and the line under it above the action bar. Not checked
+  on a phone.
+
 ## Build 146 (Nov 29): the sky chart on Observe always shows its whole circle
 - Reported: "In the observe view the sky portion of the screen is cropped by dialogue boxes. Make the sky window
   full height of the circle." With a target chosen, the rating line, Turn/Tilt, the check-star suggestion and the
