@@ -898,3 +898,5 @@ body.skymax[data-tab="push"] #tab-push .target-h { display: none; }
 body.skymax[data-tab="push"] #tab-push .actionbar { padding-bottom: calc(8px + var(--safe-b)); }
 /* On Observe, messages pop up at the top of the screen, so they never sit on the Turn and Tilt chips or the chart. */
 body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
+/* Build 154: the coma corrector switch on the full-screen eyepiece view, lit while the corrector is on */
+#epz-cc.on { border-color: var(--hi); color: var(--hi); }

@@ -187,7 +187,9 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
     if (isPair && Math.hypot(off.x, off.y) < Math.max(0.07, (o.pairs[0].sep || 0) / 3600 * 1.5) && v.mag <= pairFaint + 0.8) continue;
     const q = P(off.x, off.y);
     star(q.x, q.y, v.mag, plain);
-    if (F.coma && !raw && scope.type !== 'refractor') coma(q.x, q.y, Math.hypot(off.x, off.y), v.mag);   // lenses don't have a mirror's coma
+    // Lenses don't have a mirror's coma, and a telescope marked as having a coma corrector fitted (scope.corrector,
+    // Build 154: a switch in Setup and on the full-screen eyepiece view) is drawn without it.
+    if (F.coma && !raw && scope.type !== 'refractor' && !scope.corrector) coma(q.x, q.y, Math.hypot(off.x, off.y), v.mag);
     if (raw && !opts.thumb && v.mag <= 7.5) labels.push({ x: q.x, y: q.y, m: v.mag });
   }
   if (raw && labels.length) {                        // catalogue magnitudes beside the brighter field stars

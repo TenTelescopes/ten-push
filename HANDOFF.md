@@ -715,6 +715,17 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 154 (Nov 30): a coma corrector switch for the eyepiece previews
+- Asked for: "make it possible to enable and disable coma corrector preview".
+- Per telescope: `profile.corrector` (true while a corrector is fitted). `drawEyepiece` draws no coma for that
+  telescope while it is on (eyeview.js, the same line that already skips refractors). No residual coma and no
+  change of magnification are modelled.
+- Two places switch it, both only for mirror telescopes (`!lensView(p)`): a "Coma corrector fitted" row in Setup
+  under the focuser picture, and a "Coma corrector: on/off" button on the full-screen eyepiece view, next to
+  "Open in the simulator", so the two looks can be compared on the spot. The Advanced "Coma" effect switch is
+  unchanged (it turns the effect off for learning, whatever the telescope has).
+- The Setup simulator works from its own sliders and still shows coma. Checked in the browser.
+
 ## Build 153 (Nov 30): coma in the eyepiece previews toned down
 - Reported: "the coma feels exaggerated in the eyepiece previews. Is it reduced towards the centre and gradually
   increasing towards the edges? Could it be a bit more subtle?"

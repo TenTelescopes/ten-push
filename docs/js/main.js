@@ -3285,6 +3285,7 @@ function renderSetup() {
     <div class="focpick${lensView(p) ? ' hidden' : ''}"><div><b>Where is the focuser?</b><p class="muted small" style="margin:4px 0 0">Stand behind the telescope with the tube level, looking the way it points. Tap where the focuser sticks out. On a Skyward it is on the right.</p><p id="s-foclab" style="margin:8px 0 0"></p></div>
       <svg viewBox="0 0 160 112" role="group" aria-label="Focuser position"><circle cx="80" cy="70" r="30" class="fp-tube"/><circle cx="80" cy="70" r="20" class="fp-mirror"/><text x="80" y="74" text-anchor="middle" class="fp-t">tube</text>
       ${FOC.map(([v, l]) => { const s = Math.sin(v * D2R), c = Math.cos(v * D2R); return `<g data-foc="${v}" class="fp-opt${(p.focuser ?? 90) === v ? ' on' : ''}" role="button" aria-label="${l}"><line x1="${(80 + 30 * s).toFixed(1)}" y1="${(70 - 30 * c).toFixed(1)}" x2="${(80 + 44 * s).toFixed(1)}" y2="${(70 - 44 * c).toFixed(1)}"/><circle cx="${(80 + 52 * s).toFixed(1)}" cy="${(70 - 52 * c).toFixed(1)}" r="11"/></g>`; }).join('')}</svg></div>
+    ${lensView(p) ? '' : `<label class="row"><span>Coma corrector fitted<span class="muted small" style="display:block">A lens that goes in the focuser of a fast mirror telescope and takes out the comet-shaped stars toward the edge of the view. Switched on, the eyepiece previews are drawn without that coma.</span></span><input type="checkbox" id="s-corrector" ${p.corrector ? 'checked' : ''}></label>`}
     <h3>Eyepieces</h3>
     <p class="muted small">Focal length is printed on the eyepiece. Apparent field is the maker's figure for how wide the view looks (often 50°–70°). The app works out how much sky each one shows.</p>
     <table class="res"><tr><th>Name</th><th>Focal mm</th><th>Apparent field °</th><th>Shows</th><th>In use</th><th></th></tr>
@@ -3332,6 +3333,8 @@ function renderSetup() {
   const num = (id) => parseFloat($(id).value);
   // (the star-diagonal box was also #s-diag, the id of the sensor readout at the bottom, so the readout never showed)
   if ($('#s-diagonal')) $('#s-diagonal').onchange = (e) => { p.diagonal = e.target.checked; save(); };
+  // Coma corrector (Build 154, asked for): per telescope; the eyepiece previews leave the coma out while it is on.
+  if ($('#s-corrector')) $('#s-corrector').onchange = (e) => { p.corrector = e.target.checked; save(); toast(p.corrector ? 'Coma corrector on: previews are drawn without coma' : 'Coma corrector off: previews show the mirror’s coma', 2600); };
   // Your own telescope (Build 119): name, type, aperture and focal length; it starts with the current scope's eyepieces.
   const form = $('#s-newform');
   $('#s-new').onclick = () => { form.classList.remove('hidden'); $('#s-new').disabled = true; $('#n-name').focus(); };
@@ -4282,7 +4285,7 @@ function openEpZoom(o, epi, at0 = null) {
     <div class="epz-drawer" id="epz-drawer"><button class="epz-handle" id="epz-hd" aria-expanded="true"><i></i><span id="epz-hdt">Hide controls</span></button>
     <div class="epz-mode"><div class="seg advseg" role="group" aria-label="Controls"><button data-adv="0">Basic</button><button data-adv="1">Advanced: switch effects</button></div><div class="adv"><div class="chips epz-chips">${EP_FACTORS.map(([k, l]) => `<button data-f="${k}" aria-pressed="false">${l}</button>`).join('')}</div>
       <div class="muted small epz-hint">Switch an effect off to see what it does. All off is a perfect night: dark sky, still air, sharp optics, catalogue magnitudes.</div></div>
-      <div class="epz-btns"><span class="adv"><button class="mini" id="epz-all">All on</button><button class="mini" id="epz-none">All off</button></span><button class="mini" id="epz-sim">Open in the simulator</button></div></div>
+      <div class="epz-btns"><span class="adv"><button class="mini" id="epz-all">All on</button><button class="mini" id="epz-none">All off</button></span>${lensView(p) ? '' : '<button class="mini" id="epz-cc" aria-pressed="false">Coma corrector</button>'}<button class="mini" id="epz-sim">Open in the simulator</button></div></div>
     <p class="muted small" id="epz-cap"></p></div>`;
   document.body.appendChild(box);
   const track = $('#epz-track'), res = [];
@@ -4309,6 +4312,7 @@ function openEpZoom(o, epi, at0 = null) {
     $('#epz-dots').innerHTML = order.map((_, k) => `<i class="${k === at ? 'on' : ''}"></i>`).join('');
     $('#epz-prev').disabled = at === 0; $('#epz-next').disabled = at === order.length - 1;
     $('#epz-note').textContent = r ? [r.note, `field ${r.tfov >= 1 ? r.tfov.toFixed(1) + '°' : (r.tfov * 60).toFixed(0) + '′'}`, at0 ? `at ${hm(at0)}` : '', r.sbEye < 90 ? `background ${r.sbEye.toFixed(1)} mag/arcsec²` : ''].filter(Boolean).join(' · ') : '';
+    const cc = $('#epz-cc'); if (cc) { cc.textContent = `Coma corrector: ${p.corrector ? 'on' : 'off'}`; cc.setAttribute('aria-pressed', String(!!p.corrector)); cc.classList.toggle('on', !!p.corrector); }
     const advOn = !!(state.ui && state.ui.adv);
     box.classList.toggle('show-adv', advOn); box.querySelectorAll('[data-adv]').forEach((b) => b.classList.toggle('on', (b.dataset.adv === '1') === advOn));
     const f = advOn ? epFactors() : Object.fromEntries(EP_FACTORS.map(([k]) => [k, true])), raw = !Object.values(f).some(Boolean);
@@ -4343,6 +4347,7 @@ function openEpZoom(o, epi, at0 = null) {
     if (ev.target.closest('.epz-drawer')) { if (!ev.target.closest('button')) return; }
     const ab = ev.target.closest('[data-adv]'); if (ab) { state.ui = state.ui || {}; state.ui.adv = ab.dataset.adv === '1'; save(); draw(); return; }
     const fb = ev.target.closest('[data-f]'); if (fb) { const f = epFactors(); f[fb.dataset.f] = !f[fb.dataset.f]; setEpFactors(f); draw(); return; }
+    if (ev.target.closest('#epz-cc')) { p.corrector = !p.corrector; save(); draw(); label(); return; }      // the same per-telescope switch as in Setup
     if (ev.target.closest('#epz-sim')) { const e = p.eyepieces[order[at]]; simFrom(o, p, e); close(); closeSheet(); showTab('sim'); window.scrollTo(0, 0); return; }
     if (ev.target.closest('#epz-all')) { setEpFactors(Object.fromEntries(EP_FACTORS.map(([k]) => [k, true]))); draw(); return; }
     if (ev.target.closest('#epz-none')) { setEpFactors(Object.fromEntries(EP_FACTORS.map(([k]) => [k, false]))); draw(); return; }
