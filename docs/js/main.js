@@ -1076,15 +1076,37 @@ const targetObj = () => sky.objects.find((o) => o.key === state.target);
 const HZ_TOGGLE = () => (horizonNow() ? `<button id="z-hz" class="${state.hzShow === false ? '' : 'on'}" title="Show or hide the hatching over sky you marked as blocked">${state.hzShow === false ? 'Blocked sky: hidden' : 'Blocked sky: shown'}</button>` : '');
 const EP_ROW = () => `<div class="chips epq" id="ep-quick" aria-label="Eyepiece">${profile().eyepieces.map((e, i) => `<button data-epq="${i}" class="${i === state.ep ? 'on' : ''}">${esc(e.name)}<span> ${(profile().fl / e.fl).toFixed(0)}×</span></button>`).join('')}</div>`;
 const ZOOM_ROW = () => `<div class="btnrow zoom"><button id="z-out" aria-label="Zoom out">−</button><button id="z-in" aria-label="Zoom in">+</button><button id="z-auto" class="${zoom == null ? 'on' : ''}">${zoom == null ? 'Auto zoom: on' : 'Auto zoom'}</button>${HZ_TOGGLE()}</div>`;
+/**
+ * Sizes the sky chart so the whole of its circle shows (Build 146). Reported: on the Observe screen the boxes above
+ * the chart (rating, Turn and Tilt, the check-star suggestion, the eyepiece buttons) pushed it down until the action
+ * bar at the bottom cut the circle off. The chart is now made as large as fits between whatever is above it and the
+ * action bar, with the page at the top, including the one line under it that says where you are. It is never wider
+ * than the page and never smaller than CHART_MIN (on a very short screen it then needs a small scroll).
+ * Called after the screen is drawn, a few times a second while it shows (boxes above come and go), and on resize.
+ */
+const CHART_MIN = 250;
+let fitT = 0;
+function fitChart(force = false) {
+  const now = performance.now(); if (!force && now - fitT < 400) return; fitT = now;
+  const c = $('#reticle'), sc = $('main'), cap = $('#whereami');
+  if (!c || !sc || !cap || !c.offsetParent) return;
+  const bar = $('#tab-push .actionbar');
+  const top = c.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;   // where the chart starts when the page is at the top
+  const room = sc.clientHeight - (bar ? bar.offsetHeight : 0) - top - Math.max(20, cap.offsetHeight) - 12;
+  const full = cap.offsetWidth;                                                                  // the width of the page's column
+  const size = Math.round(Math.min(full, Math.max(CHART_MIN, room)));
+  if (Math.abs(size - c.offsetWidth) > 1) c.style.width = `${size}px`;
+}
+window.addEventListener('resize', () => fitChart(true));
 function renderPush() {
   const el = $('#tab-push'); const o = targetObj();
   pstatKey = null; rateT = 0;
   if (!o) {
     el.innerHTML = `<div class="target-h"><span class="name">Sky view</span><span class="muted">no target</span></div>
       <div class="pstat" id="pstat"></div>
-      ${EP_ROW()}
       <canvas id="reticle" class="chart big" width="800" height="800"></canvas>
       <div id="whereami" class="whereami"></div>
+      ${EP_ROW()}
       <div class="svpicks">${picksHTML(true)}</div>
       ${mountRowHTML(true, 'push')}
       ${ZOOM_ROW()}
@@ -1099,6 +1121,7 @@ function renderPush() {
     $('#sv-what').onclick = () => openWhatsThis('push');
     $('#p-hz').onclick = () => openHorizon('push');
     if ($('#sv-align')) $('#sv-align').onclick = () => showTab('align');
+    fitChart(true);
     return;
   }
   const eps = profile().eyepieces, blurb = blurbFor(o), isPlanSync = planList().some((x) => x.key === o.key && x.sync);
@@ -1116,9 +1139,9 @@ function renderPush() {
     </div>
     <div class="pstat" id="pstat"></div>
     <div id="waypt"></div>
-    ${EP_ROW()}
     <canvas id="reticle" class="chart" width="800" height="800"></canvas>
     <div id="whereami" class="whereami"></div>
+    ${EP_ROW()}
     ${mountRowHTML(true, 'push')}
     ${ZOOM_ROW()}
     <h3>In the eyepiece</h3>
@@ -1168,6 +1191,7 @@ function renderPush() {
   $('#b-info').onclick = () => openObject(o.key);
   $('#whereami').onclick = (e) => { const a = e.target.closest('[data-near]'); if (a) openObject(a.dataset.near); };
   bindChartControls(); wireMountRow(renderPush, el, 'push');
+  fitChart(true);
 }
 let pushBar = null;
 function rateLineHTML(o, tgt) {
@@ -1253,6 +1277,7 @@ function updateSkyView() {
 }
 function updatePush() {
   const o = targetObj();
+  fitChart();
   if (!o) { if ($('#reticle')) updateSkyView(); return; }
   const azEl = $('#d-az'), altEl = $('#d-alt'); if (!azEl) return;
   const tgt = sky.altAz(o), cur = pointing(), now = performance.now();

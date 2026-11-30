@@ -715,6 +715,21 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 146 (Nov 29): the sky chart on Observe always shows its whole circle
+- Reported: "In the observe view the sky portion of the screen is cropped by dialogue boxes. Make the sky window
+  full height of the circle." With a target chosen, the rating line, Turn/Tilt, the check-star suggestion and the
+  eyepiece buttons pushed the chart down until the action bar cut the bottom of the circle off. Its size came from a
+  CSS sum (`100dvh - 400px`) that no longer matched what sits above it.
+- `fitChart()` now sets the chart's size from what is really on screen: as large as fits between the things above
+  it and the action bar (page at the top), counting the "In Lyra · on Vega" line under it, never wider than the
+  page, never under `CHART_MIN` (250 px). It runs after `renderPush`, about twice a second from `updatePush`
+  (boxes above come and go), and on resize. The CSS sums remain as the size before the first fit.
+- The quick eyepiece buttons (`EP_ROW`) moved from above the chart to just under it, in the sky view and the target
+  view, to give the chart that height back.
+- Measured in the browser, target view with the check-star box showing: 844 px tall screen 344 px chart (was 362,
+  cropped); 763 px 263 px; 667 px 250 px (the minimum, needs a small scroll). Sky view: full width at all three.
+  Not checked on a phone.
+
 ## Build 145 (Nov 29): Play page order: Race your plan, Quick race (eight), Messier Marathon
 - Asked for: "Race your plan should be the first option under Play, then an automatically selected 8 targets, then
   the Messier".
