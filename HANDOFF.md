@@ -715,6 +715,11 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 150 (Nov 30): the stopwatch on the Plan & play tile is gone
+- Asked: "Why is there a video count up timer?", then "Remove the video counter". The small running clock in the
+  corner of the Plan & play tile (`#l-clock`, `.tclock`, added in Build 134 to hint at the timed games) read as a
+  video timer. Removed, with its update line in `tileTick` and the room the first two rows left for it.
+
 ## Build 149 (Nov 29): one leftover "10", and screenshots for sharing
 - The Push race line on the Play page still said "Fastest to all 10 wins" (game.js `STYLES.push.desc`). A quick
   race is eight now and a plan race is however long the plan is, so it reads "Fastest to all the targets wins".

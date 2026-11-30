@@ -4699,7 +4699,8 @@ function renderLaunch() {
  *    a short film of a target being marked and steered to (see tileTick). The chart's own lettering is not drawn at
  *    this size (it would be a few pixels high); only the target's name is.
  *  - Plan & play: a short list of real targets (the plan's first four, else tonight's best) being ticked off one by
- *    one, with a small running stopwatch for the game half. The ticking is CSS only.
+ *    one. The ticking is CSS only. (Build 150: the small running stopwatch that stood for the game half was
+ *    removed; it read as a video timer.)
  * Both stand still under the system's Reduce Motion setting. The chart is redrawn about 16 times a second, only while
  * the start screen is showing.
  */
@@ -4713,7 +4714,7 @@ function tilePreviewHTML(k) {
     rows = (mine.length >= 3 ? mine : tonightPicks(5).map((x) => x.o)).slice(0, 4).map((o) => [o.label, o.name || kindLabel(o)]);
   } catch (e) { /* no sky yet */ }
   if (rows.length < 4) rows = TILE_FALLBACK;
-  return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}<span class="tclock" id="l-clock">0:00</span></span>`;
+  return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}</span>`;
 }
 let tileTimer = null, tileDrawn = 0, tileNav = null;
 const tileT0 = performance.now();
@@ -4787,7 +4788,6 @@ function tileTick() {
   c.strokeStyle = scope; c.lineWidth = 3.5; c.beginPath(); c.arc(x, y, 17, 0, 7);
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 9, y + dy * 9); c.lineTo(x + dx * 30, y + dy * 30); }
   c.stroke(); c.restore();
-  const ck = $('#l-clock'); if (ck && !still) { const sN = Math.floor(t) % 95, txt = `${Math.floor(sN / 60)}:${String(sN % 60).padStart(2, '0')}`; if (ck.textContent !== txt) ck.textContent = txt; }
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
 // Asked for: a first-time flow that has the user select and equip their telescope, so the app stops assuming a Skyward
