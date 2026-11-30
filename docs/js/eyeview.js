@@ -155,19 +155,28 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
   }
   // Coma: a parabolic mirror turns stars away from the centre into little comets pointing outward. The tail grows with
   // distance from the centre and with how fast the mirror is: about 3θ / (16 N²) (θ off-axis, N the focal ratio), so
-  // an f/4 shows four times the coma of an f/8. Drawn only when the eye could notice it (about 1′ as seen).
+  // an f/4 shows four times the coma of an f/8. There is none at the centre, and it grows in a straight line to the edge.
+  //
+  // Build 153 (reported: "the coma feels exaggerated... could it be a bit more subtle?"). It was: every star past about
+  // a tenth of the way out got a fan at least 0.4 glow-radii long, reaching 2.5 glow-radii at the edge, drawn as four
+  // wide, fairly solid discs. To scale, the tail at the edge of a 62° eyepiece on an f/5 mirror is about 14′ as seen,
+  // which is under half a percent of the width of the view: far smaller than the glow a star is drawn with here.
+  // Now the tail is still drawn larger than life (it would be invisible otherwise) but stays a hint:
+  //  - nothing until the coma would be about 2′ as seen (roughly the inner sixth of the field on an f/5);
+  //  - from there its length grows smoothly from zero, to about 1.5 glow-radii at the edge of an f/5 and never more
+  //    than 1.6, so there is no sudden jump and the middle of the field stays clean;
+  //  - it is a faint, narrow smear on the outward side of the star, not a wide fan.
   const fN = scope.fl / scope.aperture;
   const coma = (x, y, thetaDeg, m) => {
-    // Stars here are drawn far bigger than their true size, so the tail is drawn in proportion to the star's glow:
-    // nothing under about 1.5′ as seen, growing to 2.5 glow-radii for very bad coma.
     const app = (3 * thetaDeg / (16 * fN * fN)) * mag * 60, R = starR(m);   // coma as seen, arcminutes
-    if (app < 1.5) return;
-    const len = R * Math.min(2.5, (app - 1.5) / 4 + 0.4);
+    if (app <= 2) return;
+    const len = R * Math.min(1.6, (app - 2) / 8);
     const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy) || 1, ux = dx / r, uy = dy / r;
     const lum = Math.max(0.25, Math.min(0.8, 1 - (m - 2.5) * 0.1));
-    for (let k = 1; k <= 4; k++) {
-      const f = k / 4, rr = R * (0.45 + 0.6 * f) * Math.min(1, len / (R * 2) + 0.4);
-      c.fillStyle = plain(lum * (0.55 - 0.1 * k)); c.beginPath(); c.arc(x + ux * len * f, y + uy * len * f, rr, 0, 7); c.fill();
+    const grow = Math.min(1, len / (0.6 * R));                                // short tails are also thinner and fainter
+    for (let k = 1; k <= 5; k++) {
+      const f = k / 5, rr = R * (0.3 + 0.24 * f) * (0.5 + 0.5 * grow);
+      c.fillStyle = plain(lum * 0.36 * (1 - 0.6 * f) * grow); c.beginPath(); c.arc(x + ux * len * f, y + uy * len * f, rr, 0, 7); c.fill();
     }
   };
   const field = sky.fieldNear(tgt.alt, tgt.az, rad * 1.3, 8, date), labels = [];

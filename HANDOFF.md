@@ -715,6 +715,20 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 153 (Nov 30): coma in the eyepiece previews toned down
+- Reported: "the coma feels exaggerated in the eyepiece previews. Is it reduced towards the centre and gradually
+  increasing towards the edges? Could it be a bit more subtle?"
+- It did grow from zero at the centre (3θ / 16N², as seen through the eyepiece), but the drawing overdid it: every
+  star past about a tenth of the way out got a fan at least 0.4 glow-radii long, reaching 2.5 glow-radii at the
+  edge, made of four wide, fairly solid discs. To scale, the edge of a 62° eyepiece on an f/5 mirror shows about
+  14′ of coma as seen: under half a percent of the width of the view.
+- `coma()` in eyeview.js now: nothing until about 2′ as seen; from there the tail's length grows smoothly from zero
+  (no jump) to about 1.5 glow-radii at the edge of an f/5, never more than 1.6; and it is a faint, narrow smear on
+  the outward side of the star instead of a wide fan. Still larger than life, or it would not show at all.
+  Refractors still get none. Checked in the browser on the Pleiades with the 23 mm.
+- From this build on, commits are made on the Mac by the assistant ("Build NNN" plus a description, same author as
+  before, no co-author line); the push stays with the owner.
+
 ## Build 152 (Nov 30): constellation lines more subtle, the centremost one stronger
 - Asked for: "make the constellation lines a bit more subtle", then "the centremost constellation can be a bit
   stronger, and the ones off in the periphery less intense".
