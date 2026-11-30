@@ -517,10 +517,17 @@ function auroraTonight() {
   const maxKp = kpList.filter((r) => r.t + 3 * 3600e3 >= from && r.t <= to).reduce((m, r) => Math.max(m, r.kp), 0);
   return best || { kp: maxKp, height: 0, none: true };
 }
-/** x for a centred label so it stays inside the round chart (radius 0.46 × width) at height y. */
+// The round chart's radius as a share of its canvas width. Every chart drawn by drawReticle is 0.46 (the whole circle
+// shows, with a margin) except the Observe chart, which is CHART_RF (Build 151, asked for: "make the sky a little
+// bigger, even clipping off some edges of the viewport circle"). At 0.55 the circle is a tenth wider than its window,
+// so its left, right, top and bottom edges are cut off, the arcs still show in the corners, and the sky is drawn
+// about 20% larger. drawReticle notes the value on the canvas (_rf) for the helpers that need it.
+const CHART_RF = 0.55;
+const chartRF = (cv) => cv._rf || 0.46;
+/** x for a centred label so it stays inside the round chart, and inside its window, at height y. */
 function labelX(c, txt, x, y) {
-  const W = c.canvas.width, H = c.canvas.height, R = W * 0.46, dy = Math.min(R, Math.abs(y - H / 2));
-  const half = Math.sqrt(R * R - dy * dy), w = c.measureText(txt).width / 2 + 8;
+  const W = c.canvas.width, H = c.canvas.height, R = W * chartRF(c.canvas), dy = Math.min(R, Math.abs(y - H / 2));
+  const half = Math.min(Math.sqrt(R * R - dy * dy), W / 2 - 6), w = c.measureText(txt).width / 2 + 8;
   return w >= half ? W / 2 : Math.max(W / 2 - half + w, Math.min(W / 2 + half - w, x));
 }
 /**
@@ -541,7 +548,7 @@ function drawZones(c, proj, view, col, s) {
   // `pts` is the line; `ring` when it closes on itself. The first label goes where the line passes nearest the middle
   // of the chart, the others about a label-and-a-half further along each way.
   const edgeLabels = (pts, txt, color, ring) => {
-    const W = c.canvas.width, cx = W / 2, cy = c.canvas.height / 2, R = W * 0.46, n = ring ? pts.length - 1 : pts.length;
+    const W = c.canvas.width, cx = W / 2, cy = c.canvas.height / 2, R = W * Math.min(0.5, chartRF(c.canvas)), n = ring ? pts.length - 1 : pts.length;
     const Q = pts.slice(0, n).map((p) => { const q = p.alt > -3 ? proj(p) : null; return q && q.r <= view ? q : null; });
     let best = -1, bd = Infinity; Q.forEach((q, i) => { if (q) { const d = Math.hypot(q.x - cx, q.y - cy); if (d < bd) { bd = d; best = i; } } });
     if (best < 0) return;
@@ -1491,7 +1498,7 @@ function bindChartControls() {
   let last = null;
   const steer = (x, y) => {
     const m = last && steerMode(); if (!m) { last = null; return false; }
-    const k = (cv._lastView || 30) / (0.46 * cv.getBoundingClientRect().width);        // degrees per screen pixel
+    const k = (cv._lastView || 30) / (chartRF(cv) * cv.getBoundingClientRect().width);   // degrees per screen pixel
     const dx = (x - last.x) * k, dy = (y - last.y) * k; last = { x, y };
     if (m === 'pan') { hand.alt = Math.max(0, Math.min(89, hand.alt + dy)); hand.az = wrap360(hand.az - dx / Math.max(0.25, Math.cos(hand.alt * D2R))); }
     else { const g = roughPointing(); hand.off = wrap180((hand.off || 0) - dx / Math.max(0.25, Math.cos((g ? g.alt : 0) * D2R))); hand.set = true; }
@@ -1530,7 +1537,7 @@ function hzFill(c, top, bot, col) {
   c.beginPath(); c.moveTo(top[0].x, top[0].y); for (const p of top) c.lineTo(p.x, p.y); c.strokeStyle = col(175, 95, 60, 0.75); c.lineWidth = 2; c.stroke();
 }
 function drawReticle(cur, tgt, o, opt = {}) {
-  const cv = opt.canvas || $('#reticle'); if (!cv) return; const c = cv.getContext('2d'); const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, Rpx = W * 0.46;
+  const cv = opt.canvas || $('#reticle'); if (!cv) return; const c = cv.getContext('2d'); const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, RF = opt.canvas ? 0.46 : CHART_RF, Rpx = W * RF; cv._rf = RF;
   const k = vis(); const col = (r, g = 0, b = 0, a = 1) => tint(r, g, b, a, k);
   c.clearRect(0, 0, W, H);
   let guess = false, src = null;
@@ -1661,7 +1668,8 @@ function drawReticle(cur, tgt, o, opt = {}) {
   // frame, scale, eyepiece field (centred on the scope), scope marker when centred on target
   c.strokeStyle = col(70); c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, Rpx, 0, 7); c.stroke();
   c.fillStyle = col(140); c.font = f(28); c.textAlign = 'left';
-  c.fillText(`${view >= 2 ? (2 * view).toFixed(view < 5 ? 1 : 0) + '°' : (2 * view * 60).toFixed(0) + '′'} across${zoom == null && !opt.view ? ' · auto' : ''}`, 12, 32);
+  const wide = 2 * view * Math.min(1, 0.5 / RF);       // the sky across the middle of the window; on Observe the circle is wider than its window
+  c.fillText(`${wide >= 4 ? wide.toFixed(wide < 10 ? 1 : 0) + '°' : (wide * 60).toFixed(0) + '′'} across${zoom == null && !opt.view ? ' · auto' : ''}`, 12, 32);
   c.fillStyle = col(200, 40, 15); c.font = f(26);
   // With a target the Turn and Tilt chips cover the chart's bottom corners, so this note is written above them.
   const noteY = !opt.canvas && tgt ? H - 104 : H - 16;
@@ -1692,9 +1700,15 @@ function drawReticle(cur, tgt, o, opt = {}) {
   if (sunNote) sunNote();
   if (opt.noTarget) return;
   // target
-  const tq = proj(tgt); let x, y, inside = !!tq && tq.r <= view;
+  // "inside" also means inside the window: on Observe the circle runs past the window's edges, and a target out there
+  // gets the arrow at the edge instead of a marker nobody can see.
+  const tq = proj(tgt); let x, y, inside = !!tq && tq.r <= view && Math.abs(tq.x - cx) <= W / 2 - 14 && Math.abs(tq.y - cy) <= H / 2 - 14;
   if (inside) { x = tq.x; y = tq.y; }
-  else { const g = guidance(centre, tgt); const ang = Math.atan2(g.dAlt, g.dAz * Math.cos(centre.alt * D2R)); x = cx + Math.cos(ang) * Rpx; y = cy - Math.sin(ang) * Rpx; }
+  else {
+    const g = guidance(centre, tgt); const ang = Math.atan2(g.dAlt, g.dAz * Math.cos(centre.alt * D2R));
+    const reach = Math.min(Rpx, (W / 2 - 4) / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang))));   // the circle's rim, or the window's edge where the rim is cut off
+    x = cx + Math.cos(ang) * reach; y = cy - Math.sin(ang) * reach;
+  }
   c.strokeStyle = col(255, 60, 30); c.fillStyle = col(255, 60, 30); c.lineWidth = 4;
   const sz = o.maj ? Math.max(10, (o.maj / 60) * s / 2) : 12;
   if (inside) { c.beginPath(); c.arc(x, y, sz, 0, 7); c.stroke(); }

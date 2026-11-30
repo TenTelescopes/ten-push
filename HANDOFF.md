@@ -715,6 +715,19 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 151 (Nov 30): the sky on Observe is drawn about 20% bigger, the circle clipped by its window
+- Asked for: "In the observe window make the sky a little bigger, even clipping off some edges of the viewport
+  circle."
+- `CHART_RF = 0.55`: on the Observe chart only, the circle's radius is 0.55 of the canvas width instead of 0.46, so
+  it is a tenth wider than its window. The four edges of the circle are cut off, its arcs still show in the corners,
+  and everything in the sky is drawn about 20% larger. The tour chart, the alignment charts and the start tile keep
+  0.46 (`drawReticle` sets `cv._rf`; `chartRF(cv)` reads it in `labelX`, the zone edge labels and hand steering).
+- Follow-ons: the "N° across" label now gives the sky across the middle of the window (a little less than the
+  circle); a target inside the circle but outside the window gets the edge arrow, and that arrow stops at the
+  window's edge where the rim is cut off. Automatic zoom already keeps the target at 80% of the radius, which is
+  inside the window in every direction.
+- Checked in the browser (sky view, mid-push, target off the chart to each side, on target). Not checked on a phone.
+
 ## Build 150 (Nov 30): the stopwatch on the Plan & play tile is gone
 - Asked: "Why is there a video count up timer?", then "Remove the video counter". The small running clock in the
   corner of the Plan & play tile (`#l-clock`, `.tclock`, added in Build 134 to hint at the timed games) read as a
