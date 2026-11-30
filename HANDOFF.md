@@ -715,6 +715,18 @@ unrelated extra star in the object-page sentence. Still open with Bryan: whether
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 152 (Nov 30): constellation lines more subtle, the centremost one stronger
+- Asked for: "make the constellation lines a bit more subtle", then "the centremost constellation can be a bit
+  stronger, and the ones off in the periphery less intense".
+- In `drawReticle` each constellation's figure is now stroked on its own. The centremost (`centreCon`: the
+  constellation the middle of the chart is in, the one the line under the chart names; failing that, the figure
+  whose lines pass nearest the middle) is a little brighter and thicker than figures used to be. Every other figure
+  is thinner and fades with the distance of its nearest line from the middle: about half strength close in, a
+  quarter at the rim (a little more in the red Night look, where they were already faint). The name tags fade the
+  same way but stay readable.
+- This applies to every chart that function draws (Observe, the tour, alignment, the start tile). Checked in the
+  browser in the standard and Night looks.
+
 ## Build 151 (Nov 30): the sky on Observe is drawn about 20% bigger, the circle clipped by its window
 - Asked for: "In the observe window make the sky a little bigger, even clipping off some edges of the viewport
   circle."

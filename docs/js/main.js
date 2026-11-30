@@ -1536,6 +1536,20 @@ function hzFill(c, top, bot, col) {
   c.restore();
   c.beginPath(); c.moveTo(top[0].x, top[0].y); for (const p of top) c.lineTo(p.x, p.y); c.strokeStyle = col(175, 95, 60, 0.75); c.lineWidth = 2; c.stroke();
 }
+/**
+ * The constellation the given direction is in (its short name, as LINES and the chart's name tags use), for picking
+ * the figure to draw strongest. Worked out again only when the direction has moved a quarter of a degree or four
+ * seconds have passed: the chart is redrawn many times a second and the answer rarely changes.
+ */
+const conMemo = { alt: 999, az: 999, t: 0, con: null };
+function centreCon(p) {
+  if (!p || p.alt == null) return null;
+  const now = performance.now();
+  if (now - conMemo.t < 4000 && Math.abs(p.alt - conMemo.alt) < 0.25 && Math.abs(p.az - conMemo.az) * Math.cos(p.alt * D2R) < 0.25) return conMemo.con;
+  let con = null; try { const eq = altAzToJ2000(sky, p.alt, p.az); con = constellationAt(eq.ra, eq.dec); } catch { /* no sky yet */ }
+  Object.assign(conMemo, { alt: p.alt, az: p.az, t: now, con });
+  return con;
+}
 function drawReticle(cur, tgt, o, opt = {}) {
   const cv = opt.canvas || $('#reticle'); if (!cv) return; const c = cv.getContext('2d'); const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, RF = opt.canvas ? 0.46 : CHART_RF, Rpx = W * RF; cv._rf = RF;
   const k = vis(); const col = (r, g = 0, b = 0, a = 1) => tint(r, g, b, a, k);
@@ -1594,16 +1608,39 @@ function drawReticle(cur, tgt, o, opt = {}) {
   const field = sky.fieldNear(centre.alt, centre.az, view * 1.5, magLim);
   const P = new Map(); for (const [i, v] of field) { const q = proj(v); if (q) P.set(i, { ...q, mag: v.mag }); }
   if (view > 4) {
-    c.strokeStyle = col(85, 10, 0); c.lineWidth = 2; c.beginPath();
-    const cen = {};
-    for (const [con, seg] of LINES) for (let j = 0; j < seg.length; j += 2) {
-      const a = P.get(seg[j]), b = P.get(seg[j + 1]); if (!a || !b) continue;
-      c.moveTo(a.x, a.y); c.lineTo(b.x, b.y);
-      if (a.r < view) { (cen[con] ||= [0, 0, 0]); cen[con][0] += a.x; cen[con][1] += a.y; cen[con][2]++; }
+    // Build 152 (asked for): the constellation figures are "a bit more subtle", except the centremost one, which is
+    // "a bit stronger"; "the ones off in the periphery are less intense".
+    //  - The centremost is the constellation the middle of the chart is in (the same one the line under the chart
+    //    names), or, if none of its figure is on the chart, the one whose lines pass nearest the middle. It is drawn
+    //    a little brighter and thicker than every figure used to be.
+    //  - Every other figure fades with how far its nearest line is from the middle: about half strength close in,
+    //    a quarter at the rim. Before, every figure was col(85, 10, 0) at full strength, 2 px wide.
+    //  - The red Night look keeps a little more of the faint ones: dark red on black is already hard to see.
+    const cen = {}, figs = [];
+    for (const [con, seg] of LINES) {
+      let pts = null, near = Infinity;
+      for (let j = 0; j < seg.length; j += 2) {
+        const a = P.get(seg[j]), b = P.get(seg[j + 1]); if (!a || !b) continue;
+        (pts ||= []).push(a, b);
+        // how close this line comes to the middle of the chart
+        const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy, u = L2 ? Math.max(0, Math.min(1, ((cx - a.x) * vx + (cy - a.y) * vy) / L2)) : 0;
+        near = Math.min(near, Math.hypot(a.x + u * vx - cx, a.y + u * vy - cy));
+        if (a.r < view) { (cen[con] ||= [0, 0, 0]); cen[con][0] += a.x; cen[con][1] += a.y; cen[con][2]++; }
+      }
+      if (pts) figs.push({ con, pts, near });
     }
-    c.stroke();
-    if (view > 8) { c.fillStyle = col(120, 20, 0); c.font = f(30, 'italic'); c.textAlign = 'center';
-      for (const [con, [x, y, n]] of Object.entries(cen)) if (n >= 2) c.fillText(con, x / n, y / n + 40); }
+    const here = centreCon(centre);
+    const main = figs.find((g) => g.con === here) || figs.reduce((m, g) => (!m || g.near < m.near ? g : m), null);
+    const night = 0.15 * Math.max(0, Math.min(1, theme.shade));
+    const strength = (g) => (g === main ? 1 : 0.5 - 0.27 * Math.min(1, g.near / Rpx) + night);
+    for (const g of figs) {
+      c.strokeStyle = g === main ? col(112, 14, 0) : col(85, 10, 0, strength(g)); c.lineWidth = g === main ? 2.2 : 1.5;
+      c.beginPath(); for (let j = 0; j < g.pts.length; j += 2) { c.moveTo(g.pts[j].x, g.pts[j].y); c.lineTo(g.pts[j + 1].x, g.pts[j + 1].y); } c.stroke();
+    }
+    if (view > 8) { c.font = f(30, 'italic'); c.textAlign = 'center';
+      for (const g of figs) { const m = cen[g.con]; if (!m || m[2] < 2) continue;
+        c.fillStyle = g === main ? col(150, 25, 0) : col(120, 20, 0, Math.min(1, strength(g) + 0.35));      // the name tags fade too, but stay readable
+        c.fillText(g.con, m[0] / m[2], m[1] / m[2] + 40); } }
   }
   for (const [, q] of P) {
     if (q.mag > magLim) continue;
