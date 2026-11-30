@@ -11,6 +11,12 @@ export const NAMES = {
   'NGC 869': 'Double Cluster', 'NGC 884': 'Double Cluster', 'NGC 7662': 'Blue Snowball', 'NGC 3242': 'Ghost of Jupiter', 'NGC 457': 'Owl (E.T.) Cluster',
 };
 
+/**
+ * Spellings for the double-star list where it names a star differently from the bright-star list (ids stay as they
+ * are). Build 156: the RASC list's "Almaak" and the bright star "Almach" are the same star, Gamma Andromedae, and the
+ * Find list showed both spellings. Almach is the name the IAU approved.
+ */
+export const DOUBLE_NAMES = { Almaak: 'Almach' };
 /** Corrected spellings for the bright-star list (ids stay as they are so saved targets keep working). */
 export const STAR_NAMES = {
   Merck: 'Merak', Phad: 'Phecda', Scheet: 'Scheat', 'Kocab (Kochab)': 'Kochab', CorCaroli: 'Cor Caroli', Aishain: 'Alshain',

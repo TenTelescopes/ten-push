@@ -91,8 +91,8 @@ runs the plan target by target.
 - **Race your plan**: your own list, against the stopwatch.
 - **Quick race**: the app picks the eight best targets for your sky, telescope and time, plans a short route and times
   you. Each find is confirmed by holding the target in the eyepiece field. Three styles: **Push race** (arrows),
-  **Star-hop** (chart only) and **Hybrid** (a Hint shows the arrows for 10 s at a 30 s penalty). Ranking is targets
-  found first, then time.
+  **Star-hop** (chart only) and **Hybrid** (a Hint shows the arrows for 10 s at a 30 s penalty). Ranking is the share
+  of the targets found first, then pace (time per target), so races of different lengths compare fairly.
 - **Messier Marathon**: how many of the 110 can you find in one night? No clock; the app picks the order.
 
 Racing with friends: the host shows a QR code and others scan it to race the same targets in the same order, offline,
@@ -106,6 +106,9 @@ their catalogue size and angle, planets at tonight's real size. They are shown t
 (from the focuser position, or a refractor's star diagonal), with N, E and zenith marked, and they account for the
 Moon, light pollution, twilight, transparency, altitude and seeing. Tap one for a full-screen view where each effect
 can be switched off to see what it does.
+
+A planet is drawn to scale, which makes it very small (Saturn's rings are about 3.5% of the width of a 188× view), so
+a small circle near the edge of the view shows it enlarged, labelled with how much.
 
 A mirror telescope's **coma** is drawn as a faint outward smear on stars toward the edge of the field. Each telescope
 has a **Coma corrector fitted** switch (Setup, and on the full-screen view) that draws the previews without it.

@@ -1266,7 +1266,7 @@ function updateEyeview(o, tgt) {
   const matrix = state.rot180 ? (lensView(p) ? viewMatrix(p, tgt) : newtonianMatrix(tgt, fz)) : null;
   const r = drawEyepiece(cv, sky, o.pairs && o.key.startsWith('st:') ? { ...o, t: 'DS' } : o, tgt, ep, p, { matrix, bright: vis(), nelm: skyNelm(), env: eyeEnv(tgt), refExit: p.aperture / (p.fl / longest.fl) });
   const exit = p.aperture / r.mag;
-  $('#eyenote').innerHTML = `${esc(ep.name)} · ${r.mag.toFixed(0)}× · ${r.tfov >= 1 ? r.tfov.toFixed(1) + '°' : (r.tfov * 60).toFixed(0) + '′'} across${r.mag > 2 * p.aperture ? ' · <b>more power than this scope can use</b>' : ''}${r.note ? '<br>' + esc(r.note) : ''}`;
+  $('#eyenote').innerHTML = `${esc(ep.name)} · ${r.mag.toFixed(0)}× · ${r.tfov >= 1 ? r.tfov.toFixed(1) + '°' : (r.tfov * 60).toFixed(0) + '′'} across${r.mag > 2 * p.aperture ? ' · <b>more power than this scope can use</b>' : ''}${r.note ? '<br>' + esc(r.note) : ''}${r.inset ? `<br>To scale in the view; the small circle shows it ${r.inset}× larger.` : ''}`;
   const dim = r.rel < 0.999 ? `Nebulae, galaxies and the sky background are <b>${(1 / r.rel).toFixed(r.rel > 0.1 ? 1 : 0)}× dimmer</b> at this power than in the ${esc(longest.name)}; stars stay as bright, so faint stars can be easier to see. Dimming is drawn on a compressed scale.`
     : 'This is your brightest view of nebulae and galaxies; higher powers dim them, but not stars.';
   const d = $('#eyedim'); if (d) d.innerHTML = `${dim} Exit pupil ${exit.toFixed(1)} mm. Stars are drawn to magnitude 8 (your scope shows fainter); real faint galaxies look dimmer than any screen.${ep.verified ? '' : ` Field size assumes a ${ep.afov}° apparent field — check it in Setup.`}`;
@@ -2377,7 +2377,8 @@ function renderLobby(el) {
   $('#g-name').onchange = (e) => { state.player = e.target.value.trim(); save(); };
   $('#g-site').onchange = (e) => { state.siteName = e.target.value.trim(); save(); };
   el.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { state.gameStyle = b.dataset.style; save(); el.querySelectorAll('[data-style]').forEach((x) => x.classList.toggle('on', x === b)); $('#g-styledesc').textContent = STYLES[state.gameStyle].desc; });
-  if ($('#g-align')) $('#g-align').onclick = () => showTab('align');
+  // Align from here runs as a one-step flow, so finishing the alignment comes straight back to this page.
+  if ($('#g-align')) $('#g-align').onclick = () => { flow = { steps: ['align'], i: -1, dest: 'play', started: false }; flowNext(); };
   $('#mm-sync').onchange = (e) => { state.marSync = e.target.checked; save(); };
   $('#mm-go').onclick = () => {
     if (mine && mine.over && !confirmTwice('mm-go')) return;
@@ -2940,7 +2941,7 @@ async function showBoard(box, q) {
   box.innerHTML = '<p class="muted small">Loading…</p>';
   try {
     const rows = await fetchBoard(q, state); save();
-    box.innerHTML = rows.length ? `<table class="res"><tr><th>#</th><th>Player</th><th>Found</th><th>Time</th><th>Scope</th></tr>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.title)}${x.siteName ? `<br><span class="muted">${esc(x.siteName)}</span>` : ''}</td><td>${x.found}/${x.targets}</td><td>${fmtTime(x.totalSec)}</td><td class="small">${esc((x.scope || '').replace('Skyward ', ''))}</td></tr>`).join('')}</table>`
+    box.innerHTML = rows.length ? `<table class="res"><tr><th>#</th><th>Player</th><th>Found</th><th>Time</th><th>Scope</th></tr>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.title)}${x.siteName ? `<br><span class="muted">${esc(x.siteName)}</span>` : ''}</td><td>${x.found}/${x.targets}</td><td>${fmtTime(x.totalSec)}</td><td class="small">${esc((x.scope || '').replace('Skyward ', ''))}</td></tr>`).join('')}</table><p class="muted small">Ranked by the share of the targets found, then by pace (time per target), so races of different lengths compare fairly.</p>`
       : '<p class="muted small">No scores yet — be the first.</p>';
   } catch (e) { box.innerHTML = `<p class="small">Couldn't reach the leaderboard (${esc(e.message)}). It needs a signal; local results above still work offline.</p>`; }
 }
@@ -4321,7 +4322,7 @@ function openEpZoom(o, epi, at0 = null) {
     $('#epz-hdt').textContent = box.classList.contains('dock-min') ? `Show controls${advOn ? ` · ${raw ? 'perfect night' : off.length ? off.length + ' effect' + (off.length > 1 ? 's' : '') + ' off' : 'all effects on'}` : ''}` : 'Hide controls';
     const cap = raw ? 'A perfect night: dark sky, no Moon, clear and still air, overhead, sharp optics. Every star to magnitude 8, the brighter ones labelled with their catalogue magnitude.'
       : off.length ? `Without: ${off.join(', ')}.`
-      : r && r.enlarged ? `The planet is drawn ${r.enlarged}× larger than scale.` : r && r.widened ? 'Close pairs are drawn a little wider than scale so the split the eye sees shows up.' : 'To scale for this eyepiece; brightness shown as the eye would see it.';
+      : r && r.enlarged ? `The planet is drawn ${r.enlarged}× larger than scale.` : r && r.inset ? `The planet is to scale in the view; the small circle shows it ${r.inset}× larger.` : r && r.widened ? 'Close pairs are drawn a little wider than scale so the split the eye sees shows up.' : 'To scale for this eyepiece; brightness shown as the eye would see it.';
     $('#epz-cap').textContent = `${cap} ${order.length > 1 ? 'Swipe for the next eyepiece; ' : ''}tap outside the view to close.`;
   };
   const draw = () => {
@@ -4565,7 +4566,7 @@ const ACTIVITIES = [
 /** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
 const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'A timed race, or the Messier Marathon', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
 /** Where each destination lands, as the step bar names it ("Skip → Play"). */
-const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', plan: 'Plan', resume: 'Your plan' };
+const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', play: 'Play', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
   check: ['Phone check-up', 'optional, 4 min, once per phone: how far to trust the arrows'],
   sky: ['Sky darkness check', '30 s, once fully dark: count Little Dipper stars'],
@@ -4574,7 +4575,7 @@ const STEP_INFO = {
   align: ['Star alignment', '2 min: point at two bright stars'],
 };
 /** The stops that make sense on the way to each activity. Looking around ('explore') has none: that is its point. */
-const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: [], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
+const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: [], play: [], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
 /** Is a stop switched on? Blocked sky starts on until this spot has a map, then stays off unless the user ticks it. */
 // Planning keeps its own switch for every step (`checkPlan`, `skyPlan`, …), all off until ticked: its checks sit folded
 // away on the Plan & play screen, so nothing may run that the user has not switched on there (before Build 132 planning
@@ -4617,10 +4618,15 @@ function planNext() { const pp = planProgress(), P = state.plan; return (pp && p
 let stageFrom = null;      // 'plan' (the Plan page, inside the app), 'hub' (the Plan & play screen) or 'start'
 function openPlanStage(from) { stageFrom = from; launchStage = 'resume'; showStart(true); $('#gate').scrollTop = 0; }
 /** To the Play page. With the sensors running and an alignment in hand there is nothing to set up, so straight in; otherwise Play's start-up screen. */
-function openPlay(from) {
-  if (sensors && sensors.fresh() && alignedNow()) { initSound(); launchStage = null; $('#gate').classList.add('hidden'); keepAwake(); showTab('game'); return; }
-  stageFrom = from; launchStage = 'game'; renderLaunch(); $('#gate').scrollTop = 0;
-}
+/**
+ * Into the Play page. Build 156 (a first game was too many steps away): this used to stop at a start-up screen with
+ * optional steps (Phone check-up, Blocked sky, Star alignment) and a "Start the game" button, and Blocked sky was
+ * switched on by default for a place with no map. Now Play goes straight to the Play page: `launch('play')` asks only
+ * what it must (location, how the phone sits), starts the sensors from this tap, and runs no steps. The Play page
+ * itself offers star alignment when a game needs it and comes back when it is done (#g-align).
+ * The old start-up screen for games (launchStage 'game') is no longer reached.
+ */
+function openPlay() { launch('play'); }
 let hubStepsOpen = false;  // Plan & play: the optional checks stay unfolded while someone is ticking them (each tick redraws)
 /** Back to the start screen. Its fade-in (timed to follow the splash) only belongs to the first showing: without this,
  *  every return left the screen blank for over two seconds (Build 125). */
@@ -4677,7 +4683,7 @@ function renderLaunch() {
       <p class="gamepitch">Turn tonight's sky into a game.</p>
       <p class="small"><b>Race your plan</b> against the stopwatch. <b>Quick race:</b> eight targets picked for you, on your own or against friends at the same site. <b>Messier Marathon:</b> how many of the 110 can you bag in one night?</p>
       <div class="btnrow"><button id="l-play" class="primary big">${playOn || 'Play'}</button></div>
-      <p class="muted small">All three follow the arrows, so they begin with star alignment.</p>
+      <p class="muted small">All three follow the arrows. The Play screen offers star alignment when a game needs it.</p>
     </div>`;
     $('#l-back').onclick = () => { launchStage = null; renderLaunch(); $('#gate').scrollTop = 0; };
     $('#l-hubsteps').ontoggle = (e) => { hubStepsOpen = e.target.open; };
@@ -5777,7 +5783,7 @@ function goActivity(d) {
   // targets right now under its chart, and Find a target for the full list.
   if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
   else if (d === 'plan') showTab('plan');
-  else if (d === 'game') showTab('game');
+  else if (d === 'game' || d === 'play') showTab('game');
   else if (d === 'resume') { const nx = planNext(); if (nx) { state.target = nx.key; save(); showTab('push'); } else showTab('plan'); }
   else showTab('find');
 }

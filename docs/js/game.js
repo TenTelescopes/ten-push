@@ -142,8 +142,23 @@ export function decodeResult(code) {
 }
 
 // ---------------------------------------------------------------- scoring
-/** Higher is better: every found target outranks any time difference; then faster wins. */
-export function points(r) { return r.found * 100000 - Math.round(r.totalSec * 10); }
+/**
+ * A result's score. Higher is better: the share of the targets found comes first, then pace.
+ *
+ * Build 156: races are no longer all ten targets (a quick race is eight, a plan race is however long the plan is), and
+ * the old score, found × 100000 − time, put a perfect eight below any nine found. Now both parts are put on the scale
+ * of a ten-target race:
+ *  - found: 10 × found ÷ targets, so 8 of 8 counts the same as 10 of 10. A race of fewer than FULL_RACE targets is
+ *    measured against FULL_RACE, so finishing a two-target plan does not outrank finishing a full race.
+ *  - time: the time per target × 10 (pace), so a longer race is not marked down for taking longer overall.
+ * For a ten-target race this gives exactly the number the old formula gave, so scores already on the leaderboard keep
+ * their place. `targets` missing (old rows) is taken as ten.
+ */
+export const FULL_RACE = 8;
+export function points(r) {
+  const n = r.targets > 0 ? r.targets : 10;
+  return Math.round(1000000 * r.found / Math.max(n, FULL_RACE)) - Math.round(r.totalSec * 100 / n);
+}
 export function rank(results) { return results.slice().sort((a, b) => points(b) - points(a)); }
 export function fmtTime(sec) { if (sec == null || isNaN(sec)) return '—'; const m = Math.floor(sec / 60), s = Math.round(sec % 60); return `${m}:${String(s).padStart(2, '0')}`; }
 

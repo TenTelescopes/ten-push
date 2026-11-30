@@ -126,7 +126,7 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
     }
   };
   const t = o.planet ? 'PL' : o.key.startsWith('ds:') ? 'DS' : o.t;
-  let note = '', enlarged = 0, widened = false;
+  let note = '', enlarged = 0, widened = false, inset = null;
   if (t === 'GX') ell(o.maj || 3, o.min, o.pa, (a, b) => { glow(a, b, 0.55); c.scale(1, a / b); c.globalAlpha = Math.max(dsoA, alphaFor(sbObj != null ? sbObj - 2.85 : null)); glow(a * 0.12, b * 0.12, 0.9); c.globalAlpha = dsoA; });   // the core: about a fifth of the light in the middle 12 %, so roughly 2.8 mag/arcsec² brighter than the average
   else if (t === 'GC') ell(o.maj || 5, o.maj || 5, 0, (a) => { glow(a, a, 0.85); c.globalAlpha = 1; /* member stars are points: they don't dim, so a globular resolves better at high power */ let sd = 12345; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 90; i++) { const r = a * Math.sqrt(rnd()) * 0.9, th = rnd() * 7; star(Math.cos(th) * r, Math.sin(th) * r, 10.5, plain); } c.globalAlpha = dsoA; });
   else if (t === 'PN') ell(o.maj || 1, o.min, o.pa, (a, b) => { c.fillStyle = col(200, 60, 40, 0.75); c.beginPath(); c.ellipse(0, 0, a, b, 0, 0, 7); c.fill(); if (/^M57$|Ring/.test(o.label + o.name)) { c.fillStyle = col(10, 0, 0); c.beginPath(); c.ellipse(0, 0, a * 0.45, b * 0.45, 0, 0, 7); c.fill(); } });
@@ -205,13 +205,28 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
     const r = d ? (d / 60 / 2) * s * boost : 3;
     if (r > 3) c.globalAlpha = Math.max(0.35, shown);  // a resolved disc is an extended object too
     const pc = col(255, 110, 60);
-    if (seeArc > 0 && smear > 1 && d && r > 3) c.filter = `blur(${Math.min(r * 0.4, r * (seeArc / (d * 60)) * 2).toFixed(1)}px)`;   // unsteady air smears the disc by the seeing blur, in proportion to its size
-    c.fillStyle = pc; c.beginPath(); c.arc(cx, cy, Math.max(1.5, r), 0, 7); c.fill();
-    if (o.id === 'Saturn' && r > 1.2) { c.strokeStyle = pc; c.lineWidth = Math.max(1, r * 0.22); c.beginPath(); c.ellipse(cx, cy, r * 2.25, r * 0.7, -0.3, 0, 7); c.stroke(); }
-    if (o.id === 'Jupiter' && r > 4) { c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = Math.max(1, r * 0.13); for (const y of [-0.3, 0.3]) { const w = r * Math.sqrt(1 - y * y); c.beginPath(); c.moveTo(cx - w, cy + y * r); c.lineTo(cx + w, cy + y * r); c.stroke(); } }
-    c.globalAlpha = 1; c.filter = 'none';
+    // One planet, at x, y with a disc of radius rr: the disc, Saturn's rings, Jupiter's two belts. Unsteady air smears
+    // it by the seeing blur, in proportion to its size.
+    const planet = (x, y, rr) => {
+      if (seeArc > 0 && smear > 1 && d && rr > 3) c.filter = `blur(${Math.min(rr * 0.4, rr * (seeArc / (d * 60)) * 2).toFixed(1)}px)`;
+      c.fillStyle = pc; c.beginPath(); c.arc(x, y, Math.max(1.5, rr), 0, 7); c.fill();
+      if (o.id === 'Saturn' && rr > 1.2) { c.strokeStyle = pc; c.lineWidth = Math.max(1, rr * 0.22); c.beginPath(); c.ellipse(x, y, rr * 2.25, rr * 0.7, -0.3, 0, 7); c.stroke(); }
+      if (o.id === 'Jupiter' && rr > 4) { c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = Math.max(1, rr * 0.13); for (const yy of [-0.3, 0.3]) { const w = rr * Math.sqrt(1 - yy * yy); c.beginPath(); c.moveTo(x - w, y + yy * rr); c.lineTo(x + w, y + yy * rr); c.stroke(); } }
+      c.filter = 'none';
+    };
+    planet(cx, cy, r);
+    c.globalAlpha = 1;
     note = d ? `${o.id} disc ${d >= 1 ? d.toFixed(1) + '′' : (d * 60).toFixed(0) + '″'} across` : '';
     if (boost > 1) enlarged = boost;
+    // Build 156 (reported: "Saturn in the 4 mm seems small"). It is to scale: Saturn's rings are about 3.5% of the
+    // width of that view, a few millimetres on a phone. So the full-size views keep the planet to scale and add a
+    // magnified copy in a small circle near the edge of the field, labelled with how much it is enlarged.
+    // The enlargement is the largest round number that keeps the disc inside that circle.
+    if (!raw && !opts.thumb && d && r < W * 0.022) {
+      const R2 = W * 0.11, want = R2 / (o.id === 'Saturn' ? 2.7 : 1.6);               // room for the rings
+      const k = [60, 40, 30, 20, 15, 10, 8, 6, 5, 4, 3, 2].find((n) => n * r <= want);
+      if (k) inset = { k, r: k * r, R: R2, draw: planet };
+    }
   } else if (t === 'DS' && o.pairs && o.pairs.length) {
     const pr = o.pairs[0], sepDeg = pr.sep / 3600, mags = String(pr.mags).split('/').map(Number);
     let dx = 0, dy = sepDeg;
@@ -272,7 +287,19 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
   };
   if (ax) { mark(ax.n.x, ax.n.y, 'N'); mark(ax.e.x, ax.e.y, 'E'); }
   mark(0, 1, '↑Z', true);
-  return { mag, tfov, note, enlarged, widened, exit, rel, sbEye };
+  if (inset) {
+    // The magnified planet sits just inside the edge of the field (the picture is shown as a circle, so its corners
+    // are not there to use), at whichever diagonal is furthest from the N, E and zenith markers; lower left if it can.
+    const taken = [screenAngle(0, 1)]; if (ax) taken.push(screenAngle(ax.n.x, ax.n.y), screenAngle(ax.e.x, ax.e.y));
+    const apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    let spot = null; for (const a of [0.75, 0.25, -0.75, -0.25].map((f) => f * Math.PI)) { const m = Math.min(...taken.map((t) => apart(a, t))); if (!spot || m > spot.m + 0.01) spot = { a, m }; }
+    const dist = Rpx - inset.R - W * 0.02, x = cx + Math.cos(spot.a) * dist, y = cy + Math.sin(spot.a) * dist;
+    c.fillStyle = 'rgba(0,0,0,0.86)'; c.strokeStyle = col(200, 40, 20); c.lineWidth = Math.max(2, W / 260); c.beginPath(); c.arc(x, y, inset.R, 0, 7); c.fill(); c.stroke();
+    c.save(); c.beginPath(); c.arc(x, y, inset.R - 2, 0, 7); c.clip(); inset.draw(x, y + inset.R * 0.14, inset.r); c.restore();
+    c.fillStyle = col(230, 60, 30); c.font = `bold ${Math.round(W * 0.036)}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillText(`×${inset.k}`, x, y - inset.R * 0.52);
+  }
+  return { mag, tfov, note, enlarged, widened, exit, rel, sbEye, inset: inset ? inset.k : 0 };
 }
 
 // ---------------------------------------------------------------- Newtonian image orientation

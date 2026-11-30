@@ -723,6 +723,31 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 156 (Nov 30): four loose ends
+Asked for as a set ("clear the loose ends").
+- **One spelling for Almach.** The RASC double-star list calls Gamma Andromedae "Almaak" and the bright-star list
+  "Almach", and the Find list showed both. `DOUBLE_NAMES` in blurbs.js gives the double-star entry the label Almach
+  (the IAU's spelling). Ids are unchanged, so saved targets and plans keep working. It was the only such mismatch.
+- **Leaderboard ranking across race lengths.** `points()` in game.js was found × 100000 − time, from when every
+  race had ten targets; a perfect quick race of eight ranked below any nine found. Now: the share of the targets
+  found, then pace (time per target), both put on the scale of a ten-target race, so a ten-target score is exactly
+  what it was and rows already on the leaderboard keep their place. A race of fewer than eight targets
+  (`FULL_RACE`) is measured against eight, so finishing a two-target plan cannot top a full race. Tests added. A
+  line under the leaderboard says how it is ranked.
+- **Magnified planet in the eyepiece views.** Reported earlier: "Saturn in the 4 mm seems small". It is to scale.
+  The full-size views (Observe, and the full-screen view) now add a small circle just inside the field showing the
+  planet enlarged by a round factor (×5 at 188×, ×30 at 33× for Saturn), placed on the diagonal furthest from the
+  N, E and zenith markers. The notes under the views say so. Small previews still draw planets 4× larger, as before.
+- **Shorter way into a game.** Play on the Plan & play screen went to a start-up screen (optional Phone check-up,
+  Blocked sky, Star alignment, then "Start the game"), and Blocked sky ran by default at a place with no map. Now
+  `openPlay()` is `launch('play')`: it asks only for location and the phone position if they are not known, starts
+  the sensors, runs no steps and lands on the Play page. The Play page's Align button runs alignment as a one-step
+  flow and comes back to the Play page. First game: Plan & play, Play, Align (two stars), New race, Start. The old
+  start-up screen for games (`launchStage 'game'`, `PATH.game`, `GO.game`) is no longer reached.
+- Checked in the browser with simulated sensors. Not checked on a phone; in particular the sensor permission prompt
+  now comes from the Play tap.
+- The profile-page picture was retaken (its Find screen showed the old "Almaak").
+
 ## Build 155 (Nov 30): README brought up to date; the owner's name taken out of the repo
 - Asked for: keep the README and the repository's About text up to date. `README.md` was rewritten to describe the
   app as it is now (five tabs named Find, Plan, Observe, Play, More; first-time set-up; the two start tiles; the

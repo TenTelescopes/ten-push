@@ -40,6 +40,14 @@ threw = false; try { decodeResult(encodeResult(res).replace('|9|', '|10|')); } c
 // ranking: more found beats faster
 const ranked = rank([{ found: 9, totalSec: 300 }, { found: 10, totalSec: 900 }, { found: 10, totalSec: 600 }]);
 ok(ranked[0].totalSec === 600 && ranked[2].found === 9, 'ranking: found first, then time');
+// a ten-target race scores exactly as it always did (rows already on the leaderboard keep their place)
+ok(points({ found: 9, targets: 10, totalSec: 754.3 }) === 9 * 100000 - Math.round(754.3 * 10) && points({ found: 10, totalSec: 600 }) === 994000, 'ranking: ten-target scores unchanged');
+// races of different lengths: a perfect eight beats nine of ten, and equals a perfect ten at the same pace
+ok(points({ found: 8, targets: 8, totalSec: 480 }) > points({ found: 9, targets: 10, totalSec: 300 }), 'ranking: 8 of 8 beats 9 of 10');
+ok(points({ found: 8, targets: 8, totalSec: 480 }) === points({ found: 10, targets: 10, totalSec: 600 }), 'ranking: same share and same pace, same score');
+ok(points({ found: 7, targets: 8, totalSec: 100 }) < points({ found: 8, targets: 8, totalSec: 2000 }), 'ranking: share found still beats any time');
+// a short plan race counts in proportion: finishing two targets does not outrank finishing a full race
+ok(points({ found: 2, targets: 2, totalSec: 30 }) < points({ found: 8, targets: 8, totalSec: 2000 }), 'ranking: a two-target race cannot top a full race');
 // dwell
 const st = {}; ok(!dwell(st, 0.2, 0.5, 0) && !dwell(st, 0.2, 0.5, 1500) && dwell(st, 0.2, 0.5, 2100), 'dwell confirms after 2 s inside');
 const st2 = {}; dwell(st2, 0.2, 0.5, 0); dwell(st2, 0.9, 0.5, 1000); ok(!dwell(st2, 0.2, 0.5, 2100), 'leaving the circle resets the dwell');

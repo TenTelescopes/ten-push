@@ -1,7 +1,7 @@
 // Sky positions, computed entirely on-device with Astronomy Engine (MIT, Don Cross).
 import * as A from '../vendor/astronomy.mjs';
 import { DSO, DOUBLES, STARS, FIELD, LINES, ASTERISMS } from '../data/catalog.js';
-import { NAMES, STAR_NAMES, BLURBS, STAR_PAIRS } from '../data/blurbs.js';
+import { NAMES, STAR_NAMES, DOUBLE_NAMES, BLURBS, STAR_PAIRS } from '../data/blurbs.js';
 import { orbitRaDec } from './transients.js';
 
 export const PLANETS = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
@@ -22,7 +22,7 @@ export function buildObjects() {
     const name = NAMES[label] || NAMES[o.id] || o.name;
     out.push({ ...o, name, key: 'dso:' + o.id, label, sub: [label !== o.id ? o.id : null, name].filter(Boolean).join(' · '), v: j2000Vec(o.ra, o.dec) });
   }
-  for (const o of DOUBLES) out.push({ ...o, key: 'ds:' + o.id, label: o.id, sub: [o.wds, o.sep ? `${o.sep}″` : null].filter(Boolean).join(' · '), v: j2000Vec(o.ra, o.dec) });
+  for (const o of DOUBLES) out.push({ ...o, key: 'ds:' + o.id, label: DOUBLE_NAMES[o.id] || o.id, sub: [o.wds, o.sep ? `${o.sep}″` : null].filter(Boolean).join(' · '), v: j2000Vec(o.ra, o.dec) });
   for (const a of ASTERISMS) out.push({ ...a, key: 'as:' + a.id, label: a.id, sub: 'Asterism', v: j2000Vec(a.ra, a.dec) });
   for (const s of STARS) {
     const label = STAR_NAMES[s.id] || s.id;
