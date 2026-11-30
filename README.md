@@ -205,7 +205,7 @@ npm run catalog
 - `HANDOFF.md` is the build log: one entry per build saying what was asked for, what changed and how it was checked.
 - Each build bumps the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`.
 - `media/shots/` holds phone-size screenshots used here and in posts. It is outside `docs/` so it is not part of the
-  app.
+  app. The scripts that take them are in `tools/shots/`.
 
 ## Credits and licences
 

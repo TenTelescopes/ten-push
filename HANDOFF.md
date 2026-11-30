@@ -10,6 +10,11 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
   the earlier commits, no co-author or session lines). The owner presses Push in GitHub Desktop. Never push for him.
 - `README.md` and the repository's About text on GitHub are kept up to date as the app changes (asked for at Build 155).
 - No personal names or private details anywhere in this public repository.
+- Screenshots are kept current too (asked for Nov 30): the three in `media/shots/` (README, and the Discord intro post
+  links to the same files) and the three-phone picture on the GitHub profile page
+  (`images/skyward-pushto-three-screens.jpg` in the separate repository TenTelescopes/TenTelescopes). Retake them when a
+  build changes what they show. The scripts are in `tools/shots/` (they need Node with Playwright, and a Toronto test
+  location is built in so no private place appears).
 - After every delivery, end with the link above and the build label to expect, so he can tap it and confirm what his phone loaded.
 - Each build: bump the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`
   (`skyward-pushto-vNN`). New files under `docs/` must be added to the FILES list in `docs/sw.js`.
