@@ -1,0 +1,58 @@
+name: Something in the app isn't working
+description: A screen, button, sky position or sensor reading that's wrong or broken.
+title: "[App] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Skyward Push-To. Screenshots help more than anything else.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and system version
+      placeholder: e.g. iPhone 13, iOS 26.1 / Pixel 8, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How are you running it?
+      options:
+        - In the browser
+        - Added to the home screen
+        - Installed app (test build)
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build number
+      description: If you can see it in the app.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Which telescope?
+      options:
+        - Skyward 150
+        - Skyward 200
+        - Not on a telescope
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps that led to the problem, one per line.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Drag screenshots into this box.
