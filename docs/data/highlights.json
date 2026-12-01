@@ -1,0 +1,86 @@
+{
+  "generated": "2026-12-01",
+  "validUntil": "2026-12-08",
+  "region": "Southern Ontario",
+  "items": [
+    {
+      "id": "dark-evenings",
+      "title": "Moonless evenings all week",
+      "start": "2026-12-01T18:25:00-05:00",
+      "end": "2026-12-08T23:59:00-05:00",
+      "look": "any",
+      "what": "The Moon doesn't rise until after midnight, later each night, and it is new on Tuesday, December 8. The sky is fully dark from about 6:25 pm.",
+      "why": "No moonlight is when faint galaxies and nebulae show best. The Andromeda Galaxy is almost straight overhead around 8 pm.",
+      "target": "M31",
+      "source": "https://www.astronomyedinburgh.org/2026/11/24/sky-diary-december-2026/"
+    },
+    {
+      "id": "saturn-evening",
+      "title": "Saturn at its highest in early evening",
+      "start": "2026-12-01T18:00:00-05:00",
+      "end": "2026-12-08T23:00:00-05:00",
+      "look": "telescope",
+      "what": "Saturn is the steady, yellowish \"star\" in the south, about 45° up and highest around 8 pm (magnitude 0.6). It sets by 2 am.",
+      "why": "It is at its highest right after dark, when you look through the least air, so the rings are at their sharpest before bedtime.",
+      "target": "Saturn",
+      "source": "https://github.com/cosinekitty/astronomy"
+    },
+    {
+      "id": "moon-venus-dawn",
+      "title": "Crescent Moon below Venus at dawn",
+      "start": "2026-12-05T06:00:00-05:00",
+      "end": "2026-12-05T07:00:00-05:00",
+      "look": "eye",
+      "what": "Saturday morning, look southeast between about 6:15 and 6:45 am. Venus is the brilliant one (magnitude -4.8), about 25° up, with a thin crescent Moon (12% lit) about 7° below it.",
+      "why": "Look for earthshine: the dark part of the Moon glowing faintly with sunlight bounced off the Earth.",
+      "target": "Venus",
+      "source": "https://www.astronomyedinburgh.org/2026/11/24/sky-diary-december-2026/"
+    },
+    {
+      "id": "jupiter-mars-leo",
+      "title": "Jupiter and Mars rise together in Leo",
+      "start": "2026-12-01T22:35:00-05:00",
+      "end": "2026-12-08T06:30:00-05:00",
+      "look": "any",
+      "what": "Jupiter (magnitude -2.2) clears the eastern horizon around 10:30 pm. Orange Mars (magnitude 0.4) follows about half an hour later, 6° to 7° away, and the star Regulus is 3° from Jupiter. Before dawn all three are high in the south-southwest.",
+      "why": "A bright white planet, an orange one and a blue-white star in one small patch of sky. In the telescope, Jupiter's four big moons change places from night to night.",
+      "target": "Jupiter",
+      "source": "https://github.com/cosinekitty/astronomy"
+    },
+    {
+      "id": "uranus-pleiades",
+      "title": "Uranus near the Pleiades",
+      "start": "2026-12-01T19:30:00-05:00",
+      "end": "2026-12-08T23:59:00-05:00",
+      "look": "binoculars",
+      "what": "Uranus (magnitude 5.6) is about 5° southeast of the Pleiades in Taurus, high in the east by 9 pm and highest around 11:30 pm.",
+      "why": "Binoculars show it as a faint star. A telescope at 100x or more turns it into a tiny, pale blue-green disc: a planet about 2.8 billion kilometres away.",
+      "target": "Uranus",
+      "source": "https://github.com/cosinekitty/astronomy"
+    },
+    {
+      "id": "orion-nebula-returns",
+      "title": "The Orion Nebula is back in the evening",
+      "start": "2026-12-01T21:30:00-05:00",
+      "end": "2026-12-08T23:59:00-05:00",
+      "look": "telescope",
+      "what": "M42 is about 27° up in the southeast by 10 pm and highest, 41° up, around 1 am.",
+      "why": "Even from a city backyard you see the glowing cloud and the four tight Trapezium stars at its heart, live, at low power.",
+      "target": "M42",
+      "source": "https://github.com/cosinekitty/astronomy"
+    },
+    {
+      "id": "geminids-coming",
+      "title": "Coming up: Geminid meteors peak Sunday night, December 13",
+      "start": "2026-12-13T21:00:00-05:00",
+      "end": "2026-12-14T06:00:00-05:00",
+      "look": "eye",
+      "what": "The year's most dependable meteor shower peaks around midnight on the night of Sunday, December 13. The crescent Moon sets about 9 pm, so the sky stays dark. Dress warmly, lie back and give your eyes 20 minutes.",
+      "why": "Under a dark sky, a meteor a minute is possible near the peak. No telescope needed.",
+      "target": "Geminids",
+      "source": "https://www.imo.net/resources/calendar/"
+    }
+  ],
+  "comets": [],
+  "fixed": []
+}
