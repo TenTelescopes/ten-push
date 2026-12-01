@@ -2003,33 +2003,64 @@ function wireMountRow(redraw, root = document, at = 'align') {
     redraw();
   });
 }
+const MC_PASS = 60;   // degrees above the horizon that count as "the telescope is up" in the phone-position check
+/**
+ * Build 160: the phone-position check, redone. The owner: the angle was "too small and subtle … tell it what the target
+ * to point at as well as the current orientation", then "in fact this whole check dialogue is confusing". What was wrong:
+ * a title in jargon ("the right way round"), the setting repeated from the card above, no reason given for pointing up,
+ * one small line for the reading, and a result that froze the numbers from the moment of the tap beside a reading that
+ * kept moving, so the two disagreed on screen. Now: one sentence of purpose, the target and the live reading as two
+ * large lines in the same words (`pointingWords`), one live line under the reading saying what it means, and one button
+ * whose label is the thing to do in the state shown (confirm, switch the setting, or point it up first). Nothing is
+ * frozen: the card says one thing at a time. A tap acts on the state on screen, not a fresh reading.
+ */
+const MC_EDGE = { 'top-sky': 'top edge', 'top-mirror': 'bottom edge', 'across-right': 'right edge', 'across-left': 'left edge', camera: 'back (the camera side)' };
 function mountCheckHTML() {
   if (mountChecked() || align.obs.length) return '';
-  return `<div class="card mntcheck" id="mc-card"><b>First: is the phone set the right way round?</b>
-    <p class="small" style="margin:4px 0">The app has the phone set as: <b>${esc(MOUNTINGS[state.mounting].label)}</b>. Point the tube as high as it will go (near straight up), then tap <b>Check</b>.</p>
-    <p class="small" id="mc-live"></p>
-    <div class="btnrow"><button id="mc-go" class="primary">Check</button><button id="mc-skip">Skip</button></div><div id="mc-res"></div></div>`;
+  return `<div class="card mntcheck" id="mc-card"><b class="mchead">Check the phone position</b>
+    <p style="margin:4px 0 0">The phone is set as <b>${esc(MOUNTINGS[state.mounting].where)}</b>. To make sure that is right, point the telescope straight up, or as high as it goes, and see whether the app agrees.</p>
+    <div class="mcread">
+      <div class="mcrow"><span>Point the telescope</span><b>${cap1(pointingWords(90))}</b></div>
+      <div class="mcrow now" id="mc-live"><span>The app reads it as pointing</span><b id="mc-now">…</b><i id="mc-hint">Waiting for the motion sensors…</i></div>
+    </div>
+    <div class="btnrow"><button id="mc-go" class="primary" disabled>Point it up first</button><button id="mc-skip">Skip the check</button></div></div>`;
+}
+/** What the check card should say for a reading: { st: 'wait'|'ok'|'other'|'screen'|'low', now, hint (HTML), btn, k? }. */
+function mountCheckState(r) {
+  if (!r) return { st: 'wait', now: '…', hint: 'Waiting for the motion sensors…', btn: 'Point it up first' };
+  const now = cap1(r.words), [k, alt] = r.best, where = MOUNTINGS[state.mounting].where;
+  if (r.cur >= MC_PASS) return { st: 'ok', now, hint: `The app agrees: <b>${esc(where)}</b> is right.`, btn: 'Confirm' };
+  if (alt >= MC_PASS && MOUNTINGS[k].d.join() !== MOUNTINGS[state.mounting].d.join())
+    return { st: 'other', k, now, hint: `Is the telescope pointing up already? Then the setting is wrong: the phone's <b>${MC_EDGE[k]}</b> is toward the sky, which fits <b>${esc(MOUNTINGS[k].where)}</b>. If it is not up yet, keep raising it.`, btn: 'Yes: switch setting' };
+  if (r.screenUp >= MC_PASS) return { st: 'screen', now, hint: 'The <b>screen</b> is facing the sky. On the telescope the screen faces you or out to the side, with one edge or the camera running along the tube.', btn: 'Point it up first' };
+  const fix = 'If it is already pointing up, the phone position above is wrong: tap <b>Change</b>.';
+  if (r.cur < -4) return { st: 'low', now, hint: `That is below the horizon. Raise the telescope. ${fix}`, btn: 'Point it up first' };
+  return { st: 'low', now, hint: `Not high enough yet: raise the telescope about ${Math.max(5, Math.round((MC_PASS - r.cur) / 5) * 5)}° more. ${fix}`, btn: 'Point it up first' };
 }
 function wireMountCheck() {
   const card = $('#mc-card'); if (!card) return;
-  const live = () => { const r = mountCheckRead(), el = $('#mc-live'); if (!el || !card.isConnected) return; el.textContent = r ? `With this setting, the app thinks the telescope is pointing ${r.words}.` : 'Waiting for the motion sensors…'; setTimeout(live, 400); };
+  let shown = mountCheckState(null);
+  const live = () => {
+    const el = $('#mc-live'), go = $('#mc-go'); if (!el || !go || !card.isConnected) return;
+    const s = shown = mountCheckState(mountCheckRead());
+    el.className = 'mcrow now ' + s.st;
+    $('#mc-now').textContent = s.now;
+    const h = $('#mc-hint'); if (h.dataset.h !== s.hint) { h.innerHTML = s.hint; h.dataset.h = s.hint; }
+    if (go.textContent !== s.btn) go.textContent = s.btn;
+    go.disabled = !(s.st === 'ok' || s.st === 'other');
+    setTimeout(live, 400);
+  };
   live();
   $('#mc-skip').onclick = () => { state.mountOk = { mount: state.mounting, t: Date.now(), skipped: true }; save(); renderAlign(); };
   $('#mc-go').onclick = () => {
-    const r = mountCheckRead(), out = $('#mc-res'); if (!r) { out.innerHTML = '<p class="small">No motion-sensor reading yet.</p>'; return; }
-    if (r.cur >= 60) {
-      state.mountOk = { mount: state.mounting, t: Date.now(), alt: r.cur }; save(); cue.onTarget();
-      toast(`Confirmed: ${MOUNTINGS[state.mounting].label.toLowerCase()} (the telescope reads as pointing ${pointingWords(r.cur)})`, 3500); renderAlign(); return;
+    const s = shown, r = mountCheckRead();
+    if (s.st === 'ok') {
+      state.mountOk = { mount: state.mounting, t: Date.now(), alt: r ? r.cur : MC_PASS }; save(); cue.onTarget();
+      toast(`Phone position confirmed: ${MOUNTINGS[state.mounting].where}`, 3500); renderAlign();
+    } else if (s.st === 'other') {
+      setMounting(s.k); state.mountOk = { mount: s.k, t: Date.now(), alt: r ? r.best[1] : MC_PASS }; save();
+      toast(`Phone position set: ${MOUNTINGS[s.k].label.toLowerCase()}`, 3500); renderAlign();
     }
-    const [k, alt] = r.best;
-    if (alt >= 60 && k !== state.mounting && MOUNTINGS[k].d.join() !== MOUNTINGS[state.mounting].d.join()) {
-      out.innerHTML = `<p class="small"><b>The phone looks different from the setting.</b> With the tube up, it is the phone's <b>${{ 'top-sky': 'top edge', 'top-mirror': 'bottom edge', 'across-right': 'right edge', 'across-left': 'left edge', camera: 'back (the camera side)' }[k]}</b> that points at the sky, so the phone is probably <b>${esc(MOUNTINGS[k].label.toLowerCase())}</b>.</p><div class="btnrow"><button id="mc-sw" class="primary">Switch to that</button><button id="mc-no">No, keep mine</button></div>`;
-      $('#mc-sw').onclick = () => { setMounting(k); state.mountOk = { mount: k, t: Date.now(), alt }; save(); toast(`Phone position set: ${MOUNTINGS[k].label.toLowerCase()}`, 3500); renderAlign(); };
-      $('#mc-no').onclick = () => { out.innerHTML = '<p class="small muted">Kept. If the arrows go the wrong way, tap Change next to “Phone on the scope” above.</p>'; };
-      return;
-    }
-    out.innerHTML = r.screenUp >= 60 ? '<p class="small">The <b>screen</b> is facing the sky. On the telescope the screen should face you or out to the side, with one edge or the camera running along the tube.</p>'
-      : `<p class="small">The tube doesn't look high enough: no side of the phone is pointing near straight up (the closest is ${pointingWords(Math.max(0, alt))}). Raise the tube further, keep the phone still, and tap Check again.</p>`;
   };
 }
 function renderAlign() {

@@ -723,6 +723,25 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 160 (Dec 1): the phone-position check, redone
+- The owner, from the phone on Build 159: "The feedback of the angle in this view is too small and subtle. Use the
+  wording we set up last night. Tell it what the target to point at as well as the current orientation", then "in fact
+  this whole check dialogue is confusing".
+- What was confusing (my reading; he did not list it): a jargon title ("the right way round"), the setting repeated
+  from the card above, no reason given for pointing up, one small line for the reading, and a result paragraph frozen
+  at the moment of the tap beside a reading that kept moving, so two different angles sat on screen (his screenshot:
+  "36° below" live, "the closest is 60°" from the tap).
+- Now (`mountCheckHTML`, `mountCheckState`, `wireMountCheck`): title "Check the phone position"; one sentence of
+  purpose naming the setting; two large lines, "Point the telescope: Straight up" and "The app reads it as pointing:
+  <pointingWords>", the reading gold until it passes and green when it does; one live line under the reading; one
+  button whose label is the action for the state on screen. States: `ok` (setting's side 60°+ up: "Confirm"), `other`
+  (a different side 60°+ up: asks "Is the telescope pointing up already?" and offers "Yes: switch setting"), `screen`
+  (screen to the sky), `low` (raise it about N° more, or "That is below the horizon"), `wait`. The button is disabled
+  in `low`, `screen` and `wait`. A tap acts on the state shown, not a fresh reading. No frozen result area.
+- Known and kept: a Camera-forward phone on a telescope resting at 30° or lower has its top edge 60°+ up, which is the
+  `other` state. The two cases cannot be told apart by gravity, so the card asks rather than asserts.
+- Checked with simulated sensors in a desktop browser (each state, Confirm, Switch). Not checked on a phone.
+
 ## Build 159 (Dec 1): the phone-position check says where the telescope is pointing, in words
 - Asked for, from a phone screenshot reading "With this setting the tube reads -50° up": "Translate this into an
   English phrase about where the software thinks you're pointing (eg. straight down, eastern horizon, 45 deg above
