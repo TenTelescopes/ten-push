@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 159 (Dec 1): the phone-position check says where the telescope is pointing, in words
+- Asked for, from a phone screenshot reading "With this setting the tube reads -50° up": "Translate this into an
+  English phrase about where the software thinks you're pointing (eg. straight down, eastern horizon, 45 deg above
+  the sw horizon etc)".
+- `pointingWords(alt, az)` in `assist.js`: "straight up/down" (85° or more), "nearly straight up (76° above the
+  horizon)" (70° or more), "at the eastern horizon" (within 4°), otherwise "45° above the southwestern horizon" or
+  "50° below the northeastern horizon". Eight compass points; no direction when there is no compass reading or near
+  straight up or down.
+- The check card's live line now reads "With this setting, the app thinks the telescope is pointing …".
+  `mountCheckRead` returns `az` (compass, with `state.compassCorr`) and `words`. Before star alignment the direction
+  is only the compass's, so it is rough; the height comes from gravity and is good.
+- Same card: "The app thinks the phone is phone camera pointed…" (ungrammatical for Camera forward) is now "The app
+  has the phone set as: <label>". The Confirmed toast and the "not high enough" note use the same words.
+- Checked in the browser with simulated sensors (seven aims) and unit tests (245 pass). Not checked on a phone.
+
 ## Build 158 (Nov 30): the cloud forecast no longer trusts one small square
 - Reported from the owner's phone: "Tonight's forecast seems a little too optimistic compared to other forecasts."
   The strip showed a star-eyed 11 PM between clouded-out hours and a "Clear 6:00 PM–8:00 PM" chip.

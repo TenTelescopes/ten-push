@@ -13,6 +13,22 @@ const DIRS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east',
   'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'];
 export const dirWords = (az) => DIRS[Math.round(((az % 360) + 360) % 360 / 22.5) % 16];
 
+const HORIZON = ['northern', 'northeastern', 'eastern', 'southeastern', 'southern', 'southwestern', 'western', 'northwestern'];
+/**
+ * Where something is pointing, as a phrase to follow "pointing" (Build 159, asked for): "straight up", "nearly straight
+ * down", "at the eastern horizon", "45° above the southwestern horizon", "50° below the northern horizon". `az` may be
+ * null (no compass yet): the direction is left out. Eight compass points only: before star alignment the direction is the
+ * compass's, which is rough. Near straight up or down a direction means nothing, so none is given.
+ */
+export function pointingWords(alt, az = null) {
+  const a = Math.round(alt), n = Math.abs(a), way = n >= 85 ? '' : a > 0 ? 'up' : 'down';
+  if (n >= 85) return a > 0 ? 'straight up' : 'straight down';
+  if (n >= 70) return `nearly straight ${way} (${n}° ${a > 0 ? 'above' : 'below'} the horizon)`;
+  const hz = az == null || !Number.isFinite(az) ? 'the horizon' : `the ${HORIZON[Math.round(((az % 360) + 360) % 360 / 45) % 8]} horizon`;
+  if (n <= 4) return `at ${hz}`;
+  return `${n}° ${a > 0 ? 'above' : 'below'} ${hz}`;
+}
+
 /** "about 4 fists up (41°) in the west" — a fist at arm's length is about 10°. */
 export function whereWords(alt, az) {
   const f = Math.max(1, Math.round(alt / 10));

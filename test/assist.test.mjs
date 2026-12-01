@@ -16,4 +16,10 @@ const w = chooseWaypoint({ alt: 45, az: 75 }, { alt: 40, az: 250 }, W, (d) => d 
 ok(w && w.key === 'Mirach', `waypoint near target chosen (${w && w.key}, ${w && w.d.toFixed(1)}°)`);
 ok(chooseWaypoint({ alt: 45, az: 75 }, { alt: 40, az: 250 }, W, null, 60, 20) === null, 'no waypoint when error already fits the field');
 ok(chooseWaypoint({ alt: 45, az: 75 }, { alt: 44, az: 85 }, W, null, 60, null) === null, 'without Phone check: short push needs no waypoint');
+// Build 159: where the telescope is pointing, in words
+import { pointingWords } from '../docs/js/assist.js';
+for (const [alt, az, want] of [[88, 10, 'straight up'], [-89, null, 'straight down'], [76, 200, 'nearly straight up (76° above the horizon)'], [-72, 90, 'nearly straight down (72° below the horizon)'],
+  [45, 225, '45° above the southwestern horizon'], [-50, 50, '50° below the northeastern horizon'], [2, 95, 'at the eastern horizon'], [-3, 359, 'at the northern horizon'],
+  [30, null, '30° above the horizon'], [0, null, 'at the horizon'], [-50, null, '50° below the horizon'], [12, -40, '12° above the northwestern horizon']])
+  ok(pointingWords(alt, az) === want, `pointing ${pointingWords(alt, az)}`);
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

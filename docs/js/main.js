@@ -8,7 +8,7 @@ import { Sensors, SimSensors } from './sensors.js';
 import { Recorder, analyzeStillness, analyzeRepeat, analyzeReversal, analyzeAccuracy, fmt, toCSV } from './tests.js';
 import { fitConsistency, pairConsistency, outliers, verdict as domeVerdict, drawDome, correctionTable, splitJumps } from './dome.js';
 import { constellationAt, conName, altAzToJ2000 } from './locate.js';
-import { whereWords, recogniseWords, pickStars, checkAltitude, checkPair, chooseWaypoint } from './assist.js';
+import { whereWords, pointingWords, recogniseWords, pickStars, checkAltitude, checkPair, chooseWaypoint } from './assist.js';
 import { drawEyepiece, newtonianMatrix } from './eyeview.js';
 import { theme, tint, applyShade, starTint } from './theme.js';
 import { LEVELS, planTargets, routePlan, nextDarkNight, interest, pickScore, varied, autoPlan, kindOf, openingSync } from './plan.js';
@@ -1927,7 +1927,10 @@ function mountCheckRead() {
   const cur = asin(dot(MOUNTINGS[state.mounting].d, up));
   const best = MOUNT_AXES.map(([k, d]) => [k, asin(dot(d, up))]).sort((a, b) => b[1] - a[1])[0];
   const screenUp = asin(up[2]);                                                  // screen facing the sky
-  return { cur, best, screenUp };
+  // Build 159: the compass direction too, so the reading can be said in words ("45° above the southwestern horizon").
+  const cmp = sensors.compassOffset ? sensors.compassOffset() : null, raw = altAzFromVec(mulMV(R, MOUNTINGS[state.mounting].d));
+  const az = cmp == null ? null : wrap360(raw.az + cmp + (state.compassCorr || 0));
+  return { cur, best, screenUp, az, words: pointingWords(cur, az) };
 }
 /**
  * Build 131 (asked for: ask the first-time user, in very simple terms, how the phone will be mounted, before the app
@@ -2003,20 +2006,20 @@ function wireMountRow(redraw, root = document, at = 'align') {
 function mountCheckHTML() {
   if (mountChecked() || align.obs.length) return '';
   return `<div class="card mntcheck" id="mc-card"><b>First: is the phone set the right way round?</b>
-    <p class="small" style="margin:4px 0">The app thinks the phone is <b>${esc(MOUNTINGS[state.mounting].label.toLowerCase())}</b>. Point the tube as high as it will go (near straight up), then tap <b>Check</b>.</p>
+    <p class="small" style="margin:4px 0">The app has the phone set as: <b>${esc(MOUNTINGS[state.mounting].label)}</b>. Point the tube as high as it will go (near straight up), then tap <b>Check</b>.</p>
     <p class="small" id="mc-live"></p>
     <div class="btnrow"><button id="mc-go" class="primary">Check</button><button id="mc-skip">Skip</button></div><div id="mc-res"></div></div>`;
 }
 function wireMountCheck() {
   const card = $('#mc-card'); if (!card) return;
-  const live = () => { const r = mountCheckRead(), el = $('#mc-live'); if (!el || !card.isConnected) return; el.textContent = r ? `With this setting the tube reads ${r.cur.toFixed(0)}° up.` : 'Waiting for the motion sensors…'; setTimeout(live, 400); };
+  const live = () => { const r = mountCheckRead(), el = $('#mc-live'); if (!el || !card.isConnected) return; el.textContent = r ? `With this setting, the app thinks the telescope is pointing ${r.words}.` : 'Waiting for the motion sensors…'; setTimeout(live, 400); };
   live();
   $('#mc-skip').onclick = () => { state.mountOk = { mount: state.mounting, t: Date.now(), skipped: true }; save(); renderAlign(); };
   $('#mc-go').onclick = () => {
     const r = mountCheckRead(), out = $('#mc-res'); if (!r) { out.innerHTML = '<p class="small">No motion-sensor reading yet.</p>'; return; }
     if (r.cur >= 60) {
       state.mountOk = { mount: state.mounting, t: Date.now(), alt: r.cur }; save(); cue.onTarget();
-      toast(`Confirmed: ${MOUNTINGS[state.mounting].label.toLowerCase()} (tube reads ${r.cur.toFixed(0)}° up)`, 3500); renderAlign(); return;
+      toast(`Confirmed: ${MOUNTINGS[state.mounting].label.toLowerCase()} (the telescope reads as pointing ${pointingWords(r.cur)})`, 3500); renderAlign(); return;
     }
     const [k, alt] = r.best;
     if (alt >= 60 && k !== state.mounting && MOUNTINGS[k].d.join() !== MOUNTINGS[state.mounting].d.join()) {
@@ -2026,7 +2029,7 @@ function wireMountCheck() {
       return;
     }
     out.innerHTML = r.screenUp >= 60 ? '<p class="small">The <b>screen</b> is facing the sky. On the telescope the screen should face you or out to the side, with one edge or the camera running along the tube.</p>'
-      : `<p class="small">The tube doesn't look high enough: no side of the phone is pointing near straight up (best ${alt.toFixed(0)}°). Raise the tube further, keep the phone still, and tap Check again.</p>`;
+      : `<p class="small">The tube doesn't look high enough: no side of the phone is pointing near straight up (the closest is ${pointingWords(Math.max(0, alt))}). Raise the tube further, keep the phone still, and tap Check again.</p>`;
   };
 }
 function renderAlign() {
