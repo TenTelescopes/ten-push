@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 162 (Dec 1): the plan is the hero of the Plan tab
+- Asked for, from a phone screenshot: '"Your Plan" looks weak. The whole point of this screen is to make that plan so
+  let's emphasize it.' The plan sat under a card of notes, New plan and My plans, with a small "Your plan" heading.
+- Now (`renderPlanHere`): with targets, the plan is one card with a gold border straight under the session card:
+  "Your plan" label, the plan's name as a large gold heading, "8 targets + 1 sync star · 6:24 PM – 8:24 PM", then
+  Start observing (full width; "Carry on observing" once some are done), the opening-sync-star suggestion (button now
+  beside the text), "In this order" with Edit, the list, the tools, and at the bottom the notes, New plan and My plans.
+  With no targets, the old notes card and "No plan yet" card are as before. Ids are unchanged.
+- Checked in a desktop browser (build, notes, Edit, New plan, My plans, reopen, Start observing). Not on a phone.
+
 ## Build 161 (Dec 1): highlights on the start screen, and a compact list in Plan
 - Asked for (options 1 and 2 of three offered): one quiet line on the start screen for the next thing coming up,
   and a compact highlights list in Plan.

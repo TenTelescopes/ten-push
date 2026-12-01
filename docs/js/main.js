@@ -718,24 +718,44 @@ function renderPlanHere() {
         <p class="muted small" style="margin:2px 0 0">Seeing (how steady the air is) decides how much power planets and close doubles can take.</p>
       </div>
     </div>
-    ${planWorthKeeping(P) ? '' : plansList().length ? `<div class="btnrow"><button id="pl-mine" class="mini">${planMine ? 'Hide my plans' : 'My plans'} (${plansList().length})</button></div>` : ''}
+    ${(() => {
+      // Build 162 (asked for: '"Your plan" looks weak. The whole point of this screen is to make that plan, so let's
+      // emphasize it.'): with targets in it, the plan is one framed card straight under the session: its name as the
+      // heading, the count and times, Start observing first, then the list, then the tools. Its name, notes, New plan
+      // and My plans moved into the bottom of that card; before, they sat between the session and the plan.
+      const mineBtn = `<button id="pl-mine" class="mini" ${plansList().length ? '' : 'disabled'}>${planMine ? 'Hide my plans' : 'My plans'} (${plansList().length})</button>`;
+      const saved = planMine && plansList().length ? `<ul class="list" id="pl-saved">${plansList().map((S) => { const t = S.items.filter((x) => !x.sync), d = t.filter((x) => S.done && S.done[x.key]).length, note = (S.notes || '').trim().split('\n')[0];
+        return `<li><div class="grow"><b>${esc(planTitle(S))}</b><div class="muted small">${t.length} target${t.length === 1 ? '' : 's'}${d ? ` · ${d} done` : ''}${note ? ` · ${esc(note.slice(0, 60))}${note.length > 60 ? '…' : ''}` : ''}</div></div><button class="mini" data-open="${S.id}">Open</button><button class="mini" data-del="${S.id}" id="pl-del-${S.id}">Delete</button></li>`; }).join('')}</ul>` : '';
+      const notes = `<textarea id="pl-notes" class="${planWorthKeeping(P) ? '' : 'hidden'}" rows="2" placeholder="Notes: the sky, who came, what to try next time…">${esc(P.notes || '')}</textarea>`;
+      if (!P.items.length) return `
+    ${planWorthKeeping(P) || !plansList().length ? '' : `<div class="btnrow">${mineBtn}</div>`}
     <div class="card plancard ${planWorthKeeping(P) || planMine ? '' : 'hidden'}">
-      <div class="sess ${planWorthKeeping(P) ? '' : 'hidden'}"><div><b id="pl-name">${esc(planTitle(P))}</b><div class="muted small">${planWorthKeeping(P) ? 'Kept automatically' : 'Nothing in it yet'}${P.nameSet ? '' : ' · named from the date and place'}</div></div><button id="pl-rename" class="mini">Rename</button></div>
-      <textarea id="pl-notes" class="${planWorthKeeping(P) ? '' : 'hidden'}" rows="2" placeholder="Notes: the sky, who came, what to try next time…">${esc(P.notes || '')}</textarea>
-      ${planWorthKeeping(P) ? `<div class="btnrow"><button id="pl-new" class="mini">New plan</button><button id="pl-mine" class="mini" ${plansList().length ? '' : 'disabled'}>${planMine ? 'Hide' : 'My plans'} (${plansList().length})</button></div>` : ''}
-      ${planMine && plansList().length ? `<ul class="list" id="pl-saved">${plansList().map((S) => { const t = S.items.filter((x) => !x.sync), d = t.filter((x) => S.done && S.done[x.key]).length, note = (S.notes || '').trim().split('\n')[0];
-        return `<li><div class="grow"><b>${esc(planTitle(S))}</b><div class="muted small">${t.length} target${t.length === 1 ? '' : 's'}${d ? ` · ${d} done` : ''}${note ? ` · ${esc(note.slice(0, 60))}${note.length > 60 ? '…' : ''}` : ''}</div></div><button class="mini" data-open="${S.id}">Open</button><button class="mini" data-del="${S.id}" id="pl-del-${S.id}">Delete</button></li>`; }).join('')}</ul>` : ''}
+      <div class="sess ${planWorthKeeping(P) ? '' : 'hidden'}"><div><b id="pl-name">${esc(planTitle(P))}</b><div class="muted small">Kept automatically</div></div><button id="pl-rename" class="mini">Rename</button></div>
+      ${notes}
+      ${planWorthKeeping(P) ? `<div class="btnrow"><button id="pl-new" class="mini">New plan</button>${mineBtn}</div>` : ''}
+      ${saved}
     </div>
-    ${P.items.length ? `<div class="sech"><h3>Your plan <span class="muted small">${T.length} target${T.length === 1 ? '' : 's'}${nSync ? ` + ${nSync} sync star${nSync === 1 ? '' : 's'}` : ''}${nDone ? ` · ${nDone} done` : ''}</span></h3><button id="pl-reorder" class="mini">${planReorder ? 'Done' : 'Edit'}</button></div>
-      ${openStar ? `<div class="planbar" id="pl-open">Start with a sync star: <b>★ ${esc(openStar.o.label)}</b>, ${openStar.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Centring it first makes the arrows accurate from the start. <button id="pl-openadd" class="mini primary">Add it</button></div>` : ''}
+    <div class="card" style="text-align:center"><b>No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`;
+      return `
+    <div class="card planhero">
+      <div class="phead"><div class="grow"><div class="plabel">Your plan</div><h3 id="pl-name">${esc(planTitle(P))}</h3>
+        <div class="pcount">${T.length} target${T.length === 1 ? '' : 's'}${nSync ? ` + ${nSync} sync star${nSync === 1 ? '' : 's'}` : ''}${nDone ? ` · <b>${nDone} done</b>` : ''} · ${hm(start)} – ${hm(end)}</div></div>
+        <button id="pl-rename" class="mini">Rename</button></div>
+      <button id="pl-go" class="primary big">${nDone && nDone < T.length ? 'Carry on observing' : 'Start observing'}</button>
+      ${openStar ? `<div class="planbar popen" id="pl-open"><span>Start with a sync star: <b>★ ${esc(openStar.o.label)}</b>, ${openStar.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Centring it first makes the arrows accurate from the start.</span><button id="pl-openadd" class="mini primary">Add it</button></div>` : ''}
+      <div class="sech plsech"><span class="muted small">In this order</span><button id="pl-reorder" class="mini">${planReorder ? 'Done' : 'Edit'}</button></div>
       <ul class="list" id="pl-list">${P.items.map((it, i) => planItemHTML(it, i)).join('')}</ul>
-      <div class="btnrow"><button id="pl-go" class="primary">Start observing</button><button id="pl-route">Best order + sync stars</button></div>
-      <div class="btnrow"><button id="pl-prev">▶ Preview the route</button><button id="pl-race">Race this plan with friends</button></div>
+      <div class="btnrow"><button id="pl-route">Best order + sync stars</button><button id="pl-prev">▶ Preview the route</button></div>
+      <div class="btnrow"><button id="pl-race">Race this plan with friends</button></div>
       <div class="chips wrap"><button id="pl-bytime">Order by time</button><button id="pl-nosync" ${nSync ? '' : 'disabled'}>Remove sync stars</button><button id="pl-auto">Rebuild for me</button><button id="pl-clear">Clear</button></div>
-      <p class="muted small tipline">${ICON.bulb}${esc(tipOfTheNight())}</p>
-      <details class="more"><summary>How this plan was picked</summary>${howPickedHTML(n)}</details>
-      <p class="muted small">"Best order" keeps pushes short and adds a bright star before each long jump. Centre that star and tap Sync, so the pointing is freshly corrected right where you're about to look.</p>`
-    : `<div class="card" style="text-align:center"><b>No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`}
+      <div class="pfoot">${notes}
+        <div class="btnrow"><button id="pl-new" class="mini">New plan</button>${mineBtn}</div>
+        ${saved}</div>
+    </div>
+    <p class="muted small tipline">${ICON.bulb}${esc(tipOfTheNight())}</p>
+    <details class="more"><summary>How this plan was picked</summary>${howPickedHTML(n)}</details>
+    <p class="muted small">"Best order" keeps pushes short and adds a bright star before each long jump. Centre that star and tap Sync, so the pointing is freshly corrected right where you're about to look.</p>`;
+    })()}
     <div id="pl-ev"></div>
     <div id="pl-hl"></div>
     <button class="linkrow" id="pl-play"><svg class="ic" viewBox="0 0 24 24">${AIC.game}</svg><span><b>Play</b><span class="muted">${P.items.filter((x) => !x.sync).length >= 2 ? 'Race this plan, a quick race of eight, or the Messier Marathon' : 'A quick race of eight, or the Messier Marathon'}</span></span></button>

@@ -353,9 +353,9 @@ body::before, #gate::before { content: ""; position: fixed; inset: 0; z-index: -
 .actionbar > button.named .bn i { font-style: normal; font-weight: 400; opacity: .8; font-size: 14px; }
 .actionbar > button.named .bs { font-size: 12px; font-weight: 500; opacity: .85; }
 /* saved places and kept plans */
-.placecard .chips, .plancard .btnrow { margin-top: 8px; }
-.plancard textarea { width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font: inherit; font-size: 15px; resize: vertical; min-height: 44px; }
-.plancard .list { margin-top: 8px; } .plancard .list li { display: flex; align-items: center; gap: 6px; } .plancard .list .grow { flex: 1; min-width: 0; }
+.placecard .chips, .plancard .btnrow, .planhero .pfoot .btnrow { margin-top: 8px; }
+.plancard textarea, .planhero .pfoot textarea { width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--fg); font: inherit; font-size: 15px; resize: vertical; min-height: 44px; }
+.plancard .list, .planhero .pfoot .list { margin-top: 8px; } .plancard .list li, .planhero .pfoot .list li { display: flex; align-items: center; gap: 6px; } .plancard .list .grow, .planhero .pfoot .list .grow { flex: 1; min-width: 0; }
 .stop > button.mini { flex: none; margin-left: auto; }
 /* route preview: whole-sky map on the left, what the stop looks like in the eyepiece on the right */
 .rtgrid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -933,3 +933,18 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 .mcrow.now.low, .mcrow.now.other, .mcrow.now.screen { border-color: var(--hi); }
 .mcrow.now.low > b, .mcrow.now.other > b, .mcrow.now.screen > b { color: var(--hi); }
 .mcrow.now.ok { border-color: var(--good); background: var(--glow); } .mcrow.now.ok > b { color: var(--good); }
+
+/* Build 162: the plan is the point of the Plan tab, so it is one framed card with its name as the heading and
+   Start observing first. */
+.card.planhero { border: 2px solid var(--hi); padding: 14px 14px 12px; margin-top: 12px; }
+.planhero .phead { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.planhero .plabel { font-size: 13px; color: var(--dim); }
+.planhero h3 { font-size: 23px; line-height: 1.2; color: var(--hi); margin: 1px 0 3px; font-weight: 800; }
+.planhero .pcount { font-size: 15px; color: var(--fg); }
+.planhero > button.big { margin: 2px 0 10px; }
+.planbar.popen { display: flex; align-items: center; gap: 10px; }
+.planbar.popen > span { flex: 1; }
+.planbar.popen > button { flex: none; }
+.planhero .plsech { margin: 6px 0 0; align-items: center; }
+.planhero .pfoot { border-top: 1px solid var(--row); margin-top: 12px; padding-top: 10px; }
+.planhero .pfoot textarea { margin-top: 0; }
