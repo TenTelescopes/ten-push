@@ -444,6 +444,21 @@ body.camwin-open { overflow: hidden; }
 #st-scope small { font-size: 10.5px; opacity: .8; }
 #st-scope span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
 .list.hl .hlwhy { font-style: italic; opacity: .85; margin-top: 2px; }
+/* Build 161: the highlights list is compact, title and time; tap opens the text. */
+.list.hl details > summary { list-style: none; cursor: pointer; }
+.list.hl details > summary::-webkit-details-marker { display: none; }
+.list.hl details > summary b { display: block; }
+.list.hl details > summary .muted::after { content: ' ▾'; }
+.list.hl details[open] > summary .muted::after { content: ' ▴'; }
+.list.hl details[open] > summary { margin-bottom: 6px; }
+.list.hl .linkbtn { background: none; border: 0; padding: 6px 0 0; color: var(--hi); min-height: 0; }
+/* Build 161: one quiet line on the start screen for the next thing in the week's highlights. */
+.hlline { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: baseline; width: 100%; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--row); border-radius: 0; padding: 8px 0 10px; margin: 0 0 6px; min-height: 0; color: var(--fg); }
+.hlline > .muted { grid-row: 1 / 3; font-size: 13px; align-self: center; }
+.hlline > b { font-weight: 600; font-size: 15px; line-height: 1.25; }
+.hlline > .hlwhen { grid-column: 2; font-size: 13px; color: var(--hi); }
+.hlline > .chev { grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--dim); font-size: 20px; }
 .list.hl button.mini { white-space: nowrap; flex: none; }
 .gpserr { color: var(--warn, #ffb08a); margin: -4px 0 8px; }
 .list li .tap, .list li [data-goplan] { cursor: pointer; }

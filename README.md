@@ -32,7 +32,8 @@ state ("Not aligned", "Synced 4 min ago").
 - **First-time set-up** asks four things in plain words: do you have a telescope, which one, which eyepieces, and how
   the phone sits on it. It can be run again from Setup.
 - **Start screen**: tonight at a glance (dark or not, the Moon, how dark the sky is here, the seeing, and the
-  hour-by-hour forecast when online), the "Phone on the scope" strip, and two tiles: **Observe** and **Plan & play**.
+  hour-by-hour forecast when online), one line for the next thing in this week's highlights, the "Phone on the scope"
+  strip, and two tiles: **Observe** and **Plan & play**.
   Each tile is a small live preview of what it leads to. Once a plan is made, two more buttons appear:
   **Observe your plan** and **Game your plan** (race it against the stopwatch).
 - **How this app works**: a two-minute tour with a live sky chart you steer by moving the phone, and astronomy terms
@@ -87,6 +88,11 @@ Pick when you are going out and for how long. **Build a plan for me** chooses a 
 clusters, a nebula, a galaxy; mostly Obvious and Visible; about four an hour) and orders it so pushes are short, things
 about to set come first, and a bright sync star comes before each long jump. Or build your own. **Start observing**
 runs the plan target by target.
+
+**This week's highlights** lists what is worth a look in the coming week for Southern Ontario (a planet at its best, a
+Moon pairing, a meteor shower, a comet), title and time only; tap one for the details and **+ Plan** to add its
+target. The list comes from a small file on the website that is checked and updated every day, so it stays current
+without an app update.
 
 ### Play
 

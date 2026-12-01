@@ -453,9 +453,12 @@ function dayLabel(d) {
   const diff = Math.round((b - a) / 864e5);
   return diff === 0 ? (d.getHours() < 16 ? 'Today' : 'Tonight') : diff === 1 && d.getHours() < 6 ? 'Tonight' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 }
-// ---- This week's highlights (Build 102): a short list of visual sights for Southern Ontario, prepared weekly by the
-// Eyepiece Daily scheduled task as docs/data/highlights.json (it opens a pull request; the owner merges). The iPhone app
-// reads the live copy from the website when online, so it stays current between app updates.
+// ---- This week's highlights (Build 102): a short list of visual sights for Southern Ontario, prepared by the Eyepiece
+// Daily scheduled task as docs/data/highlights.json. Since Dec 1, 2026 the task checks it every day and publishes
+// changes straight to main itself (the owner chose that). The iPhone app reads the live copy from the website when
+// online, so it stays current between app updates.
+// Build 161 (asked for): one quiet line on the start screen for the next thing coming up, and in Plan a compact list,
+// title and time only, that opens to the full text; items already over or more than a week off are left out.
 let highlights; // undefined: not loaded yet; null: none
 async function loadHighlights() {
   if (highlights !== undefined) return highlights;
@@ -469,18 +472,50 @@ async function loadHighlights() {
 }
 const hlTarget = (t) => { if (!t) return null; const k = String(t).toLowerCase().replace(/\s+/g, ''); return sky.objects.find((o) => [o.label, o.id, o.name].some((x) => x && String(x).toLowerCase().replace(/\s+/g, '') === k)) || null; };
 const HL_LOOK = { eye: 'Naked eye', binoculars: 'Binoculars', telescope: 'Telescope', any: 'Eye or telescope' };
+const HL_AHEAD = 7 * 864e5, HL_EVENT = 864e5;   // show what starts within a week; under a day long counts as an event
+/** The feed's items still worth showing at `now`, soonest first: not over, and starting within a week. */
+function hlItems(H = highlights, now = Date.now()) {
+  if (!H || !Array.isArray(H.items)) return [];
+  const today = new Date(now).toISOString().slice(0, 10); if (H.validUntil && H.validUntil < today) return [];
+  return H.items.map((it) => ({ ...it, s: Date.parse(it.start || ''), e: Date.parse(it.end || '') }))
+    .filter((it) => { const end = isNaN(it.e) ? (isNaN(it.s) ? Infinity : it.s + 6 * 3600e3) : it.e; return end > now && (isNaN(it.s) || it.s - now < HL_AHEAD); })
+    .sort((x, y) => (isNaN(x.s) ? 0 : x.s) - (isNaN(y.s) ? 0 : y.s));
+}
+/** When, in a few words: "Sat 6:00 AM", "Tonight 9:30 PM", or for a spell of days "Evenings through Tue". */
+function hlWhen(it, now = Date.now()) {
+  if (isNaN(it.s)) return '';
+  const s = new Date(it.s), multi = !isNaN(it.e) && it.e - it.s > HL_EVENT;
+  if (multi) return `${it.s <= now ? 'Now' : dayLabel(s)} through ${new Date(it.e).toLocaleDateString([], { weekday: 'short' })}`;
+  return `${dayLabel(s)} ${s.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+}
+/** The one item for the start screen: the next single event within the week, else the first thing on now. */
+function hlPick(now = Date.now()) {
+  const L = hlItems(highlights, now);
+  return L.find((it) => !isNaN(it.s) && (isNaN(it.e) || it.e - it.s <= HL_EVENT)) || L[0] || null;
+}
+function hlLineHTML() {
+  const it = hlPick(); if (!it) return '<div id="l-hl"></div>';
+  return `<button class="hlline" id="l-hl"><span class="muted">This week</span><b>${esc(it.title)}</b><span class="hlwhen">${esc(hlWhen(it))}</span><span class="chev">›</span></button>`;
+}
+function wireHlLine() {
+  const b = $('#l-hl'); if (!b) return;
+  const it = hlPick(); if (b.tagName === 'BUTTON' && it) b.onclick = () => { state.ui = state.ui || {}; state.ui.hlOpen = it.id || it.title; save(); launch('highlights'); };
+}
+async function fillHlLine() {
+  await loadHighlights(); const el = $('#l-hl'); if (!el) return;
+  el.outerHTML = hlLineHTML(); wireHlLine();
+}
 async function fillHighlights() {
   const el = $('#pl-hl'); if (!el) return;
   const H = await loadHighlights(); if (!el.isConnected) return;
-  const today = new Date().toISOString().slice(0, 10), now = Date.now();
-  const items = H && (!H.validUntil || H.validUntil >= today) ? (H.items || []).filter((it) => { const end = Date.parse(it.end || it.start || ''); return isNaN(end) || end > now - 6 * 3600e3; }) : [];
+  const items = hlItems(H);
   if (!items.length) { el.innerHTML = ''; return; }
   const P = planState();
-  const when = (it) => { const d = new Date(it.start); return isNaN(d) ? '' : d.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
   el.innerHTML = `<div class="sech"><h3>This week's highlights <span class="muted small">${esc(H.region || '')}</span></h3></div>
     <ul class="list hl">${items.map((it, i) => { const o = hlTarget(it.target), inPlan = o && P.items.some((x) => x.key === o.key);
-      return `<li><div class="grow${o ? ' tap' : ''}"${o ? ` data-hlinfo="${esc(o.key)}"` : ''}><b>${esc(it.title)}</b><div class="muted small">${esc(HL_LOOK[it.look] || '')}${when(it) ? ' · ' + esc(when(it)) : ''}</div>
-        ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}</div>
+      return `<li><details class="grow" data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
+        ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
+        ${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}</details>
         ${o ? `<button class="mini" data-hl="${i}">${inPlan ? '✓ In plan' : '+ Plan'}</button>` : ''}</li>`; }).join('')}</ul>`;
   el.querySelectorAll('[data-hlinfo]').forEach((d) => d.onclick = () => openObject(d.dataset.hlinfo, { row: rowFor(d.dataset.hlinfo) }));
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
@@ -488,6 +523,12 @@ async function fillHighlights() {
     const i = P.items.findIndex((x) => x.key === o.key); if (i >= 0) P.items.splice(i, 1); else P.items.push({ key: o.key });
     save(); renderPlan(); fillPlanSuggestions();
   });
+  // Arrived from the start-screen line: open that item and bring it into view.
+  if (state.ui && state.ui.hlOpen) {
+    const want = state.ui.hlOpen; state.ui.hlOpen = false; save();
+    const d = [...el.querySelectorAll('details')].find((x) => x.dataset.hlid === want) || el.querySelector('details');
+    if (d) { d.open = true; d.closest('li').scrollIntoView({ block: 'center' }); }
+  }
 }
 // ---- Comets, meteor showers, novae and the northern lights (Build 103)
 // Showers come from the built-in IMO list (transients.js); comets and novae from the weekly highlights feed
@@ -4612,7 +4653,7 @@ const ACTIVITIES = [
 /** Each start-up screen's heading: [title, line under it, icon]. 'plan' is the Plan & play screen, which leads to planning or to 'game'. */
 const STAGE = { observe: ['Observe', 'Look around, or follow the arrows to targets', AIC.observe], game: ['Play', 'A timed race, or the Messier Marathon', AIC.game], plan: ['Plan & play', 'A list for the night, the Messier Marathon, or a race', AIC.plan] };
 /** Where each destination lands, as the step bar names it ("Skip → Play"). */
-const DEST_NAME = { observe: 'Sky view', explore: 'Sky view', game: 'Play', play: 'Play', planrace: 'Your race', plan: 'Plan', resume: 'Your plan' };
+const DEST_NAME = { highlights: 'This week', observe: 'Sky view', explore: 'Sky view', game: 'Play', play: 'Play', planrace: 'Your race', plan: 'Plan', resume: 'Your plan' };
 const STEP_INFO = {
   check: ['Phone check-up', 'optional, 4 min, once per phone: how far to trust the arrows'],
   sky: ['Sky darkness check', '30 s, once fully dark: count Little Dipper stars'],
@@ -4782,6 +4823,7 @@ function renderLaunch() {
     ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()); const el = $('#l-fc'), g = $('#l-glance'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); });
       return glanceHTML(rec, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); })()}
     <details class="more tdetail"><summary>Tonight in detail</summary><p class="tonight">${esc(tonightLine())}</p><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
+    ${hlLineHTML()}
     <div class="whereline"><span class="muted small">${ICON.pin}${whereText()}</span><button id="l-loc" class="mini">Update location</button></div>
     ${mountRowHTML(true, 'start')}
     ${planBtns}
@@ -4790,6 +4832,7 @@ function renderLaunch() {
     <div class="lgrid two">${ACTIVITIES.map(([k, t, sub]) => `<button class="act tile" data-act="${k}" aria-label="${t}: ${sub}">${tilePreviewHTML(k)}<span class="tcap"><b>${t}</b><span class="muted">${TILE_SUB[k]}</span></span></button>`).join('')}</div>
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
+  wireHlLine(); if (highlights === undefined) fillHlLine();
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
   // a newcomer who then tapped a tab at the bottom was in the app without ever tapping Start, so the motion sensors
   // (which the phone only lets the app switch on from that tap) were never on.
@@ -5799,16 +5842,16 @@ function wireMountPicker(root, after) {
 }
 function launch(dest) {
   if (!siteKnown() && !locAsked && !state.locNever) { askLocation(dest); return; }
-  if (dest !== 'plan' && !mountSet() && !mountSkipped) { askMount(() => launch(dest)); return; }   // still inside the tap, so iOS will allow the motion prompt
+  if (dest !== 'plan' && dest !== 'highlights' && !mountSet() && !mountSkipped) { askMount(() => launch(dest)); return; }   // still inside the tap, so iOS will allow the motion prompt
   initSound();                                    // audio can only start from a tap
   state.seenIntro = true; state.welcomed = true;
   if (!state.launch.check && !lastCheck()) state.skipCheck = true;   // chose not to test: don't nag about it later
   save();
   // 'planrace' (Game your plan, Build 157) runs star alignment first when the telescope is not aligned, and nothing else.
-  flow = { steps: dest === 'planrace' ? (alignedNow() ? [] : ['align']) : stepsFor(dest === 'resume' ? 'observe' : dest), i: -1, dest, started: false, quiet: dest === 'plan' };
+  flow = { steps: dest === 'planrace' ? (alignedNow() ? [] : ['align']) : dest === 'highlights' ? [] : stepsFor(dest === 'resume' ? 'observe' : dest), i: -1, dest, started: false, quiet: dest === 'plan' || dest === 'highlights' };
   $('#gate-msg').innerHTML = '';
   // Planning needs no sensors, so it doesn't ask for motion access; "Start observing" asks later, when it's needed.
-  if (dest === 'plan' || (sensors && sensors.fresh())) { $('#gate').classList.add('hidden'); if (sensors) keepAwake(); flowNext(); return; }
+  if (dest === 'plan' || dest === 'highlights' || (sensors && sensors.fresh())) { $('#gate').classList.add('hidden'); if (sensors) keepAwake(); flowNext(); return; }
   startSensors(false);   // the tap is the user gesture iOS needs for motion permission
 }
 function flowGo() { if (flow) { flow.started = false; flowNext(); } }
@@ -5831,11 +5874,11 @@ function nightNudge() {
   try { if (!nightNudged && (state.shade ?? 0) < 0.5 && sky.sunAlt(new Date()) < -8) { nightNudged = true; setTimeout(() => toast('It is dark out — tap the sun at the top and slide to Night to keep your night vision.', 5000), 1500); } } catch (e) { /* no site yet */ }
 }
 function goActivity(d) {
-  if (d !== 'plan') nightNudge();
+  if (d !== 'plan' && d !== 'highlights') nightNudge();
   // Build 133 (asked for): Start observing ends on the sky view too, not on the Find list. The sky view offers the best
   // targets right now under its chart, and Find a target for the full list.
   if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
-  else if (d === 'plan') showTab('plan');
+  else if (d === 'plan' || d === 'highlights') showTab('plan');
   else if (d === 'game' || d === 'play') showTab('game');
   else if (d === 'planrace') {
     // Game your plan: the plan becomes a race, waiting on its Start button. Not aligned (the step was skipped)? Then it

@@ -723,6 +723,34 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 161 (Dec 1): highlights on the start screen, and a compact list in Plan
+- Asked for (options 1 and 2 of three offered): one quiet line on the start screen for the next thing coming up,
+  and a compact highlights list in Plan.
+- Start screen (`hlLineHTML`, `hlPick`): under "Tonight in detail", "This week · <title> · <when> ›". It shows the
+  next single event within the week (under a day long), or else the first thing on now. Tapping it runs
+  `launch('highlights')` (no tune-up steps, no motion prompt), opens Plan and opens that item. With no feed, or an
+  expired one, the line is absent.
+- Plan (`fillHighlights`, `hlItems`, `hlWhen`): each item is a title and "Sat, Dec 5 6:00 AM · Naked eye" or
+  "Tonight through Tue · Telescope"; tapping opens the text and "About <target> ›". Items already over, or starting
+  more than 7 days ahead (`HL_AHEAD`), are left out, soonest first. "+ Plan" is unchanged.
+- Checked in a desktop browser at three dates (Dec 1, Dec 5 morning, Dec 9 with the feed expired). Not on a phone.
+
+## Dec 1: the highlights feed is live, and the daily task publishes it
+- Found while answering "do we put comets, asteroids and other transitory targets in?": the feed file
+  `docs/data/highlights.json` had never existed (404 on the site), so "This week's highlights" and the comet and nova
+  targets from Builds 102 and 103 had never shown. Cause: no GitHub account was linked, so the scheduled task
+  could not push. The owner linked GitHub on Dec 1.
+- First feed: written by hand, merged as pull request #1. Seven items for Dec 1 to 8, empty `comets` and `fixed`
+  (nothing brighter than about magnitude 10; 161P and C/2026 A2 are near 12; no recent magnitude for nova V1452 Tau).
+  Times calculated for Toronto with `docs/vendor/astronomy.mjs`.
+- The owner chose full automation: the "Eyepiece Daily debrief" scheduled task checks the feed every day and, when it
+  needs changing, validates it and commits ONLY `docs/data/highlights.json` straight to main ("Highlights for
+  <date>"). It never touches another file and never force-pushes. Its morning notification says what changed.
+- Consequence for builds: the Mac clone is often a commit behind. Before committing a build on the Mac, run
+  `git pull --ff-only origin main` there (pulling is fine; pushing stays the owner's).
+- The comet code still has not run on a real comet from the feed. Asteroids are not supported; bright ones could use
+  the same orbital-element path.
+
 ## Build 160 (Dec 1): the phone-position check, redone
 - The owner, from the phone on Build 159: "The feedback of the angle in this view is too small and subtle. Use the
   wording we set up last night. Tell it what the target to point at as well as the current orientation", then "in fact
