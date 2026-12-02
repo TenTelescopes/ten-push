@@ -25,7 +25,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 h1 { font-size: 22px; margin: 0 0 6px; color: var(--hi); }
 h2 { font-size: 19px; margin: 6px 0 8px; color: var(--hi); font-weight: 700; }
-h3 { font-size: 15px; margin: 16px 0 6px; color: var(--fg); font-weight: 600; }
+h3 { font-size: 18px; margin: 18px 0 6px; color: var(--hi); font-weight: 700; }   /* Build 165: section headings gold, like the help pages */
 p { margin: 6px 0; }
 .muted { color: var(--dim); font-size: 14px; }
 .small { font-size: 14px; }
@@ -448,8 +448,8 @@ body.camwin-open { overflow: hidden; }
 .list.hl details > summary { list-style: none; cursor: pointer; }
 .list.hl details > summary::-webkit-details-marker { display: none; }
 .list.hl details > summary b { display: block; }
-.list.hl details > summary .muted::after { content: ' ▾'; }
-.list.hl details[open] > summary .muted::after { content: ' ▴'; }
+.list.hl details > summary .muted::after { content: '\00a0▾'; }
+.list.hl details[open] > summary .muted::after { content: '\00a0▴'; }
 .list.hl details[open] > summary { margin-bottom: 6px; }
 .list.hl .linkbtn { background: none; border: 0; padding: 6px 0 0; color: var(--hi); min-height: 0; }
 /* Build 161: one quiet line on the start screen for the next thing in the week's highlights. */
@@ -939,7 +939,7 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 .card.planhero { border: 2px solid var(--hi); padding: 14px 14px 12px; margin-top: 12px; }
 .planhero .phead { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
 .planhero .plabel { font-size: 13px; color: var(--dim); }
-.planhero h3 { font-size: 23px; line-height: 1.2; color: var(--hi); margin: 1px 0 3px; font-weight: 800; }
+.card.planhero h3 { font-size: 23px; line-height: 1.2; color: var(--hi); margin: 1px 0 3px; font-weight: 800; }
 .planhero .pcount { font-size: 15px; color: var(--fg); }
 .planhero > button.big { margin: 2px 0 10px; }
 .planbar.popen { display: flex; align-items: center; gap: 10px; }
@@ -957,4 +957,12 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 .hlcard .list.hl li:last-child { border-bottom: 0; }
 .hlcard .list.hl details.grow { flex: 1; min-width: 0; }
 .hlcard .list.hl details > summary b { font-size: 16px; line-height: 1.3; }
-.hlcard .list.hl li > button.mini { flex: none; width: 100px; padding: 6px 8px; margin-top: 2px; }
+.hlcard .list.hl li > button.mini { flex: none; width: 112px; padding: 6px 8px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Build 165, visual audit: one heading system across the app.
+   Page title: h2, gold 23px. Section heading outside a card: h3, gold 18px. Heading inside a card: gold 19px bold
+   (h3 in a card, or b.chead). More's group labels stay small and grey (they label groups of rows, not sections). */
+.card h3, .card .chead { display: block; font-size: 19px; font-weight: 800; color: var(--hi); line-height: 1.25; margin: 0 0 4px; }
+.card .chead + .muted, .card .chead + p { margin-top: 2px; }
+.sech h3 .muted, h3 .muted { font-weight: 400; font-size: 14px; }
+#tab-sim h3 { font-size: 16px; }

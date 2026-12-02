@@ -723,6 +723,25 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 165 (Dec 2): visual audit, one heading system
+- Asked for: "a visual audit of the rest of the app to ensure the rest of it is consistent in layout in the same way"
+  (as Build 164's highlights card). Every tab and every More screen captured at 390 px; headings measured.
+- Found: card headings in three styles (gold 19-22 px; white bold 16 px `<b>`; white 15 px h3), section headings in
+  three (white 15 px h3; gold 23 px h2 used for sections in Setup and Phone check-up; grey More group labels).
+- Now, one system: page title h2 gold 23 px; section heading h3 gold 18 px (global `h3`); heading inside a card gold
+  19 px 800 (`.card h3` and the new class `b.chead`, used for No plan yet, Check the phone position, Already on
+  something bright?, Before you start, The camera has to look along the tube, Save this spot). Setup's Location,
+  Display, About and Phone check-up's History moved from h2 to h3. More's grey group labels kept on purpose (they
+  label groups of rows). Play's three cards keep their 22 px headings (feature cards). `.card.planhero h3` raised in
+  specificity so the plan name stays 23 px.
+- Check-the-phone hint said "tap Change" while the button read "Choose": now matches.
+- Highlights (owner: "Moonless evenings isn't exactly a target"): the button names what it adds ("+ Saturn",
+  "✓ M42") instead of "+ Plan"; the ▾ no longer wraps onto its own line. Feed: "Moonless evenings" target set to
+  null (commit e004698), so no button.
+- Not changed, worth a look: Find lists some objects twice (Rasalgethi, Almach, Caldwell 14) because they are in
+  two catalogue lists; long lists (Find, Suggestions) are left unboxed.
+- Checked in a desktop browser only.
+
 ## Build 164 (Dec 2): This week's highlights as a proper card
 - Asked for: "This weeks highlights isn't laid out cohesively. Give it a border consistent with the design and
   highlight the heading also consistent with the appearance of the app".

@@ -528,7 +528,7 @@ async function fillHighlights() {
       return `<li><details class="grow" data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
         ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
         ${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}</details>
-        ${o ? `<button class="mini${inPlan ? '' : ' primary'}" data-hl="${i}">${inPlan ? '✓ In plan' : '+ Plan'}</button>` : ''}</li>`; }).join('')}</ul></div>`;
+        ${o ? `<button class="mini${inPlan ? '' : ' primary'}" data-hl="${i}" title="${inPlan ? 'In your plan' : 'Add to your plan'}">${inPlan ? '✓' : '+'} ${esc(o.label)}</button>` : ''}</li>`; }).join('')}</ul></div>`;   // Build 165: the button names what it adds
   el.querySelectorAll('[data-hlinfo]').forEach((d) => d.onclick = () => openObject(d.dataset.hlinfo, { row: rowFor(d.dataset.hlinfo) }));
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     const o = hlTarget(items[+b.dataset.hl].target); if (!o) return;
@@ -747,7 +747,7 @@ function renderPlanHere() {
       ${planWorthKeeping(P) ? `<div class="btnrow"><button id="pl-new" class="mini">New plan</button>${mineBtn}</div>` : ''}
       ${saved}
     </div>
-    <div class="card" style="text-align:center"><b>No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`;
+    <div class="card" style="text-align:center"><b class="chead">No plan yet</b><p class="muted small" style="margin:4px 0 10px">Let the app pick a varied tour for this session, or add your own from the suggestions below with <b>+</b>.</p><button id="pl-auto" class="primary big">Build a plan for me</button></div>`;
       return `
     <div class="card planhero">
       <div class="phead"><div class="grow"><div class="plabel">Your plan</div><h3 id="pl-name">${esc(planTitle(P))}</h3>
@@ -2090,7 +2090,7 @@ const MC_PASS = 60;   // degrees above the horizon that count as "the telescope 
 const MC_EDGE = { 'top-sky': 'top edge', 'top-mirror': 'bottom edge', 'across-right': 'right edge', 'across-left': 'left edge', camera: 'back (the camera side)' };
 function mountCheckHTML() {
   if (mountChecked() || align.obs.length) return '';
-  return `<div class="card mntcheck" id="mc-card"><b class="mchead">Check the phone position</b>
+  return `<div class="card mntcheck" id="mc-card"><b class="mchead chead">Check the phone position</b>
     <p style="margin:4px 0 0">The phone is set as <b>${esc(MOUNTINGS[state.mounting].where)}</b>. To make sure that is right, point the telescope straight up, or as high as it goes, and see whether the app agrees.</p>
     <div class="mcread">
       <div class="mcrow"><span>Point the telescope</span><b>${cap1(pointingWords(90))}</b></div>
@@ -2106,7 +2106,7 @@ function mountCheckState(r) {
   if (alt >= MC_PASS && MOUNTINGS[k].d.join() !== MOUNTINGS[state.mounting].d.join())
     return { st: 'other', k, now, hint: `Is the telescope pointing up already? Then the setting is wrong: the phone's <b>${MC_EDGE[k]}</b> is toward the sky, which fits <b>${esc(MOUNTINGS[k].where)}</b>. If it is not up yet, keep raising it.`, btn: 'Yes: switch setting' };
   if (r.screenUp >= MC_PASS) return { st: 'screen', now, hint: 'The <b>screen</b> is facing the sky. On the telescope the screen faces you or out to the side, with one edge or the camera running along the tube.', btn: 'Point it up first' };
-  const fix = 'If it is already pointing up, the phone position above is wrong: tap <b>Change</b>.';
+  const fix = `If it is already pointing up, the phone position above is wrong: tap <b>${mountSet() ? 'Change' : 'Choose'}</b>.`;
   if (r.cur < -4) return { st: 'low', now, hint: `That is below the horizon. Raise the telescope. ${fix}`, btn: 'Point it up first' };
   return { st: 'low', now, hint: `Not high enough yet: raise the telescope about ${Math.max(5, Math.round((MC_PASS - r.cur) / 5) * 5)}° more. ${fix}`, btn: 'Point it up first' };
 }
@@ -2165,7 +2165,7 @@ function renderAlign() {
     ${state.mounting === 'camera' && state.mode !== 'compass' ? `<div class="card"><b>Your phone looks along the tube</b><p class="muted small" style="margin:4px 0 8px">The camera can do this for you: no star to find or centre.</p><button id="a-cam" class="primary">${profile().camBore ? 'Align with the camera' : 'Line up and align with the camera'}</button></div>` : ''}
     ${state.mode === 'compass' ? `<p class="muted">Compass mode is on: azimuth comes from the magnetometer. Star alignment below uses the gyro instead and is usually more accurate — switch in Setup.</p>` : ''}
     ${assistHTML}
-    ${assist.pending ? '' : `<div class="card whatcard"><div><b>Already on something bright?</b><div class="muted small">A planet or bright star you know. Centre it and the app will guess which one it is.</div></div><button id="a-what">What am I on?</button></div>`}
+    ${assist.pending ? '' : `<div class="card whatcard"><div><b class="chead">Already on something bright?</b><div class="muted small">A planet or bright star you know. Centre it and the app will guess which one it is.</div></div><button id="a-what">What am I on?</button></div>`}
     <details class="more" id="a-tools" ${state.alignTools ? 'open' : ''}><summary>Details and tools</summary>
     ${done ? `<p class="muted small">How well each star fits the alignment${f ? ` (overall ${fmt.am(f.rms * 60)}; ′ is a sixtieth of a degree)` : ''}. Tap ✕ to drop one.</p><table class="res"><tr><th>Star</th><th>Height</th><th>Off by</th><th></th></tr>${align.obs.map((o, i) => `<tr><td>${esc(o.label)}</td><td>${o.alt.toFixed(0)}°</td><td>${f ? fmt.am(f.resid[i] * 60) : ''}</td><td><button data-del="${i}">✕</button></td></tr>`).join('')}</table>` : ''}
     ${align.confirm.length ? `<div class="card"><h3 style="margin-top:0">Sky consistency</h3>
@@ -2870,7 +2870,7 @@ function renderHorizon() {
     <h3>This place</h3>
     <div class="card placecard">
       ${PL ? `<div class="sess"><div><b>${esc(PL.name)}</b><div class="muted small">${coordText(PL.lat, PL.lon)} · changes here are saved to this place</div></div><button id="plc-rename" class="mini">Rename</button></div>`
-        : `<b>${places().length ? 'No saved place selected' : 'Save this spot'}</b><div class="muted small">${places().length ? 'Pick one below, or save where you are now as a new place.' : 'Give it a name and its blocked sky is remembered. Add more later: front yard, cottage, park.'}</div>`}
+        : `<b class="chead">${places().length ? 'No saved place selected' : 'Save this spot'}</b><div class="muted small">${places().length ? 'Pick one below, or save where you are now as a new place.' : 'Give it a name and its blocked sky is remembered. Add more later: front yard, cottage, park.'}</div>`}
       ${places().length ? `<div class="chips wrap" id="plc-list">${places().map((p) => `<button data-place="${p.id}" class="${PL && p.id === PL.id ? 'on' : ''}">${esc(p.name)}</button>`).join('')}<button id="plc-add">＋ New place</button></div>` : ''}
       ${!places().length || plcAdding ? `<div class="muted small" style="margin-top:6px">${places().length ? 'Name the new place (it uses your current location' + (PL ? ' and starts with a clear sky' : '') + '):' : 'Tap a name:'}</div>
         <div class="chips wrap" id="plc-ideas">${PLACE_IDEAS.filter((n) => !places().some((p) => p.name.toLowerCase() === n.toLowerCase())).map((n) => `<button data-idea="${n}">${n}</button>`).join('')}<button data-idea="">Other name…</button></div>` : ''}
@@ -3068,7 +3068,7 @@ function renderTest() {
   el.innerHTML = `${BACK}<h2>Phone check-up and sensor tests</h2>
     <p class="muted small">Run these on the scope with the phone in its dock unless the test says otherwise. Results are saved below and can be exported.</p>
     ${Object.entries(TESTS).map(([k, t]) => `<div class="card"><h3 style="margin-top:0">${t.name}</h3><p class="muted small">${t.desc}</p><button data-run="${k}" class="primary">Run</button></div>`).join('')}
-    <h2>History</h2>
+    <h3>History</h3>
     ${state.history.length ? `<ul class="list">${state.history.slice().reverse().map((h, i) => `<li data-h="${state.history.length - 1 - i}"><div class="main"><div class="t1">${esc(TESTS[h.test]?.name || h.test)}</div><div class="t2">${new Date(h.when).toLocaleString()} · ${esc(h.scope)}${h.phone ? ' · ' + esc(h.phone) : ''}</div></div><div class="r small">${esc(h.summary || '')}</div></li>`).join('')}</ul>
     <div class="btnrow"><button id="exp-csv">Export CSV</button><button id="exp-json">Export JSON</button><button id="clr-h">Clear</button></div>` : '<p class="muted">No results yet.</p>'}
     <textarea id="exp-box" class="hidden" readonly></textarea>`;
@@ -3417,7 +3417,7 @@ function renderSetup() {
     <div class="btnrow"><button id="s-clrcal" ${p.cal ? '' : 'disabled'}>Forget saved mount tilt for ${esc(p.name)}</button></div>
     </details>
 
-    <h2>Location</h2>
+    <h3>Location</h3>
     <label class="row"><span>Latitude (°N)</span><input id="s-lat" type="number" inputmode="decimal" step="0.0001" value="${state.site.lat}"></label>
     <label class="row"><span>Longitude (°E, west is −)</span><input id="s-lon" type="number" inputmode="decimal" step="0.0001" value="${state.site.lon}"></label>
     <label class="row"><span>Elevation (m)</span><input id="s-el" type="number" inputmode="decimal" value="${state.site.elev}"></label>
@@ -3425,7 +3425,7 @@ function renderSetup() {
     <div class="btnrow"><button id="s-gps">Update location (GPS)</button></div>
     <div id="s-lp"></div>
 
-    <h2>Display</h2>
+    <h3>Display</h3>
     <label class="row"><span>Day look <span class="muted small">(off = Night, red only; the sun/moon button fades between them)</span></span><input id="s-day" type="checkbox" ${state.day ? 'checked' : ''}></label>
     <label class="row"><span>Screen brightness</span><input id="s-br" type="range" min="0.25" max="1" step="0.05" value="${state.bright}"></label>
     <label class="row"><span>Lowest altitude to list (°)</span><input id="s-min" type="number" value="${state.minAlt}"></label>
@@ -3433,7 +3433,7 @@ function renderSetup() {
     <div class="btnrow"><button id="s-onboard">Run first-time set-up again</button></div>
     <p class="muted small">The few questions a new user gets: telescope, eyepieces, and how the phone sits.</p>
 
-    <h2>About</h2>
+    <h3>About</h3>
     <p class="small">Skyward Push-To for Ten Telescopes' Skyward 150 Compact, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
     <p class="muted small">Sky positions: Astronomy Engine © Don Cross (MIT). Deep-sky positions, sizes and magnitudes: OpenNGC © Mattia Verga (CC BY-SA 4.0). Globular clusters' horizontal-branch magnitudes: W. E. Harris, Catalog of Parameters for Milky Way Globular Clusters (2010 edition). Caldwell, Herschel 400, RASC double-star and bright-star selections compiled from the PiFinder project's catalog files. Star field: Hipparcos main catalogue (ESA 1997). Constellation figures: Stellarium modern sky culture. Named asterisms: Saguaro Astronomy Club asterism list v3.2. Light-pollution map: NASA Black Marble night lights. Town names: GeoNames (CC BY 4.0). Street maps (with internet): © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Dark-sky sites: RASC and DarkSky International listings. Telescope specs from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).</p>
     <p class="muted small mono" id="s-diag"></p>`;
@@ -5296,7 +5296,7 @@ function renderCamera() {
   el.innerHTML = `${BACK}
     <h2>Camera star finder</h2>
     <p class="muted">The camera photographs the sky and the app recognises the stars, so it knows where the telescope points without you finding or centring anything.${nativeCam() ? '' : ' <span class="small">In a web browser the phone chooses the exposure; the iPhone app sets it for the sky.</span>'}</p>
-    ${along ? '' : `<div class="card"><b>The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
+    ${along ? '' : `<div class="card"><b class="chead">The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
     ${wizardHTML(along)}
     ${on ? `<div class="camstage">${skyCam.isNative ? '<canvas id="cam-v"></canvas>' : '<video id="cam-v" playsinline muted autoplay></video>'}<canvas id="cam-ov"></canvas></div>
       <p class="muted small" style="margin:4px 0">Keep the phone still. After the light is collected, grey stripes show what was not used as sky.</p>
@@ -5529,7 +5529,7 @@ function renderCollim() {
   if (P.type === 'sct') { el.innerHTML = `${BACK}<h2>Collimation</h2><p>Your ${esc(P.name)} is a Schmidt-Cassegrain or Maksutov. A Maksutov is set at the factory and rarely needs it. A Schmidt-Cassegrain is collimated with the three small screws on the front (secondary) mirror while watching a defocused star at high power, which is a different method from the laser steps here: follow the maker's manual.</p>`; bindBack(el); return; }
   el.innerHTML = `${BACK}<h2>${state.active.startsWith('sw') ? 'Collimate your Skyward' : 'Collimate your telescope'}</h2>
     <p>Collimating lines up the two mirrors so stars come to a sharp point. With the laser it takes about ten minutes, indoors or out. ${fr <= 4.5 ? `Your ${esc(P.name)} is f/${fr}: fast mirrors show small errors, so check it every time you set up.` : 'Check it every few sessions, and after the telescope has been bumped or moved in a car.'}</p>
-    <div class="card"><b>Before you start</b>
+    <div class="card"><b class="chead">Before you start</b>
       <ul class="small" style="margin:6px 0 0 18px;padding:0">
         <li><b>Never look into the laser beam</b>, or at its reflection in the mirrors. Look at where the dot lands. Switch the laser off between steps.</li>
         <li>Point the tube level, so nothing you drop can land on the big mirror.</li>
