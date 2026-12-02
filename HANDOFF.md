@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 164 (Dec 2): This week's highlights as a proper card
+- Asked for: "This weeks highlights isn't laid out cohesively. Give it a border consistent with the design and
+  highlight the heading also consistent with the appearance of the app".
+- `fillHighlights`: the section is now a `.card.hlcard` (same border and radius as the other cards), heading
+  "This week's highlights" in gold 19 px bold with "Southern Ontario · tap one for details" under it; "+ Plan" is a gold
+  primary button and "✓ In plan" the outlined one (as in Suggestions); buttons are one width, in one column.
+- Checked in a desktop browser. Not on a phone.
+
 ## Build 163 (Dec 2): "Build a plan for me" includes this week's highlights
 - Feature request from the Eyepiece Daily task, passed on by the owner: a highlight only reached a plan through
   "+ Plan"; `autoPlan` ignored the feed.
@@ -738,6 +746,10 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
   from the assistant's session (the owner had chosen automatic publishing for the feed). The scheduled task itself
   got 403 "repo not enabled for scheduled runs": the repo has to be added to the task's Repository list ***REMOVED***
 (Edit the task. Until then its picks do not reach the feed.
+- Fix, same day: the debrief is a Chat task, which cannot take a repository. The owner created a second task,
+  "Skyward feed" (Code task, repo attached, daily 7:37 am), which reads the day's debrief and starred items from the
+  Eyepiece Daily artifact and publishes `docs/data/highlights.json` to main. The debrief task (7:07 am) no longer
+  touches the repo; it puts its best item first and gives items a "target".
 
 ## Build 162 (Dec 1): the plan is the hero of the Plan tab
 - Asked for, from a phone screenshot: '"Your Plan" looks weak. The whole point of this screen is to make that plan so

@@ -948,3 +948,13 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 .planhero .plsech { margin: 6px 0 0; align-items: center; }
 .planhero .pfoot { border-top: 1px solid var(--row); margin-top: 12px; padding-top: 10px; }
 .planhero .pfoot textarea { margin-top: 0; }
+
+/* Build 164: This week's highlights as a card like the others on the Plan tab, gold heading, buttons in one column. */
+.card.hlcard { padding: 12px 14px 4px; }
+.hlcard .hlhead { margin-bottom: 4px; }
+.hlcard .hlhead h3 { font-size: 19px; font-weight: 800; color: var(--hi); margin: 0 0 2px; }
+.hlcard .list.hl li { align-items: flex-start; }
+.hlcard .list.hl li:last-child { border-bottom: 0; }
+.hlcard .list.hl details.grow { flex: 1; min-width: 0; }
+.hlcard .list.hl details > summary b { font-size: 16px; line-height: 1.3; }
+.hlcard .list.hl li > button.mini { flex: none; width: 100px; padding: 6px 8px; margin-top: 2px; }

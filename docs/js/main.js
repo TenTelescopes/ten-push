@@ -521,12 +521,14 @@ async function fillHighlights() {
   const items = hlItems(H);
   if (!items.length) { el.innerHTML = ''; return; }
   const P = planState();
-  el.innerHTML = `<div class="sech"><h3>This week's highlights <span class="muted small">${esc(H.region || '')}</span></h3></div>
+  // Build 164 (asked for: a border consistent with the design and a heading consistent with the app): a card like the
+  // others on this tab, with a gold heading and the region under it.
+  el.innerHTML = `<div class="card hlcard"><div class="hlhead"><h3>This week's highlights</h3>${H.region ? `<div class="muted small">${esc(H.region)} · tap one for details</div>` : ''}</div>
     <ul class="list hl">${items.map((it, i) => { const o = hlTarget(it.target), inPlan = o && P.items.some((x) => x.key === o.key);
       return `<li><details class="grow" data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
         ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
         ${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}</details>
-        ${o ? `<button class="mini" data-hl="${i}">${inPlan ? '✓ In plan' : '+ Plan'}</button>` : ''}</li>`; }).join('')}</ul>`;
+        ${o ? `<button class="mini${inPlan ? '' : ' primary'}" data-hl="${i}">${inPlan ? '✓ In plan' : '+ Plan'}</button>` : ''}</li>`; }).join('')}</ul></div>`;
   el.querySelectorAll('[data-hlinfo]').forEach((d) => d.onclick = () => openObject(d.dataset.hlinfo, { row: rowFor(d.dataset.hlinfo) }));
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     const o = hlTarget(items[+b.dataset.hl].target); if (!o) return;
