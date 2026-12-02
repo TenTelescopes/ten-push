@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01",
+  "generated": "2026-12-02",
   "validUntil": "2026-12-08",
   "region": "Southern Ontario",
   "items": [
@@ -13,6 +13,17 @@
       "why": "No moonlight is when faint galaxies and nebulae show best. The Andromeda Galaxy is almost straight overhead around 8 pm.",
       "target": "M31",
       "source": "https://www.astronomyedinburgh.org/2026/11/24/sky-diary-december-2026/"
+    },
+    {
+      "id": "sailboat",
+      "title": "The Sailboat Cluster in Cassiopeia",
+      "start": "2026-12-02T18:30:00-05:00",
+      "end": "2026-12-08T23:59:00-05:00",
+      "look": "telescope",
+      "what": "NGC 225, a loose open cluster of about 20 stars, almost overhead in the north: about 72° up at 8:15 pm, and still high until midnight. Find the W of Cassiopeia; it sits about 2° northwest of Gamma, the middle star of the W.",
+      "why": "At low power the brighter stars trace a little sailboat, hull and sail. Shapes like this are a thing you find for yourself at the eyepiece.",
+      "target": "NGC 225",
+      "source": "https://github.com/cosinekitty/astronomy"
     },
     {
       "id": "saturn-evening",
