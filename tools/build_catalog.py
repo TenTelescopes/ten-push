@@ -88,9 +88,11 @@ with open(f"{PF}/caldwell.dat") as fh:
             missing.append((n, nm))
         o['cats'].append(f'C{n}'); cald += 1
         if o.get('mag') is None and f(p[4]) is not None: o['mag'] = f(p[4])
-        m2 = re.match(r'NGC\s*\d+/(\d+)', nm)   # e.g. C14 = NGC 869/884 (Double Cluster)
+        m2 = re.match(r'NGC\s*(\d+)/(\d+)', nm)   # e.g. C14 = NGC 869/884 (Double Cluster)
         if m2:
-            r2 = resolve('NGC%04d' % int(m2.group(1)))
+            a, b = m2.group(1), m2.group(2)
+            if len(b) < len(a): b = a[:len(a) - len(b)] + b   # "NGC 6992/5" means NGC 6995, not NGC 5 (fixed Dec 2, 2026)
+            r2 = resolve('NGC%04d' % int(b))
             if r2: add_ongc(r2)['cats'].append(f'C{n}')
 print('Caldwell', cald, 'non-OpenNGC:', missing)
 

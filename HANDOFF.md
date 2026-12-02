@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 166 (Dec 2): no duplicates in Find
+- Asked for ("Do the data fix"), after the audit found Rasalgethi, Almach and Caldwell 14 listed twice in Find.
+- Cause: some stars are in both the bright-star list and the double-star list (Cor Caroli, Rasalgethi, Almach,
+  Polaris, Mintaka), and the Double Cluster is two NGC objects sharing the label Caldwell 14. The `twin` flag already
+  kept the second copy out of suggestions and plans, but Find's "All" list showed everything.
+- `filtered()` (main.js): "All" leaves twins out; a catalogue filter still lists them (the Doubles list shows the
+  double-star entries, Stars the stars); a search drops a twin when its counterpart is also found.
+- astro.js: Mintaka's two entries are a few arcminutes apart, so the 0.2° match missed them; a same-name match now
+  marks one as the twin (the one without a write-up). The second half of the Double Cluster is labelled
+  "Caldwell 14 (NGC 884)".
+- Data error fixed: Caldwell 33 was also attached to NGC 5, a magnitude-14.6 galaxy in Andromeda, because the builder
+  read "NGC 6992/5" as NGC 6992 and NGC 5. Entry removed from catalog.js; `tools/build_catalog.py` now expands a
+  short second number ("6992/5" → 6995). The catalogue was not rebuilt.
+- Checked: no label appears twice among non-twins; Find "All" in the browser, 357 rows, no repeats. Not on a phone.
+
 ## Build 165 (Dec 2): visual audit, one heading system
 - Asked for: "a visual audit of the rest of the app to ensure the rest of it is consistent in layout in the same way"
   (as Build 164's highlights card). Every tab and every More screen captured at 390 px; headings measured.

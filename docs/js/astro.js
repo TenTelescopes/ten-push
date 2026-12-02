@@ -35,10 +35,13 @@ export function buildObjects() {
     // The same star is then in the list twice. Where the named star is a target in its own right, its catalogue twin is
     // kept for the catalogue listing but not suggested again (twin: true).
     if (d && BLURBS[label]) { const t = out.find((x) => x.key === 'ds:' + d.id); if (t) t.twin = true; }
+    // Build 166: and where it isn't (Mintaka), the star entry is the twin: the double-star entry carries the pairs.
+    else if (d) out[out.length - 1].twin = true;
+    else { const t = out.find((x) => x.key.startsWith('ds:') && x.label === label); if (t) { if (BLURBS[label]) t.twin = true; else out[out.length - 1].twin = true; } }   // same name, positions a little apart (Mintaka)
   }
   // Two catalogue entries that share a number and a name (the two halves of the Double Cluster) are one stop at the
   // eyepiece: the second stays in catalogue lists but is not suggested again.
-  { const seen = new Set(); for (const o of out) { if (!o.name || o.key.startsWith('st:') || o.key.startsWith('ds:')) continue; const k = o.label + '|' + o.name; if (seen.has(k)) o.twin = true; else seen.add(k); } }
+  { const seen = new Set(); for (const o of out) { if (!o.name || o.key.startsWith('st:') || o.key.startsWith('ds:')) continue; const k = o.label + '|' + o.name; if (seen.has(k)) { o.twin = true; o.label += ` (${o.id})`; } else seen.add(k); } }   // Build 166: the second half is named, "Caldwell 14 (NGC 884)"
   for (const p of PLANETS) out.push({ id: p, key: 'pl:' + p, label: p, sub: p === 'Moon' ? 'Moon' : 'Planet', t: 'PL', type: 'Planet', cats: ['Planets'], planet: true });
   return out;
 }

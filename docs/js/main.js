@@ -1097,10 +1097,13 @@ function renderFind() {
 }
 function filtered() {
   const q = findQ.trim().toLowerCase().replace(/\s+/g, ' ');
-  let L = sky.objects.filter((o) => q ? true : inCat(o, state.catFilter));
+  // Build 166: one entry per thing. "All" leaves out the second copies (twin: a star also listed as a double, the second
+  // half of the Double Cluster); a catalogue filter or a search still finds them.
+  let L = sky.objects.filter((o) => q ? true : inCat(o, state.catFilter) && !(o.twin && state.catFilter === 'ALL'));
   if (q) {
     const qn = q.replace(/\s/g, '');
     L = L.filter((o) => [o.label, o.id, o.sub, o.name, o.bayer, o.alt_id, o.con, ...(o.cats || [])].some((s) => s && (String(s).toLowerCase().includes(q) || String(s).toLowerCase().replace(/\s/g, '') === qn)));
+    { const main = new Set(L.filter((o) => !o.twin).map((o) => o.label)); L = L.filter((o) => !o.twin || !main.has(o.label)); }   // Build 166: a second copy only when its twin isn't found too
   } else {
     if (state.upOnly) L = L.filter((o) => o.alt > state.minAlt);
     if (state.unseenOnly) { const seen = seenSet(); L = L.filter((o) => !seen.has(o.key)); }
