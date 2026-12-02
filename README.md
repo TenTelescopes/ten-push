@@ -91,7 +91,7 @@ runs the plan target by target.
 
 **This week's highlights** lists what is worth a look in the coming week for Southern Ontario (a planet at its best, a
 Moon pairing, a meteor shower, a comet), title and time only; tap one for the details and **+ Plan** to add its
-target. The list comes from a small file on the website that is checked and updated every day, so it stays current
+target. **Build a plan for me** puts up to three of these in on its own when they are up during the session. The list comes from a small file on the website that is checked and updated every day, so it stays current
 without an app update.
 
 ### Play

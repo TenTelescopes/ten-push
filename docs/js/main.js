@@ -493,6 +493,16 @@ function hlPick(now = Date.now()) {
   const L = hlItems(highlights, now);
   return L.find((it) => !isNaN(it.s) && (isNaN(it.e) || it.e - it.s <= HL_EVENT)) || L[0] || null;
 }
+/** Keys of the highlight targets that are on at some point between `from` and `to` (Build 163, for autoPlan). */
+function hlKeysFor(from, to) {
+  const out = new Set(); if (!highlights || !Array.isArray(highlights.items)) return out;
+  for (const it of highlights.items) {
+    const s = Date.parse(it.start || ''), e = Date.parse(it.end || ''), o = hlTarget(it.target); if (!o) continue;
+    const a = isNaN(s) ? -Infinity : s, b = isNaN(e) ? (isNaN(s) ? Infinity : s + 6 * 3600e3) : e;
+    if (a <= +to && b >= +from) out.add(o.key);
+  }
+  return out;
+}
 function hlLineHTML() {
   const it = hlPick(); if (!it) return '<div id="l-hl"></div>';
   return `<button class="hlline" id="l-hl"><span class="muted">This week</span><b>${esc(it.title)}</b><span class="hlwhen">${esc(hlWhen(it))}</span><span class="chev">›</span></button>`;
@@ -800,7 +810,7 @@ function renderPlanHere() {
   };
   $('#pl-auto').onclick = () => {
     if (P.items.length && !confirmTwice('pl-auto')) return;
-    const pick = autoPlan(computePlanRows(), { hours: +P.hours, seen: seenSet() });
+    const pick = autoPlan(computePlanRows(), { hours: +P.hours, seen: seenSet(), featured: hlKeysFor(start, end) });
     if (!pick.length) return toast('Nothing suitable in that session. Try a later start, or a longer stay.', 4000);
     P.done = {}; const r = applyRoute(pick); renderPlan(); $('main').scrollTop = 0;
     toast(`Plan built: ${pick.length} targets${r.nSync ? ` and ${r.nSync} sync star${r.nSync === 1 ? '' : 's'}` : ''}. Reorder or remove anything you like.`, 4500);

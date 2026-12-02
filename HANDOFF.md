@@ -723,6 +723,22 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 163 (Dec 2): "Build a plan for me" includes this week's highlights
+- Feature request from the Eyepiece Daily task, passed on by the owner: a highlight only reached a plan through
+  "+ Plan"; `autoPlan` ignored the feed.
+- `autoPlan(rows, { featured })` (plan.js): `featured` is a Set of keys in the feed's order. The first of those that are up in the session, up for 30
+  minutes or more, and Obvious or Visible (or Challenging with margin ≥ 0.1) go in first, `FEATURED_MAX` = 3 at most,
+  ahead of the one-of-each-kind picks; a kind already covered by a featured pick is skipped there; a featured
+  Challenging one counts as the plan's hard target. The plan's size is unchanged.
+- `hlKeysFor(from, to)` (main.js): keys of feed items whose time span overlaps the session (an item with no end lasts
+  6 hours from its start); passed by Build a plan / Rebuild for me.
+- Test in plan.test.mjs (246 pass). In the browser for Dec 2, 6:24 to 8:24 PM: the built plan has M31, the Sailboat
+  Cluster and Saturn from the feed. Not checked on a phone.
+- Same day, feed: added the Sailboat Cluster (NGC 225), commit 129be1a "Highlights for 2026-12-02", pushed to main
+  from the assistant's session (the owner had chosen automatic publishing for the feed). The scheduled task itself
+  got 403 "repo not enabled for scheduled runs": the repo has to be added to the task's Repository list ***REMOVED***
+(Edit the task. Until then its picks do not reach the feed.
+
 ## Build 162 (Dec 1): the plan is the hero of the Plan tab
 - Asked for, from a phone screenshot: '"Your Plan" looks weak. The whole point of this screen is to make that plan so
   let's emphasize it.' The plan sat under a card of notes, New plan and My plans, with a small "Your plan" heading.

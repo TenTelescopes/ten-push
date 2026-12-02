@@ -57,6 +57,16 @@ import { autoPlan, interest, kindOf } from '../docs/js/plan.js';
     assert.ok(pick.every((r) => r.to - r.from >= 30 * 60000), 'nothing that is only briefly up');
     assert.equal(new Set(pick.map((r) => r.key)).size, pick.length);
   });
+  ok('auto plan puts this week\'s highlight targets in when they are up (Build 163)', () => {
+    const keys = new Set(pick.map((r) => r.key));
+    const extra = rows.filter((r) => !keys.has(r.key) && r.level <= 1 && r.to - r.from >= 30 * 60000).slice(-2);
+    assert.equal(extra.length, 2, 'need two unpicked easy rows for the test');
+    const f = autoPlan(rows, { hours: 2, featured: new Set([...extra.map((r) => r.key), 'not-up-tonight']) });
+    for (const r of extra) assert.ok(f.some((x) => x.key === r.key), r.o.label + ' missing');
+    assert.equal(f.length, pick.length); assert.equal(new Set(f.map((r) => r.key)).size, f.length);
+    const many = rows.filter((r) => r.level <= 1 && r.to - r.from >= 30 * 60000).slice(0, 6), g = autoPlan(rows, { hours: 2, featured: new Set(many.map((r) => r.key)) });
+    assert.ok(g.filter((r) => many.some((m) => m.key === r.key)).length >= 3);
+  });
   ok('auto plan includes a planet when one is up, and a double star', () => {
     assert.ok(pick.some((r) => r.o.planet), pick.map((r) => r.o.label).join());
     assert.ok(pick.some((r) => kindOf(r.o) === 'DS'), pick.map((r) => r.o.label).join());

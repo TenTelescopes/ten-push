@@ -218,7 +218,12 @@ export function varied(ranked, n, perKind = 2) {
 /** Objects seen in the same eyepiece view as a bigger neighbour: left out of an automatic plan when the neighbour is up. */
 const HOST = { M32: 'M31', M110: 'M31', M43: 'M42' };
 const mLabel = (o) => (o.cats || []).find((c) => /^M\d+$/.test(c)) || o.label;
-export function autoPlan(rows, { hours = 2, seen = null } = {}) {
+// Build 163 (feature request from the Eyepiece Daily task): `featured` is a Set of keys from This week's highlights
+// that are on during the session, in the feed's order. Those that are up and have a real chance go in first (three at
+// most, earliest in the feed first), ahead of the
+// one-of-each-kind picks, so a built plan includes them without the user having to know to tap + Plan.
+export const FEATURED_MAX = 3;
+export function autoPlan(rows, { hours = 2, seen = null, featured = null } = {}) {
   const n = Math.max(5, Math.min(14, Math.round(hours * 4)));
   const up = new Set(rows.map((r) => mLabel(r.o)));
   rows = rows.filter((r) => {
@@ -237,7 +242,12 @@ export function autoPlan(rows, { hours = 2, seen = null } = {}) {
   const group = (r) => { const k = kindOf(r.o); return k === 'CN' || k === 'NB' ? 'NB' : k; };
   // One of each kind first (a planet, a double, a cluster, a globular, a nebula, a galaxy…), then the best of the rest.
   const pick = [];
-  for (const g of ['PL', 'DS', 'OC', 'GC', 'PN', 'GX', 'NB']) { const r = easy.find((x) => group(x) === g); if (r && pick.length < want) pick.push(r); }
+  if (featured && featured.size) for (const k of featured) {                       // in the feed's order: its first items are the week's picks
+    if (pick.length >= Math.min(FEATURED_MAX, want)) break;
+    const r = ranked.find((x) => x.key === k);
+    if (r && roomy(r) && (r.level <= 1 || (r.level === 2 && r.margin >= 0.1))) { r.featured = true; pick.push(r); }
+  }
+  for (const g of ['PL', 'DS', 'OC', 'GC', 'PN', 'GX', 'NB']) { if (pick.some((x) => group(x) === g)) continue; const r = easy.find((x) => group(x) === g); if (r && pick.length < want) pick.push(r); }
   // Doubles: two at most on a dark night (the faint stuff deserves the time), three when a bright Moon is up.
   const brightMoon = rows.some((r) => r.moonSep < 180 && r.moonFrac > 0.5);
   const perKind = Math.max(2, Math.ceil(n / 4)), count = {}, cap = (g) => (g === 'DS' && !brightMoon ? 2 : perKind);
@@ -249,6 +259,7 @@ export function autoPlan(rows, { hours = 2, seen = null } = {}) {
     count[g] = (count[g] || 0) + 1; pick.push(r);
   }
   let nh = 0;
-  for (const h of hard) { if (nh >= nHard) break; if (pick.some((p) => p.o.name && p.o.name === h.o.name)) continue; pick.push(h); nh++; }
+  for (const r of pick) if (r.featured && r.level === 2) nh++;                      // a featured challenge counts as the hard one
+  for (const h of hard) { if (nh >= nHard) break; if (pick.includes(h)) continue; if (pick.some((p) => p.o.name && p.o.name === h.o.name)) continue; pick.push(h); nh++; }
   return pick.sort((a, b) => b.s - a.s);
 }
