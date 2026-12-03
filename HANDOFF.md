@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 167 (Dec 3): friendlier for beginners of any age
+- From the "12-year-old's first time" walk-through; the owner: "We also want adults to use this and enjoy it ... implement
+  the ones that will be kid and adult friendly first."
+- Welcome screen: a framed line "Never point a telescope or binoculars at the Sun ... unless a proper solar filter
+  covers the front" (`.sunsafe`).
+- "You're set": the main button is now "Try it now: find a planet with your phone" (the existing demo in How this app
+  works), so it isn't missed.
+- Observe: the not-aligned banner is sentence case ("Rough position: not aligned yet"); the distance line adds words
+  ("29° to go · keep going", "getting close", "almost there"); on landing in the eyepiece a gold ring spreads over the
+  chart once (`foundBurst`, skipped with reduced motion), and the "In the eyepiece" box adds the first sentence of the
+  object's write-up in italics ("The rings — visible even at low power.").
+- Start screen chip: "Inner-city sky · Bortle 9" in place of "Bortle 9", with a tooltip saying what the scale is.
+- Kept for later (more kid-leaning): a "Tonight's mission" card, alignment as a mission, picture icons for targets.
+- Checked in a desktop browser with simulated sensors (Saturn: far, near, on target). Not on a phone.
+
 ## Build 166 (Dec 2): no duplicates in Find
 - Asked for ("Do the data fix"), after the audit found Rasalgethi, Almach and Caldwell 14 listed twice in Find.
 - Cause: some stars are in both the bright-star list and the double-star list (Cor Caroli, Rasalgethi, Almach,

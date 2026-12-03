@@ -1325,12 +1325,19 @@ function setDelta(el, d, axis, ok, approx) {
   if (dir.textContent !== dt) dir.textContent = dt;
   el.classList.toggle('ok', !!ok);
 }
+/** Build 167: a short gold ring that spreads over the chart when a target lands in the eyepiece. */
+function foundBurst() {
+  const w = $('#chartwrap'); if (!w || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  w.classList.remove('found'); void w.offsetWidth; w.classList.add('found'); setTimeout(() => w.classList.remove('found'), 1300);
+}
+/** First sentence of the object's write-up, to read while looking (Build 167). */
+const lookFor = (o) => { const b = blurbFor(o); if (!b) return ''; const m = /^.*?[.!?](\s|$)/.exec(b); return `<div class="lookfor">${esc((m ? m[0] : b).trim())}</div>`; };
 function onTargetHTML(o, wide, U, loggable) {
   if (wide) return `<div class="ontarget"><b>Close</b><div class="small">Within about ±${fmt.am(U)} — more than this eyepiece shows. Sweep gently around, or drop to a lower power. Sync on a nearby bright star to tighten it up.</div></div>`;
   const last = lastEntry(state.log, o.key), recent = last && last.seen === 'yes' && Date.now() - last.t < 6 * 3600000;
   if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b><div class="small">Centre it, then tap <b>It’s centred — sync</b>.</div></div>`;
   if (recent) return `<div class="ontarget"><b>✓ In the eyepiece</b><div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
-  return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look
+  return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look${lookFor(o)}
     <div class="seenrow"><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
 }
 let wpT = 0, wpDismissed = null, eyeT = 0;
@@ -1407,7 +1414,7 @@ function updatePush() {
     setDelta(altEl, tgt.alt - cur.alt, 'alt', false);
     if (gp.src === 'assumed') {                      // no compass and no direction given: don't invent a turn arrow
       setDelta(azEl, null); setPstat('noaz', `<b>Not aligned</b>, and no compass reading — the tilt arrow is real; align to get the turn. ${ALIGN}`, bindAlignBtn);
-      drawReticle(null, tgt, o, { banner: ['NOT ALIGNED', `No compass reading — the sky around ${o.label}`] }); return;
+      drawReticle(null, tgt, o, { banner: ['Not aligned yet', `No compass reading: the sky around ${o.label}`] }); return;
     }
     setDelta(azEl, guidance(gp, tgt).dAz, 'az', false, true);
     if (gp.src === 'hand') setPstat('guess-hand', `<b>Not aligned</b> — the turn arrow uses the direction you set by hand. ${ALIGN}`, bindAlignBtn);
@@ -1426,12 +1433,12 @@ function updatePush() {
   if (!inside) { onState.on = false; onState.since = 0; }
   else if (!onState.on) {                           // must settle in the field for a moment: sweeping past doesn't count
     if (!onState.since) onState.since = now;
-    if (now - onState.since > 500 && !motion.moving) { onState.on = true; cue.onTarget(); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    if (now - onState.since > 500 && !motion.moving) { onState.on = true; cue.onTarget(); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); foundBurst(); }
   }
   const loggable = !!$('#b-log') || !!$('#b-logx');
   if (tgt.alt < 0) setPstat('below', `${esc(o.label)} is below the horizon right now.`);
   else if (onState.on) setPstat(`${wide ? 'onwide' : 'on'}:${(state.log || []).length}`, onTargetHTML(o, wide, U, loggable), (el) => el.querySelectorAll('[data-seen]').forEach((b) => b.onclick = () => { logObservation(o, b.dataset.seen); pstatKey = null; if (pushBar) pushBar(); }));
-  else { setPstat('far', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) { const t = `${fmtDelta(g.sep)} to go`; if (f.textContent !== t) f.textContent = t; } }
+  else { setPstat('far', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) { const t = `${fmtDelta(g.sep)} to go · ${g.sep > 40 ? 'a long way' : g.sep > 12 ? 'keep going' : g.sep > 3 ? 'getting close' : 'almost there'}`; if (f.textContent !== t) f.textContent = t; } }
   if (sound.mode === 'guide' && !onState.on && tgt.alt > 0) { const iv = tickInterval(g.sep, half); if (iv && now - tickT > iv) { tickT = now; cue.tick(1 - Math.min(1, g.sep / 25)); } }
   const info = $('#pinfo');
   if (info) info.innerHTML = `<span>Target height / direction</span><span>${tgt.alt.toFixed(1)}° / ${tgt.az.toFixed(1)}°</span>
@@ -1789,7 +1796,7 @@ function drawReticle(cur, tgt, o, opt = {}) {
   if (limited && !guess && U) c.fillText(`Auto zoom stops at the phone's accuracy (±${fmt.am(U)})`, 12, noteY);
   else if (pastPhone) c.fillText(guess ? 'Closer than the rough position allows: align first' : U ? `Closer than the phone's accuracy (±${fmt.am(U)})` : '', 12, noteY);
   // Unmistakable label whenever the chart is not showing a known pointing: a best guess, or no pointing at all.
-  const banner = opt.noBanner ? null : guess ? ['NOT ALIGNED YET — ROUGH POSITION',
+  const banner = opt.noBanner ? null : guess ? ['Rough position: not aligned yet',
     src === 'hand' ? 'Direction set by hand · align to make it accurate' : src === 'assumed' ? 'No compass reading, assuming south · align to fix it'
       : U ? `From the compass (±${fmt.am(U)}) · align to make it accurate` : 'From the compass · align to make it accurate'] : opt.banner || null;
   if (banner) {
@@ -4203,7 +4210,7 @@ function glanceHTML(rec, n, t = new Date()) {
   const dark = n.astro || n.naut, now = new Date();
   chips.push(`<span>${dark && now >= dark && now < (n.astroAm || n.rise || now) && nightKey(t.getTime()) === nightKey(now.getTime()) ? 'Dark now' : 'Dark ' + hm(dark)}</span>`);
   const m = sky.moonInfo(dark || t); chips.push(`<span>${ICON.moon}${Math.round(m.frac * 100)}%</span>`);
-  const bort = skyQ() ? bortleOfNelm(checkNelm()) : (mapSky() || {}).bortle; if (bort) chips.push(`<span>Bortle ${bort}</span>`);
+  const bort = skyQ() ? bortleOfNelm(checkNelm()) : (mapSky() || {}).bortle; if (bort) chips.push(`<span title="Bortle ${bort} of 9: how much light pollution there is (1 is darkest)">${BORTLE_NAME[bort]} · Bortle ${bort}</span>`);   // Build 167: words first, the number for those who know it
   chips.push(`<span title="Seeing: how steady the air is. Steady air gives sharp planets and close doubles at high power.">Seeing: ${({ poor: 'unsteady', average: 'fair', good: 'steady' })[seeingFor(t)]}</span>`);   // the astronomers' word, with plain values
   if (o && o.extra && o.extra.cold && o.extra.cold.feels <= 5) chips.push(`<span class="${o.extra.cold.feels <= -10 ? 'warn' : ''}" title="Coldest ${Math.round(o.extra.cold.temp)}°C, feels like ${Math.round(o.extra.cold.feels)}°C. Standing still at a telescope, dress for about 10° colder.">Feels ${Math.round(o.extra.cold.feels)}° · dress for ${o.extra.cold.dressFor}°</span>`);
   if (o && o.extra && o.extra.dew) chips.push(`<span title="The air reaches its dew point: the finder, eyepieces and small mirror fog first.">${o.extra.dew.frost ? 'Frost' : 'Dew'} from ${hm(o.extra.dew.from)}</span>`);
@@ -5023,7 +5030,8 @@ function renderOnboard() {
       <h3>Do you have a telescope?</h3>
       <p class="muted small">A minute of set-up, and the app describes what your own telescope will show.</p>
       ${opt('ob-yes', 'Yes, I have one', 'Tell the app which one, and which eyepieces you have.')}
-      ${opt('ob-no', 'Not yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}`;
+      ${opt('ob-no', 'Not yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}
+      <p class="sunsafe">${WARN} Never point a telescope or binoculars at the Sun, not even for a moment, unless a proper solar filter covers the front.</p>`;   // Build 167
   } else if (ob.step === 'scope') {
     h = `${head('Which telescope?', '')}
       <p class="muted small">Its size sets how faint it reaches and how much it magnifies, so the app's "what you'll see" depends on it.</p>
@@ -5057,7 +5065,7 @@ function renderOnboard() {
       <dl class="obsum">${state.handheld ? `<dt>Telescope</dt><dd>None yet: the phone in your hand, held up to the sky</dd><dt>Looking for one?</dt><dd>Ten Telescopes makes the Skyward telescopes this app was built for. Build one yourself, get a kit, or borrow one.<a class="shoplink" href="${SKYWARD_URL}" target="_blank" rel="noopener">See the Skyward telescopes<span class="muted small">tentelescopes.com</span></a></dd>`
         : `<dt>Telescope</dt><dd><b>${esc(q.name)}</b><br>${scopeLine(q)}</dd><dt>Eyepieces</dt><dd>${eps}</dd><dt>Phone on the scope</dt><dd>${mountSet() ? esc(MOUNTINGS[state.mounting].label) : 'Not chosen yet: the app will ask before it points'}</dd>`}</dl>
       <p class="muted small">Change any of it later in Setup.</p>
-      <div class="btnrow"><button class="primary" id="ob-tour">See how it works</button></div>
+      <div class="btnrow"><button class="primary" id="ob-tour">Try it now: find a planet with your phone</button></div>
       <div class="btnrow"><button id="ob-start">Go to the start screen</button></div>`;
   }
   el.innerHTML = h;
