@@ -460,6 +460,7 @@ function dayLabel(d) {
 // Build 161 (asked for): one quiet line on the start screen for the next thing coming up, and in Plan a compact list,
 // title and time only, that opens to the full text; items already over or more than a week off are left out.
 let highlights; // undefined: not loaded yet; null: none
+let hlKeep = null;   // Build 170: after + on a highlight, where the tapped button was on screen and which items were open
 async function loadHighlights() {
   if (highlights !== undefined) return highlights;
   const live = 'https://tentelescopes.github.io/skyward-pushto/data/highlights.json';
@@ -533,8 +534,22 @@ async function fillHighlights() {
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     const o = hlTarget(items[+b.dataset.hl].target); if (!o) return;
     const i = P.items.findIndex((x) => x.key === o.key); if (i >= 0) P.items.splice(i, 1); else P.items.push({ key: o.key });
+    // Build 170 (asked for: "it would be nice if the screen didn't jump around ... review the whole list and just add
+    // things"): the plan above grows by a row, so after the redraw the tapped button is put back where it was, and
+    // any open items stay open.
+    hlKeep = { i: +b.dataset.hl, top: b.getBoundingClientRect().top, open: [...el.querySelectorAll('details[open]')].map((d) => d.dataset.hlid) };
     save(); renderPlan(); fillPlanSuggestions();
   });
+  if (hlKeep) {
+    const k = hlKeep; hlKeep = null;
+    el.querySelectorAll('details').forEach((d) => { if (k.open.includes(d.dataset.hlid)) d.open = true; });
+    // Other parts of the tab refill a moment later (events, the opening sync star), so hold it in place for a second.
+    const m = $('main'), until = performance.now() + 1200;
+    const pin = () => { if (performance.now() > until) return; const nb = document.querySelector(`#pl-hl [data-hl="${k.i}"]`);
+      if (nb && m) { const d = nb.getBoundingClientRect().top - k.top; if (Math.abs(d) > 0.5) m.scrollTop += d; } requestAnimationFrame(pin); };
+    pin();
+    return;
+  }
   // Arrived from the start-screen line: open that item and bring it into view.
   if (state.ui && state.ui.hlOpen) {
     const want = state.ui.hlOpen; state.ui.hlOpen = false; save();

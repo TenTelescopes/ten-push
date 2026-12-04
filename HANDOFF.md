@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 170 (Dec 4): adding from the highlights doesn't move the screen
+- Asked for: "When I add something from this week highlights, it would be nice if the screen didn't jump around.
+  Maybe I'd like to review the whole list and just add things."
+- Cause: "+ Saturn" redraws the Plan tab; the plan card above grows (or shrinks) by a row and the highlights list is
+  rebuilt with every item closed.
+- `fillHighlights`: the click stores `hlKeep` (the tapped button's screen position and which items were open); after
+  the redraw the open items are reopened and, for 1.2 s of animation frames, the main scroll is nudged so the same
+  button sits where it was (other parts of the tab refill a moment later). Suggestions already did this.
+- Checked in a desktop browser: six adds and removes in a row, the tapped button stays within 1 px. Not on a phone.
+
 ## Build 169 (Dec 3): the demo's instruction is directive
 - Asked for, from the phone (How this app works, second target): "Text for Now Capella… is too small and doesn't look
   directive".
