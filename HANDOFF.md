@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 168 (Dec 3): the ground on the sky chart, and Camera forward as the default
+- Asked for: "I think Camera forward is more intuitive, and perhaps we should more clearly label the horizon ...
+  everything below the horizon, you can still sort of see through it, but it has the suggestion of earth somehow".
+- Default `mounting` is now 'camera' (was 'top-sky'), also when a hand-held user switches to a telescope; the
+  unset-phone row says "Camera forward is used until you say". Saved settings are untouched.
+- `drawReticle`: the chart is a gnomonic (tangent-plane) projection, so the horizon is a straight level line. Below it,
+  a see-through earth layer (gradient, gold-brown through the theme's tint; 0.5 to 0.7 alpha), so stars and lines still
+  show through; along it a tree line built from a height profile every 3 px (conifers and round crowns, with gaps),
+  fixed to azimuth so it stays put as you turn, drawn when the chart is 4° wide or more; compass points (N, NE ...)
+  under the horizon and a small "Horizon" label. The existing dashed horizon line and blocked-sky fill are unchanged.
+- Checked in a desktop browser (pointing 8° up, 15° below, 40° up). Not on a phone or in night mode.
+
 ## Build 167 (Dec 3): friendlier for beginners of any age
 - From the "12-year-old's first time" walk-through; the owner: "We also want adults to use this and enjoy it ... implement
   the ones that will be kid and adult friendly first."

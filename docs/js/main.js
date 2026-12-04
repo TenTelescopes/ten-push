@@ -87,7 +87,7 @@ const DEFAULT_PROFILES = {
     eyepieces: [{ name: '23 mm', fl: 23, afov: 62, verified: false }, { name: '10 mm', fl: 10, afov: 62, verified: false }, { name: '4 mm', fl: 4, afov: 62, verified: false }], cal: null },
 };
 const DEFAULTS = {
-  v: 1, profiles: DEFAULT_PROFILES, active: 'sw150c', mounting: 'top-sky', mode: 'gyro', compassCorr: 0,
+  v: 1, profiles: DEFAULT_PROFILES, active: 'sw150c', mounting: 'camera', mode: 'gyro', compassCorr: 0,
   site: { lat: 43.65, lon: -79.38, elev: 100, source: 'default (Toronto) — set your location' },
   smooth: 0.6, minAlt: 10, bright: 1, ep: 0, useRate: false, catFilter: 'ALL', upOnly: true, sort: 'best',
   history: [], target: null, log: [], sound: 'chime', skyCorr: true,
@@ -1763,6 +1763,39 @@ function drawReticle(cur, tgt, o, opt = {}) {
     const show = n.planet || (star && (n.mag ?? 9) <= starLim) || (mess && view < 15) || (!star && view < 5);
     if (show) label(n.label, q.x + 12, q.y - 9, n.planet || (star && (n.mag ?? 9) < 1.5) ? 34 : 30, n.planet ? '600' : '', col(star || n.planet ? 220 : 160, 30, 10));
   }
+  // Build 168 (asked for): the ground. Everything below the horizon sits under a see-through earth-coloured layer, with
+  // a low line of tree tops along the horizon and the compass points on it. In this projection the horizon is a
+  // straight, level line, so the ground is simply everything under it.
+  {
+    const hq = proj({ alt: 0, az: centre.az }), yH = hq ? hq.y : (centre.alt < 0 ? -1 : H + 1);
+    if (yH < H) {
+      const y0 = Math.max(0, yH), g = c.createLinearGradient(0, y0, 0, H);
+      g.addColorStop(0, col(42, 32, 10, 0.5)); g.addColorStop(1, col(30, 22, 6, 0.7));
+      c.fillStyle = g; c.fillRect(0, y0, W, H - y0);
+      if (hq && yH > 0 && view >= 4) {                                     // a tree line, fixed to azimuth so it stays put as you turn
+        const stepAz = view <= 15 ? 0.6 : view <= 45 ? 1.8 : 3.6, span = Math.min(179, view * 1.6), rnd = (k, m) => Math.abs(Math.sin(k * 12.9898 + m * 78.233) * 43758.5453) % 1;
+        const N = Math.ceil(W / 3) + 1, prof = new Float32Array(N);               // height above the horizon, every 3 px
+        for (let a = Math.ceil((centre.az - span) / stepAz) * stepAz; a <= centre.az + span; a += stepAz) {
+          const k = Math.round(wrap360(a) / stepAz); if (rnd(k, 1) < 0.18) continue;          // gaps between the trees
+          const q = proj({ alt: 0, az: wrap360(a + (rnd(k, 2) - 0.5) * stepAz * 0.8) }); if (!q) continue;
+          const conifer = rnd(k, 3) < 0.45, h = (conifer ? 14 + rnd(k, 4) * 22 : 9 + rnd(k, 4) * 15) * FS * 1.5, w = (conifer ? 0.28 : 0.6) * h;
+          for (let i = Math.max(0, Math.floor((q.x - w) / 3)); i <= Math.min(N - 1, Math.ceil((q.x + w) / 3)); i++) {
+            const u = Math.abs(i * 3 - q.x) / w; if (u > 1) continue;
+            const v = conifer ? h * (1 - u) : h * 0.35 + h * 0.65 * Math.sqrt(1 - u * u);
+            if (v > prof[i]) prof[i] = v;
+          }
+        }
+        c.fillStyle = col(30, 22, 6, 0.55); c.beginPath(); c.moveTo(0, yH + 1);
+        for (let i = 0; i < N; i++) c.lineTo(i * 3, yH + 1 - prof[i]);
+        c.lineTo(W, yH + 1); c.closePath(); c.fill();
+      }
+      if (hq && yH > -20 && yH < H - 10) {                                // compass points on the horizon
+        c.fillStyle = col(230, 180, 90, 0.9); c.font = f(22, 'bold'); c.textAlign = 'center';
+        ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].forEach((nm, i) => { const q = proj({ alt: 0, az: i * 45 }); if (q && q.x > 10 && q.x < W - 10 && q.r < view * 1.6) c.fillText(nm, q.x, Math.max(28, yH + 28 * FS)); });
+        c.fillStyle = col(200, 150, 80, 0.75); c.font = f(17); c.textAlign = 'left'; c.fillText('Horizon', 14, yH - 8);
+      }
+    }
+  }
   let sunNote = null;                                // its warning is drawn last, on top of the scope marker
   // The Sun: big and impossible to miss whenever it is above the horizon, with the one rule that matters.
   try {
@@ -2023,7 +2056,7 @@ function mountCheckRead() {
  * way" opens the full set). An answer to the old dock question, or a mount check, counts as an answer.
  */
 const mountSet = () => !!(state.mountSet || state.dock || state.mountOk);
-let mountSkipped = false;   // "Not sure yet", this run only: flat on top is used and the question comes back next time
+let mountSkipped = false;   // "Not sure yet", this run only: the current setting (Camera forward by default since Build 168) is used and the question comes back next time
 // Build 138: the question shows the same swipe row of cards as the Change picker (every position, the common ones
 // first), so "Another way" is gone: one tap on any card answers it.
 // No telescope yet (asked for): the phone is used in the hand, held up like a window (state.handheld; the pointing is
@@ -2066,7 +2099,7 @@ let mountRowOpen = null;    // which screen's row has its pictures open ('align'
 // so the app says how it thinks the phone is mounted before anything else happens. `plain` is that compact form: no
 // card border and the short wording ("On top, top edge to the sky end"). The row is found inside `root`, since the start screen, Align and Setup can each hold one.
 function mountRowHTML(plain = false, at = 'align') {
-  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">Flat on top is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
+  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">Camera forward is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
   return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
     <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on it.' : 'Tap the picture that matches how the phone sits on the telescope.'}</p>${mountPickerHTML()}</div></div>`;
@@ -5072,7 +5105,7 @@ function renderOnboard() {
   const on = (sel, fn) => { const b = $(sel, el); if (b) b.onclick = fn; };
   on('#ob-back', () => { ob.step = ob.hist.pop(); ob.custom = false; renderOnboard(); });
   on('#ob-skip', () => endOnboard(false));
-  on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('top-sky'); save(); } go('scope'); });
+  on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('camera'); save(); } go('scope'); });   // Build 168: Camera forward is the default
   on('#ob-no', () => { setMounting('camera'); state.handheld = true; state.mountSet = true; save(); go('done'); });
   el.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { useScope(b.dataset.scope); ob.eps = null; go('eps'); }; });
   on('#ob-mine', () => { ob.custom = true; renderOnboard(); $('#ob-name').focus(); });

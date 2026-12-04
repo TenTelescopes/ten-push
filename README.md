@@ -44,7 +44,8 @@ state ("Not aligned", "Synced 4 min ago").
 ### How the phone can sit
 
 The app has to know this to point the right way. It is asked once, shown on every screen that depends on it, and can
-be changed any time. The picker is a swipe row of cards, each showing a reflector and a refractor:
+be changed any time; until it is chosen, the app assumes Camera forward. The picker is a swipe row of cards, each
+showing a reflector and a refractor:
 
 - **Camera forward**: the phone's camera pointed in the same direction as the telescope.
 - **Flat on top** of the tube, screen up (the Skyward dock holds it this way), or **on the side**, screen facing out.
