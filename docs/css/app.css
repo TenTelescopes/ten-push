@@ -732,7 +732,11 @@ details.pathd .lq2 { margin-top: 4px; }
 .helplead { font-size: 17px; line-height: 1.45; margin: 4px 0 12px; }
 /* the tour's sky chart: a finger on it scrolls the page (the other charts take the touch for themselves) */
 canvas.chart.helpchart { width: min(100%, 340px); margin: 8px auto 10px; pointer-events: none; touch-action: auto; }
-#hd-cap { text-align: center; font-size: 15px; line-height: 1.4; color: var(--hi); margin: 12px auto 0; max-width: 340px; min-height: 5.6em; }
+/* Build 169: the demo's instruction is a framed, directive line: the action large, the explanation small. */
+#hd-cap { text-align: center; margin: 12px auto 0; max-width: 360px; min-height: 6.4em; border: 2px solid var(--hi); border-radius: 14px; padding: 10px 14px; }
+#hd-cap b { display: block; font-size: 22px; line-height: 1.25; font-weight: 800; color: var(--hi); }
+#hd-cap span { display: block; font-size: 15px; line-height: 1.4; color: var(--fg); margin-top: 4px; }
+#hd-cap.found { border-color: var(--good); background: var(--glow); } #hd-cap.found b { color: var(--good); }
 #tab-help h3 { font-size: 18px; color: var(--hi); margin: 24px 0 6px; }
 #tab-help p.small, #tab-help ul.how li { font-size: 15px; }
 #tab-help ul.how li { margin: 8px 0; }

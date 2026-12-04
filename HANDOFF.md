@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 169 (Dec 3): the demo's instruction is directive
+- Asked for, from the phone (How this app works, second target): "Text for Now Capella… is too small and doesn't look
+  directive".
+- `#hd-cap` is now a framed box (gold border): the action in 22 px bold gold ("Move the phone until the cross sits on
+  Saturn", then "Now find Capella"), and under it a live direction in 15 px ("Move down and right", "Getting close: a
+  little up", "Hold it there…", "Turn around: Saturn is behind you"), from `tangentOffset(cur, tgt)`. On finding it the
+  box turns green: "✓ Found Saturn!". `say(big, small, state)` in `helpDemoTick`.
+- Checked in a desktop browser with simulated sensors (far, near, found, next target). Not on a phone.
+
 ## Build 168 (Dec 3): the ground on the sky chart, and Camera forward as the default
 - Asked for: "I think Camera forward is more intuitive, and perhaps we should more clearly label the horizon ...
   everything below the horizon, you can still sort of see through it, but it has the suggestion of earth somehow".

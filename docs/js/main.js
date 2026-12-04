@@ -5165,7 +5165,7 @@ function renderHelp() {
   el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? 'Start screen' : 'Back'}</button>
     <h2>How this app works</h2>
     <p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>
-    ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<p id="hd-cap">The sky right now.</p>
+    ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
     <canvas id="hd-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>
     <div class="helpmount">${mountRowHTML(true, 'help')}<p class="muted small">${state.handheld ? `Hold the phone up and aim its back camera at the sky: the chart shows what is behind the phone. When you get a telescope, tap Change. Looking for one? ${skywardLink()}.` : `${mountSet() ? 'That is how the app takes the phone to sit, on every screen. ' : ''}Not on the telescope yet? In your hand, ${handHint()}.`}</p></div>`}
 
@@ -5252,7 +5252,9 @@ function helpDemoStart() {
 function helpDemoTick(d) {
   const cv = $('#hd-chart'), cap = $('#hd-cap');
   if (helpDemo !== d || !cv || !cv.offsetParent) { clearInterval(d.timer); if (helpDemo === d) helpDemo = null; return; }   // the page has gone
-  const now = performance.now(), say = (t) => { if (d.said !== t) { d.said = t; cap.textContent = t; } };
+  // Build 169 (asked for: the caption was "too small and doesn't look directive"): a framed instruction, the thing to do
+  // in large bold type and the explanation small under it; gold while steering, green when found.
+  const now = performance.now(), say = (big, small = '', st = '') => { const k = big + '|' + small + '|' + st; if (d.said !== k) { d.said = k; cap.className = 'hdcap ' + st; cap.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}`; } };
   if (d.found && now >= d.hold) { d.found = false; d.n++; d.okN = 0; }          // on to the next object
   refreshSky();
   const o = d.list.length ? d.list[d.n % d.list.length] : null, tgt = o ? { alt: o.alt, az: o.az } : null;
@@ -5261,14 +5263,14 @@ function helpDemoTick(d) {
     if (now - d.drawn < 1500 && d.drawn) return; d.drawn = now;
     if (o) drawReticle(null, tgt, o, { canvas: cv, view: 30, centre: 'target', noBanner: true });
     else drawReticle(null, { alt: 45, az: 180 }, { label: '' }, { canvas: cv, view: 30, centre: 'target', noBanner: true, noTarget: true });
-    say(o ? `The sky around ${name} right now. With the motion sensors on, this chart follows the phone and you steer it to ${name}.` : 'The sky to the south right now.');
+    say(o ? `The sky around ${name} right now` : 'The sky to the south right now', o ? `With the motion sensors on, this chart follows the phone and you steer it to ${name}.` : '');
     return;
   }
   const R = avgR(0.25) || sensors.R, raw = altAzFromVec(mulMV(R, model.axis())), cmp = sensors.compassOffset();
   const co = azOffset() ?? (cmp == null ? null : cmp + (state.compassCorr || 0));   // the alignment, else the compass
   if (co == null && d.off == null) d.off = wrap180((tgt ? tgt.az - 25 : 180) - raw.az);
   const cur = { alt: raw.alt, az: wrap360(raw.az + (co ?? d.off)), ready: true };
-  if (!o) { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: 30, noBanner: true, noTarget: true }); say('The sky where the phone is pointing, right now.'); return; }
+  if (!o) { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: 30, noBanner: true, noTarget: true }); say('The sky where the phone is pointing', 'right now'); return; }
   const sep = sepDeg(cur.alt, cur.az, tgt.alt, tgt.az);
   if (SIM_URL) window.helpDemo = { cur, tgt, name, sep };                         // test hook (simulator only)
   d.view += (Math.max(14, Math.min(32, sep * 1.5)) - d.view) * 0.12;            // closes in as the target nears
@@ -5280,10 +5282,12 @@ function helpDemoTick(d) {
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 16, y + dy * 16); c.lineTo(x + dx * 52, y + dy * 52); }
   c.stroke(); c.lineCap = 'butt';
   if (d.found) return;
-  say(d.n ? `Now ${name}. Same idea.`
-    : `Try it now. This is the sky ${siteKnown() ? 'above you' : 'overhead'}${d.day ? '. By day or behind cloud these stars are still there, just not visible right now' : ' right now, even if cloud is hiding it'}. Move the phone until the cross sits on ${name}. That’s the whole idea.`);
+  const off = tangentOffset(cur, tgt), way = sep < 3 ? 'Hold it there…' : sep < 10 ? `Getting close: a little ${off && Math.abs(off.x) > Math.abs(off.y) ? (off.x > 0 ? 'right' : 'left') : off && off.y > 0 ? 'up' : 'down'}`
+    : off ? `Move ${[Math.abs(off.y) > 3 ? (off.y > 0 ? 'up' : 'down') : '', Math.abs(off.x) > 3 ? (off.x > 0 ? 'right' : 'left') : ''].filter(Boolean).join(' and ') || 'a little'}` : `Turn around: ${name} is behind you`;
+  say(d.n ? `Now find ${name}` : `Move the phone until the cross sits on ${name}`,
+    d.n ? `${way}.` : `${way}. This is the sky ${siteKnown() ? 'above you' : 'overhead'}${d.day ? '; by day or behind cloud the stars are still there' : ' right now, even if cloud is hiding it'}.`, sep < 10 ? 'near' : '');
   d.okN = sep < 3 ? d.okN + 1 : 0;
-  if (d.okN >= 8) { cue.onTarget(); tick(); d.found = true; d.hold = now + 3200; say(state.handheld ? `That’s it: ${name} is right there, behind the phone.` : `That’s it. On the telescope, ${name} would now be in the eyepiece.`); }
+  if (d.okN >= 8) { cue.onTarget(); tick(); d.found = true; d.hold = now + 3200; say(`✓ Found ${name}!`, state.handheld ? `It’s right there, behind the phone.` : `On the telescope, ${name} would now be in the eyepiece.`, 'found'); }
 }
 
 // ---------------------------------------------------------------- camera star finder
