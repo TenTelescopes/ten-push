@@ -723,6 +723,10 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 174 (Dec 7): panel wording
+- The "What is the scope pointing at?" panel now says to compare the ringed stars with what you see through the
+  eyepiece (check that it is centred), as Bryan worded it.
+
 ## Build 173 (Dec 7): "What is the scope pointing at?" no longer hides the chart
 - Asked for (after a phone test): the full-screen dialog cut the user off from the chart, so they couldn't compare
   the app's guesses with the sky.
