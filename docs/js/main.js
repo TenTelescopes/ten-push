@@ -26,7 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { hourlyForecast, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
+import { hourlyForecast, savedForecast, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
 const KEY = 'skyward-pushto-v1';
@@ -4054,9 +4054,19 @@ function ensureForecast(site, t, done) {
   if (old && (old.loading || old.refreshing || !fcStale(old))) return old;
   const n = sky.nightAt(t), from = n.naut || n.set, to = n.nautAm || n.rise;
   if (!from || !to || from.getTime() - Date.now() > 3.3 * 864e5 || to < Date.now()) return old || null;
-  const rec = old || { loading: true }; fcStore.set(k, rec);
-  rec.args = [site, t, done]; if (old) rec.refreshing = true;
   const rest = from < new Date(), hours = hoursBetween(rest ? new Date() : from, to);
+  const fin = (r, rows) => { r.rows = rows; r.ol = outlook(rows, { moonUp: (h) => { const m = sky.moonInfo(h); return { up: m.alt > 0, frac: m.frac }; }, nelm: skyNelm(), fromCheck: !!skyQ(), restOfNight: rest }); };
+  // Build 171 (asked for: show the saved copy while the fresh one loads, and make it plain that data is coming): a
+  // forecast saved in the last 12 hours is shown at once, marked as being updated; with none, the hour tiles show
+  // as empty, pulsing placeholders until the forecast arrives.
+  let rec = old;
+  if (!rec) {
+    const sv = inCanadaModels ? savedForecast(site.lat, site.lon, hours) : null;
+    rec = sv ? { at: sv.at, stale: true, eccc: true } : { loading: true, hours };
+    if (sv) fin(rec, mergeApple(sv, null, hours));
+  }
+  fcStore.set(k, rec);
+  rec.args = [site, t, done]; if (!rec.loading) rec.refreshing = true;
   Promise.all([
     inCanadaModels ? hourlyForecast(site.lat, site.lon, hours) : Promise.resolve(null),
     wk && hours.length ? appleHourly(wk, site.lat, site.lon, hours[0], new Date(+hours[hours.length - 1] + 3600000)) : Promise.resolve(null),
@@ -4064,9 +4074,9 @@ function ensureForecast(site, t, done) {
     rec.loading = false; rec.refreshing = false; rec.tried = Date.now();
     const rows = mergeApple(eccc, apple, hours);
     if (!rows) { if (!rec.ol) rec.failed = true; if (done) done(); return; }   // nothing new: keep what was showing
-    rec.failed = false; rec.rows = rows; rec.eccc = !!eccc; rec.apple = apple ? apple.attribution || {} : null;
+    rec.failed = false; rec.stale = false; rec.eccc = !!eccc; rec.apple = apple ? apple.attribution || {} : null;
     rec.at = eccc && eccc.at ? eccc.at : Date.now(); rec.cached = !!(eccc && eccc.cached) && !apple;
-    rec.ol = outlook(rows, { moonUp: (h) => { const m = sky.moonInfo(h); return { up: m.alt > 0, frac: m.frac }; }, nelm: skyNelm(), fromCheck: !!skyQ(), restOfNight: rest });
+    fin(rec, rows);
     setSeeing(seeingNow()); planRows = null; rateCache.clear();
     if (done) done();
   });
@@ -4252,9 +4262,11 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !==
 /** Tonight at a glance: a few chips instead of paragraphs (forecast · dark · Moon · sky · steady air). */
 function glanceHTML(rec, n, t = new Date()) {
   const chips = [], o = rec && rec.ol;
-  if (rec && rec.loading) chips.push('<span>Forecast…</span>');
+  if (rec && rec.loading) chips.push('<span class="fcbusy">Getting the forecast…</span>');
   else if (rec && rec.failed && !isOnline()) chips.push('<span>No data connection</span>');
   else if (o) { const f = verdictFace(o, rec.rows); chips.push(`<span class="${o.kind === 'cloudy' ? '' : 'go'}" title="${f.word}">${f.svg}${o.kind === 'cloudy' ? 'Cloudy' : o.kind === 'clear' ? 'Clear' : `Clear ${hm(o.from)}–${hm(o.to)}`}</span>`); if (rec.cached) chips.push(`<span title="${fcCachedNote(rec)}">Cached ${hm(new Date(rec.at))}</span>`); }
+  if (rec && rec.refreshing && rec.ol) chips.push(`<span class="fcbusy" title="Showing the forecast saved at ${hm(new Date(rec.at))} while a new one loads">Updating · from ${hm(new Date(rec.at))}</span>`);
+  else if (rec && rec.stale && rec.ol) chips.push(`<span title="The forecast service didn't answer; this is the forecast saved at ${hm(new Date(rec.at))}">Saved at ${hm(new Date(rec.at))}</span>`);
   const dark = n.astro || n.naut, now = new Date();
   chips.push(`<span>${dark && now >= dark && now < (n.astroAm || n.rise || now) && nightKey(t.getTime()) === nightKey(now.getTime()) ? 'Dark now' : 'Dark ' + hm(dark)}</span>`);
   const m = sky.moonInfo(dark || t); chips.push(`<span>${ICON.moon}${Math.round(m.frac * 100)}%</span>`);
@@ -4262,6 +4274,10 @@ function glanceHTML(rec, n, t = new Date()) {
   chips.push(`<span title="Seeing: how steady the air is. Steady air gives sharp planets and close doubles at high power.">Seeing: ${({ poor: 'unsteady', average: 'fair', good: 'steady' })[seeingFor(t)]}</span>`);   // the astronomers' word, with plain values
   if (o && o.extra && o.extra.cold && o.extra.cold.feels <= 5) chips.push(`<span class="${o.extra.cold.feels <= -10 ? 'warn' : ''}" title="Coldest ${Math.round(o.extra.cold.temp)}°C, feels like ${Math.round(o.extra.cold.feels)}°C. Standing still at a telescope, dress for about 10° colder.">Feels ${Math.round(o.extra.cold.feels)}° · dress for ${o.extra.cold.dressFor}°</span>`);
   if (o && o.extra && o.extra.dew) chips.push(`<span title="The air reaches its dew point: the finder, eyepieces and small mirror fog first.">${o.extra.dew.frost ? 'Frost' : 'Dew'} from ${hm(o.extra.dew.from)}</span>`);
+  if (rec && rec.loading && rec.hours && rec.hours.length > 2) {   // Build 171: empty tiles, pulsing, until the forecast arrives
+    const n = rec.hours.length;
+    chips.push(`<div class="cbar" data-wait="1" aria-label="Getting the hour-by-hour forecast">${rec.hours.map((d, ix) => { const h = d.getHours(), edge = ix === 0 || ix === n - 1; return `<i style="animation-delay:${(ix * 0.08).toFixed(2)}s"><b>${h === 0 ? '12a' : h === 12 ? '12p' : `${h % 12}${edge ? (h < 12 ? 'a' : 'p') : ''}`}</b></i>`; }).join('')}<div class="cbl"><span>Getting the hour-by-hour forecast…</span></div></div>`);
+  }
   if (rec && rec.rows && rec.rows.length > 2) {                 // the night hour by hour
     const hh = (d) => d.toLocaleTimeString([], { hour: 'numeric' }).replace(/\s?([AP])M/i, (x, a) => a.toLowerCase());
     const q = (r) => hourLevel(r).lvl, QN = ['great', 'good', 'so-so', 'clouded out'];
@@ -4286,7 +4302,7 @@ const skyWhose = (t) => nightKey(t.getTime()) === nightKey(Date.now()) ? "Tonigh
 /** The outlook card: verdict, what it suits, hour-by-hour strip, a hint and the credit Environment Canada asks for. */
 function outlookHTML(rec, { planStart = null, hint = true } = {}) {
   if (!rec) return '';
-  if (rec.loading) return `<div class="fc muted small">Checking tonight's forecast…</div>`;
+  if (rec.loading) return `<div class="fc muted small fcbusy">Getting tonight's forecast…</div>`;
   if (rec.failed || !rec.ol) return `<div class="fc muted small">${isOnline() ? 'No forecast right now: the forecast service didn\'t answer. The app tries again in a couple of minutes.' : 'No forecast: no data connection, and no forecast saved in the last 12 hours.'}</div>`;
   const o = rec.ol, ic = o.kind === 'clear' ? ICON.star : o.kind === 'partly' ? ICON.half : ICON.cloud;
   const hasHigh = !!(rec.apple && rec.rows.some((r) => r.ap && r.ap.high != null)), hasComfort = rec.rows.some((r) => comfort(r).temp != null);

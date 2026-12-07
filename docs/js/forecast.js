@@ -65,20 +65,25 @@ async function pool(jobs, n = 6) {
  * - older than 12 hours: dropped, and with no connection there is no forecast. (Build 119)
  */
 export const FRESH_MS = 90 * 60000, KEEP_MS = 12 * 3600000;
+/** The cache key: one entry per place and night. */
+const fcKeyOf = (lat, lon, hours) => `fc4:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: Build 158, blended cloud
+/**
+ * Build 171: the saved copy for these hours, up to 12 hours old, cut to the hours asked for, with `at`; or null. The app
+ * shows it straight away while a fresh forecast loads, so the strip appears at once on every opening.
+ */
+export function savedForecast(lat, lon, hours, { storage = (typeof localStorage !== 'undefined' ? localStorage : null), now = Date.now() } = {}) {
+  if (!hours.length || lat == null || lon == null) return null;
+  try {
+    const c = storage && JSON.parse(storage.getItem(fcKeyOf(lat, lon, hours)) || 'null'); if (!c || !(now - c.at < KEEP_MS)) return null;
+    const want = new Set(hours.map(hourISO)), rows = c.rows.map((r) => ({ ...r, t: new Date(r.t) })).filter((r) => want.has(hourISO(r.t)));
+    return rows.length ? Object.assign(rows, { at: c.at }) : null;
+  } catch (e) { return null; }
+}
 export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage = (typeof localStorage !== 'undefined' ? localStorage : null),
   online = (typeof navigator === 'undefined' || navigator.onLine !== false), now = Date.now() } = {}) {
   if (!hours.length || lat == null || lon == null) return null;
-  const key = `fc4:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: one entry per place and night (Build 158: blended cloud)
-  // The saved copy, cut to the hours asked for (later in the night the first hours have passed).
-  const saved = () => {
-    try {
-      const c = storage && JSON.parse(storage.getItem(key) || 'null'); if (!c || !(now - c.at < KEEP_MS)) return null;
-      const want = new Set(hours.map(hourISO)), rows = c.rows.map((r) => ({ ...r, t: new Date(r.t) })).filter((r) => want.has(hourISO(r.t)));
-      if (!rows.length) return null;
-      return Object.assign(rows, { at: c.at });
-    } catch (e) { return null; }
-  };
-  const c = saved();
+  const key = fcKeyOf(lat, lon, hours);
+  const c = savedForecast(lat, lon, hours, { storage, now });   // later in the night the first hours have passed
   if (c && now - c.at < FRESH_MS && online) return Object.assign(c, { cached: false });
   if (!online) return c ? Object.assign(c, { cached: true }) : null;
   const jobs = [];

@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 171 (Dec 7): the forecast shows at once, and says when it is loading
+- Asked for: "Why is the hourly forecast so slow to come up? can we cache it ..." then "just the first [the saved copy]
+  ... give the user the impression that the data is being retrieved.. even if the affected tiles are blank until it is
+  fetched". Slow because GeoMet answers one value per request: about 115 requests per night, six at a time.
+- forecast.js `savedForecast(lat, lon, hours)`: the saved copy (up to `KEEP_MS`, 12 h), cut to the hours asked for.
+  `hourlyForecast` uses it too (same behaviour as before).
+- main.js `ensureForecast`: a new record starts from the saved copy when there is one (`stale: true`, `refreshing:
+  true`), so the verdict chip and hour tiles show at once; the fresh forecast replaces it when it arrives. With none,
+  the record keeps `hours` and `glanceHTML` draws empty hour tiles (`.cbar[data-wait]`) that pulse in sequence, with
+  "Getting the hour-by-hour forecast…". Chips: "• Getting the forecast…" (pulsing dot), "• Updating · from 5:00 PM"
+  beside the verdict while refreshing, "Saved at 5:00 PM" when the refresh failed. Reduced motion: no pulsing.
+- Open-Meteo as a second source was offered and not chosen for now.
+- Test in forecast.test.mjs. Checked in a desktop browser with GeoMet stood in and slowed (no cache; a 105-minute-old
+  cache; GeoMet not answering). Not on a phone.
+
 ## Build 170 (Dec 4): adding from the highlights doesn't move the screen
 - Asked for: "When I add something from this week highlights, it would be nice if the screen didn't jump around.
   Maybe I'd like to review the whole list and just add things."

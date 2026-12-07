@@ -112,3 +112,16 @@ await ok('models disagree: a clear high-resolution model against a cloudy region
   assert.equal(r[0].cloud, 45); assert.equal(r[0].cloudSplit, true);
   const o = outlook(r, { moonUp: noMoon, nelm: 6 }); assert.equal(o.kind, 'cloudy'); assert.match(o.text, /disagree/);
 });
+
+// Build 171: the saved copy is offered straight away, up to 12 hours old
+import { savedForecast } from '../docs/js/forecast.js';
+await ok('saved forecast: returned up to 12 hours old, cut to the hours asked for, null after', async () => {
+  const mem = new Map(), storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const fake = async () => ({ ok: true, json: async () => ({ features: [{ properties: { value: 10 } }] }) });
+  const hrs = hoursBetween(H(23), H(27)), t0 = Date.now();
+  await hourlyForecast(43.55, -80.27, hrs, { fetchFn: fake, storage, now: t0 });
+  const later = savedForecast(43.55, -80.27, hrs.slice(2), { storage, now: t0 + 3 * 3600e3 });
+  assert.equal(later.length, hrs.length - 2); assert.equal(later.at, t0);
+  assert.equal(savedForecast(43.55, -80.27, hrs, { storage, now: t0 + 13 * 3600e3 }), null);
+  assert.equal(savedForecast(43.56, -80.27, hrs, { storage, now: t0 }), null);
+});

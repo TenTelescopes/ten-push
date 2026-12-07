@@ -979,3 +979,10 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
   transform: translate(-50%, -50%) scale(.2); opacity: 0; pointer-events: none; z-index: 3; }
 .chartwrap.found::after { animation: foundring 1.2s ease-out; }
 @keyframes foundring { 0% { opacity: .95; transform: translate(-50%, -50%) scale(.2); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); } }
+
+/* Build 171: the forecast says it is being fetched: a pulsing dot on the chip, and empty hour tiles that pulse. */
+.fcbusy::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hi); margin-right: 6px; vertical-align: 1px; animation: fcpulse 1.2s ease-in-out infinite; }
+.cbar[data-wait] > i { height: 64px; justify-content: flex-end; animation: fcpulse 1.4s ease-in-out infinite; }
+.cbar[data-wait] > i b { opacity: .8; }
+@keyframes fcpulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fcbusy::before, .cbar[data-wait] > i { animation: none; opacity: .6; } }
