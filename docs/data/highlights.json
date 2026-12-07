@@ -1,15 +1,26 @@
 {
-  "generated": "2026-12-06",
-  "validUntil": "2026-12-13",
+  "generated": "2026-12-07",
+  "validUntil": "2026-12-14",
   "region": "Southern Ontario",
   "items": [
     {
+      "id": "jupiter-double-shadow",
+      "title": "Two moon shadows on Jupiter at once",
+      "start": "2026-12-08T01:15:00-05:00",
+      "end": "2026-12-08T05:45:00-05:00",
+      "look": "telescope",
+      "what": "Late tonight, in the early hours of Tuesday, December 8, two tiny, sharp, inky-black dots sit on Jupiter's cloud belts. Europa's shadow is on the planet from about 1:15 am to 4:05 am and Io's from about 3:30 am to 5:45 am, so both show together from about 3:30 to 4:05 am. Jupiter is the brightest \"star\" in the sky: about 32° up in the east at 1:15 am, 40° up in the east-southeast at 2 am and about 53° up in the southeast at 3:30 am. Use your highest power that still looks sharp, about 150x to 200x, and set the telescope outside 30 minutes early to cool. If you miss it, Callisto's shadow crosses Jupiter on Friday morning, December 11, from about 2:20 am until dawn.",
+      "why": "Each black dot is a real solar eclipse happening on Jupiter right now: anyone standing inside it would see the Sun blotted out by a moon. Watch for 20 minutes and you can see the dots move, and two at once does not happen every week. Orange Mars is 8° to Jupiter's lower left and the star Regulus is 3° away, so the whole patch of sky is worth a look.",
+      "target": "Jupiter",
+      "source": "https://www.astronomy.com/the-sky-this-week/the-sky-this-week-from-december-4-to-11-2026/"
+    },
+    {
       "id": "pleiades",
       "title": "The Pleiades: six stars to your eye, dozens in a telescope",
-      "start": "2026-12-06T19:00:00-05:00",
-      "end": "2026-12-13T23:59:00-05:00",
+      "start": "2026-12-07T19:00:00-05:00",
+      "end": "2026-12-14T23:59:00-05:00",
       "look": "telescope",
-      "what": "With just your eyes, M45 is a small misty clump of about six stars shaped like a tiny dipper. It is about 37° up in the east at 7 pm, about 58° up in the east-southeast by 9 pm, and nearly overhead in the south, 71° up, around 11 pm. Look above orange Aldebaran to find it. Use your lowest-power eyepiece: the cluster is about 2° wide, four full Moons side by side, so it only just fits. Nudge the telescope slowly around to take it all in.",
+      "what": "With just your eyes, M45 is a small misty clump of about six stars shaped like a tiny dipper. It is about 38° up in the east at 7 pm, about 60° up in the east-southeast by 9 pm, and nearly overhead in the south, 71° up, between about 10:35 and 11 pm. Look above orange Aldebaran to find it. Use your lowest-power eyepiece: the cluster is about 2° wide, four full Moons side by side, so it only just fits. Nudge the telescope slowly around to take it all in.",
       "why": "At low power the clump turns into dozens of blue-white stars, with chains and pairs between the bright ones. They are young, about 100 million years old, and about 444 light-years away, born together and still travelling together. With no Moon in the evening sky, the faint stars between the bright ones show at their best. Do not expect the blue haze from photos; that only shows in long exposures.",
       "target": "M45",
       "source": "https://en.wikipedia.org/wiki/Pleiades"
@@ -17,10 +28,10 @@
     {
       "id": "orion-nebula",
       "title": "The Orion Nebula: watch stars being born",
-      "start": "2026-12-06T21:00:00-05:00",
-      "end": "2026-12-13T23:59:00-05:00",
+      "start": "2026-12-07T21:00:00-05:00",
+      "end": "2026-12-14T23:59:00-05:00",
       "look": "telescope",
-      "what": "M42 is a glowing grey-green cloud with dark lanes cutting into it, and four tight stars, the Trapezium, in its bright middle. Look below the three stars of Orion's belt for the short line of the sword; the fuzzy middle \"star\" is the nebula. It is about 19° up in the east-southeast at 9 pm, about 28° up in the southeast by 10 pm, and highest, 41° up in the south, between 12:25 and 12:50 am. Start with your lowest-power eyepiece to frame the whole cloud, then step up to split the Trapezium.",
+      "what": "M42 is a glowing grey-green cloud with dark lanes cutting into it, and four tight stars, the Trapezium, in its bright middle. Look below the three stars of Orion's belt for the short line of the sword; the fuzzy middle \"star\" is the nebula. It is about 20° up in the east-southeast at 9 pm, about 30° up in the southeast by 10 pm, and highest, 41° up in the south, between 12:20 and 12:45 am. Start with your lowest-power eyepiece to frame the whole cloud, then step up to split the Trapezium.",
       "why": "It is a real cloud of gas where new stars are forming right now, about 1,270 light-years away. With no Moon in the evening sky this week, the faint wings of the cloud show at their best: give your eyes 15 minutes in the dark and look slightly to one side.",
       "target": "M42",
       "source": "https://en.wikipedia.org/wiki/Orion_Nebula"
@@ -28,10 +39,10 @@
     {
       "id": "dark-evenings",
       "title": "Moonless evenings all week",
-      "start": "2026-12-06T18:23:00-05:00",
-      "end": "2026-12-13T23:59:00-05:00",
+      "start": "2026-12-07T18:23:00-05:00",
+      "end": "2026-12-14T23:59:00-05:00",
       "look": "any",
-      "what": "The Moon stays out of the evening sky nearly all week. It is new on Tuesday, December 8. A thin crescent returns low in the southwest after sunset on Friday the 11th, gone before 7 pm; on Saturday the 12th it sets just before 8 pm and on Sunday the 13th about 9 pm. The sky is fully dark from about 6:25 pm.",
+      "what": "The Moon stays out of the evening sky for most of the week. It is new on Tuesday, December 8. A thin crescent returns low in the southwest after sunset on Friday the 11th, gone before 7 pm; it sets just before 8 pm on Saturday the 12th, about 9 pm on Sunday the 13th and about 10 pm on Monday the 14th. The sky is fully dark from about 6:25 pm.",
       "why": "No moonlight is when faint galaxies and nebulae show best: a good week for the Andromeda Galaxy (M31), almost straight overhead around 8 pm.",
       "target": null,
       "source": "https://www.astronomyedinburgh.org/2026/11/24/sky-diary-december-2026/"
@@ -39,10 +50,10 @@
     {
       "id": "double-cluster",
       "title": "The Double Cluster: two star swarms in one view",
-      "start": "2026-12-06T18:30:00-05:00",
-      "end": "2026-12-13T23:59:00-05:00",
+      "start": "2026-12-07T18:30:00-05:00",
+      "end": "2026-12-14T23:59:00-05:00",
       "look": "telescope",
-      "what": "Two star clusters side by side, NGC 869 and NGC 884, between the W of Cassiopeia and Perseus. They are about 62° up in the northeast at 7 pm and nearly overhead, about 75° up, by 9 pm. Use your lowest-power eyepiece so both fit in one view. If aiming straight up is awkward with your telescope, go earlier, between 7 and 8 pm. From a dark place you can spot the pair without a telescope as a small hazy patch.",
+      "what": "Two star clusters side by side, NGC 869 and NGC 884, between the W of Cassiopeia and Perseus. They are about 63° up in the northeast at 7 pm and nearly overhead, about 76° up, by 9 pm. Use your lowest-power eyepiece so both fit in one view. If aiming straight up is awkward with your telescope, go earlier, between 7 and 8 pm. From a dark place you can spot the pair without a telescope as a small hazy patch.",
       "why": "Each one is a tight swarm of blue-white stars, with a few orange ones in the eastern cluster: red supergiants that stand out against the rest. Both are about 7,500 light-years away, so the light reaching your eye tonight left them about 7,500 years ago.",
       "target": "NGC 869",
       "source": "https://en.wikipedia.org/wiki/Double_Cluster"
@@ -50,32 +61,21 @@
     {
       "id": "saturn-evening",
       "title": "Saturn at its highest in early evening",
-      "start": "2026-12-06T18:00:00-05:00",
-      "end": "2026-12-13T23:00:00-05:00",
+      "start": "2026-12-07T18:00:00-05:00",
+      "end": "2026-12-14T23:00:00-05:00",
       "look": "telescope",
-      "what": "Saturn is the steady, yellowish \"star\" in the south, about 47° up and highest between 7:20 and 7:50 pm (magnitude 0.6). It sets between 1:25 and 1:55 am.",
+      "what": "Saturn is the steady, yellowish \"star\" in the south, about 47° up and highest between 7:15 and 7:45 pm (magnitude 0.6). It sets between 1:20 and 1:50 am.",
       "why": "It is at its highest right after dark, when you look through the least air, so the rings are at their sharpest before bedtime.",
       "target": "Saturn",
       "source": "https://github.com/cosinekitty/astronomy"
     },
     {
-      "id": "jupiter-mars-leo",
-      "title": "Jupiter and Mars rise together in Leo",
-      "start": "2026-12-06T22:16:00-05:00",
-      "end": "2026-12-13T06:30:00-05:00",
-      "look": "any",
-      "what": "Jupiter (magnitude -2.2) clears the eastern horizon around 10:15 pm now and about 9:50 pm by the end of the week. Orange Mars (magnitude 0.4) follows 35 to 45 minutes later, 7° to 9° away, and the star Regulus is 3° from Jupiter. Before dawn all three are high in the south.",
-      "why": "A bright white planet, an orange one and a blue-white star in one small patch of sky. In the telescope, Jupiter's four big moons change places from night to night.",
-      "target": "Jupiter",
-      "source": "https://github.com/cosinekitty/astronomy"
-    },
-    {
       "id": "uranus-pleiades",
       "title": "Uranus near the Pleiades",
-      "start": "2026-12-06T19:30:00-05:00",
-      "end": "2026-12-13T23:59:00-05:00",
+      "start": "2026-12-07T19:30:00-05:00",
+      "end": "2026-12-14T23:59:00-05:00",
       "look": "binoculars",
-      "what": "Uranus (magnitude 5.6) is about 5° southeast of the Pleiades in Taurus, high in the east by 9 pm and highest between about 10:50 and 11:20 pm.",
+      "what": "Uranus (magnitude 5.6) is about 5° southeast of the Pleiades in Taurus, high in the east by 9 pm and highest between about 10:45 and 11:15 pm.",
       "why": "Binoculars show it as a faint star. A telescope at 100x or more turns it into a tiny, pale blue-green disc: a planet about 2.8 billion kilometres away.",
       "target": "Uranus",
       "source": "https://github.com/cosinekitty/astronomy"
@@ -83,8 +83,8 @@
     {
       "id": "venus-morning",
       "title": "Venus blazing before sunrise",
-      "start": "2026-12-07T05:00:00-05:00",
-      "end": "2026-12-13T07:00:00-05:00",
+      "start": "2026-12-08T05:00:00-05:00",
+      "end": "2026-12-14T07:00:00-05:00",
       "look": "eye",
       "what": "Venus rises around 3:50 am and is the brilliant light in the southeast before dawn (magnitude -4.8), about 24° up at 6:30 am. The Moon is out of the morning sky this week, so Venus has the dawn to itself.",
       "why": "Venus is close to the brightest it gets: bright enough to spot through thin cloud. A small telescope shows it as a tiny crescent, like a miniature Moon.",
