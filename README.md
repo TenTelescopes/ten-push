@@ -1,19 +1,32 @@
-# Skyward Push-To
+<h1 align="center">Skyward Push-To</h1>
 
-**Try it on a phone:** https://tentelescopes.github.io/skyward-pushto/ (GitHub Pages, served from `docs/`)
+<p align="center">
+  <strong>A phone app that shows you which way to push your telescope to find your target.</strong><br>
+  Made for the Skyward 150 and Skyward 200, and works with any hand-guided telescope. In beta.<br>
+  Free, from <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario.
+</p>
+
+<p align="center">
+  <a href="https://tentelescopes.github.io/skyward-pushto/">Try it on a phone</a> ·
+  <a href="https://github.com/TenTelescopes/Skyward150">Skyward 150</a> ·
+  <a href="https://github.com/TenTelescopes/Skyward200">Skyward 200</a> ·
+  <a href="https://discord.gg/kwv2z3wfGd">Discord</a>
+</p>
+
+<p align="center">
+  <img src="media/shots/start.png" alt="Start screen" width="230">
+  <img src="media/shots/observe.png" alt="Observe: part way through a push to Saturn" width="230">
+  <img src="media/shots/plan.png" alt="A plan for the night" width="230">
+</p>
+
+---
 
 A phone app for hand-guided telescopes. The phone rides on the telescope, and the app shows which way to push, and
 how far, to reach the target you picked. It is made for Ten Telescopes' **Skyward 150 Compact** and
 **Skyward 200 Visual**, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
 With no telescope at all, hold the phone up to the sky and it shows what is there.
 
-<p>
-  <img src="media/shots/start.png" alt="Start screen" width="230">
-  <img src="media/shots/observe.png" alt="Observe: part way through a push to Saturn" width="230">
-  <img src="media/shots/plan.png" alt="A plan for the night" width="230">
-</p>
-
-**Status: beta.** The web app is the version to test. An iPhone app (the same code in a Capacitor shell) is in
+**Status: beta.** The [web app](https://tentelescopes.github.io/skyward-pushto/) is the version to test (GitHub Pages, served from `docs/`). An iPhone app (the same code in a Capacitor shell) is in
 TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
 sensors; `HANDOFF.md` records, build by build, what was and was not tried on a real phone.
 
