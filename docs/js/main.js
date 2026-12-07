@@ -299,6 +299,7 @@ function showTab(t) {
   const m = $('main'); if (tab && m) scrollPos[tab] = m.scrollTop;
   if (PARENT[t] && tab && !PARENT[tab]) backTo = tab;       // remember where a sub-screen was opened from
   if (tab === 'camera' && t !== 'camera') closeCamera();     // never leave the camera running behind another screen
+  if (t !== tab) closeWhatsThis();
   tab = t; const top = PARENT[t] || t;
   document.body.dataset.tab = top;                          // CSS hides the pointing status where it doesn't matter (Find, Plan, More)
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === top));
@@ -1655,7 +1656,10 @@ function drawReticle(cur, tgt, o, opt = {}) {
   let guess = false, src = null;
   // No azimuth yet: a best guess. The Push chart falls back on a hand-set direction; the other charts only trust a compass.
   if (cur && !cur.ready) { const gp = opt.canvas ? guessPointing() : roughPointing(); if (gp) { cur = gp; guess = true; src = gp.src; } else cur = null; }
-  const centre = opt.centre === 'target' || chartCentre === 'target' || !cur ? tgt : cur;     // nothing known about the scope: the sky around the target
+  let centre = opt.centre === 'target' || chartCentre === 'target' || !cur ? tgt : cur;     // nothing known about the scope: the sky around the target
+  // "What is it" panel open and the pointing only a guess: the chart shows the sky around the picked star, to compare with the finder.
+  const wPick = whatMarks && whatMarks.sel && guess && !opt.view ? sky.objects.find((x) => x.key === whatMarks.sel) : null;
+  if (wPick) centre = wPick;
   const half = tfov() / 2;
   const U = guess ? (src === 'compass' ? guessUncertainty() : null) : cur ? pointingUncertainty(tgt) : null;   // arcmin
   minViewGuess = !!guess;
@@ -1665,7 +1669,7 @@ function drawReticle(cur, tgt, o, opt = {}) {
   else if (zoom != null) view = zoom;                                  // by hand: anything from ZMIN up
   else if (!cur) view = 25;
   else {                                                              // automatic: follows the motion of the scope
-    const floor = Math.max(guess ? minView : 0, half * 2.2, tgt && chartCentre !== 'target' && !opt.noTarget ? Math.min(45, sepDeg(cur.alt, cur.az, tgt.alt, tgt.az) * 1.25) : 0);
+    const floor = Math.max(guess ? minView : 0, half * 2.2, tgt && chartCentre !== 'target' && !opt.noTarget ? Math.min(45, sepDeg(cur.alt, cur.az, tgt.alt, tgt.az) * 1.25) : 0, wPick ? 12 : whatSpan(cur));
     view = state.zoomLock && tgt ? Math.max(floor, autoRadius(cur, tgt)) : motionZoom(floor, 50);
     limited = false;
   }
@@ -1866,6 +1870,7 @@ function drawReticle(cur, tgt, o, opt = {}) {
   }
 
   if (sunNote) sunNote();
+  if (whatMarks && !opt.view) drawWhatMarks(c, proj, centre, view, s, W, H, cx, cy, Rpx, col);
   if (opt.noTarget) return;
   // target
   // "inside" also means inside the window: on Observe the circle runs past the window's edges, and a target out there
@@ -1887,6 +1892,43 @@ function drawReticle(cur, tgt, o, opt = {}) {
 }
 
 // ---------------------------------------------------------------- ALIGN + SYNC
+/** How wide the chart must be to show the picked guess (and the nearest other one) while the "What is it" panel is open. */
+function whatSpan(cur) {
+  if (!whatMarks || !cur) return 0;
+  const seps = whatMarks.keys.map((k) => sky.objects.find((x) => x.key === k)).filter(Boolean).map((o) => [o.key, sepDeg(cur.alt, cur.az, o.alt, o.az)]);
+  const sel = seps.find((x) => x[0] === whatMarks.sel), near = Math.min(...seps.map((x) => x[1]), 99);
+  return Math.min(40, Math.max(sel ? sel[1] : 0, near < 99 ? near : 0) * 1.3 + 2);
+}
+/** The "What is it" guesses on the chart: a ring and name on each, gold on the picked one; an arrow at the rim if it's off the chart. */
+function drawWhatMarks(c, proj, centre, view, s, W, H, cx, cy, Rpx, col) {
+  const f = (px, w = '') => `${w} ${px}px system-ui`;
+  const objs = whatMarks.keys.map((k) => sky.objects.find((x) => x.key === k)).filter(Boolean);
+  objs.sort((a, b) => (a.key === whatMarks.sel) - (b.key === whatMarks.sel));          // the picked one drawn last, on top
+  const used = [];
+  for (const o of objs) {
+    const on = o.key === whatMarks.sel, q = proj(o);
+    const inside = !!q && q.r <= view && Math.abs(q.x - cx) <= W / 2 - 14 && Math.abs(q.y - cy) <= H / 2 - 14;
+    const stroke = on ? col(255, 210, 90) : col(210, 20, 10, 0.9);        // gold and pale blue by day, both red at night
+    c.strokeStyle = stroke; c.fillStyle = stroke; c.lineWidth = on ? 6 : 3;
+    if (inside) {
+      const rr = on ? 30 : 22;
+      if (!on) c.setLineDash([7, 6]);
+      c.beginPath(); c.arc(q.x, q.y, rr, 0, 7); c.stroke(); c.setLineDash([]);
+      c.font = f(on ? 36 : 30, on ? 'bold' : '600'); const hw = c.measureText(o.label).width / 2 + 6;
+      const lx = Math.min(W - hw, Math.max(hw, q.x)), ly = q.y - rr - 12 > 40 ? q.y - rr - 12 : q.y + rr + 36;   // above the ring, clear of the scope's own label below it
+      c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.textAlign = 'center'; c.strokeText(o.label, lx, ly); c.fillText(o.label, lx, ly); c.textAlign = 'left';
+    } else {
+      const g = guidance(centre, o), ang = Math.atan2(g.dAlt, g.dAz * Math.cos(centre.alt * D2R));
+      const reach = Math.min(Rpx, (W / 2 - 4) / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang)))) - 6;
+      const x = cx + Math.cos(ang) * reach, y = cy - Math.sin(ang) * reach;
+      c.save(); c.translate(x, y); c.rotate(-ang); c.beginPath(); c.moveTo(0, 0); c.lineTo(-26, -14); c.lineTo(-26, 14); c.closePath(); c.fill(); c.restore();
+      c.font = f(on ? 32 : 26, on ? 'bold' : '600'); c.textAlign = 'center';
+      const hw = c.measureText(o.label).width / 2 + 8, lx = Math.min(W - hw, Math.max(hw, x - Math.cos(ang) * 44 - Math.sign(Math.cos(ang)) * hw));
+      let ly = y + Math.sin(ang) * 44 + 10; while (used.some(([ux, uy, uw]) => Math.abs(uy - ly) < 34 && Math.abs(ux - lx) < uw + hw)) ly += 36; used.push([lx, ly, hw]);
+      c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText(o.label, lx, ly); c.fillText(o.label, lx, ly); c.textAlign = 'left';
+    }
+  }
+}
 function makeObs(o) {
   const R = o.R || avgR(1.0); if (!R) return null; const truth = o.fix || sky.altAz(o);      // a camera fix brings its own position
   return { key: o.key, label: o.label, R, alt: truth.alt, az: truth.az, t: Date.now(), ep: align.epoch || 0 };
@@ -2027,38 +2069,48 @@ function pointedCandidates(n = 4, facing = null) {
   }
   return { list: list.sort((x, y) => x.score - y.score).slice(0, n), alt: cur.alt, how };
 }
-/** "What am I pointing at?": the app's best guesses, and one tap to align or sync on the right one. */
+/** "What am I pointing at?": the app's best guesses, and one tap to align or sync on the right one.
+ * Build 173: a panel at the bottom instead of a full-screen dialog, so the live chart stays in view above it. Each guess
+ * is ringed and named on the chart; tapping one in the list picks it (gold ring), and the button names it once it's centred. */
+let whatMarks = null;                              // {keys:[...], sel} while the panel is open: drawn on the chart
+function closeWhatsThis() { const p = $('#wtsheet'); if (p) p.remove(); whatMarks = null; document.documentElement.classList.remove('wt-open'); }
 function openWhatsThis(from = tab) {
-  // The phone's compass is often thrown off by the telescope itself (metal, motors, a mount), so before alignment the
-  // dialog asks which way the scope faces: one tap, and objects at the right height on the other side drop out.
-  let facing = null;
+  // The phone's compass is often thrown off by the telescope itself (metal, motors, a mount), so the panel asks which
+  // way the scope faces: one tap, and objects at the right height on the other side drop out.
+  let facing = null, sel = null;
   { const g = !pointing()?.ready ? guessPointing() : null; if (g) facing = Math.round(g.az / 45) % 8 * 45; }   // start from the compass; one tap changes it
+  closeWhatsThis(); closeDlg();
+  const P = document.createElement('div'); P.id = 'wtsheet'; P.className = 'card wtsheet'; document.body.appendChild(P);
+  document.documentElement.classList.add('wt-open');
+  if (from === 'push' && $('main')) $('main').scrollTop = 0;             // the chart is at the top of the screen
   const draw = () => {
     const r = pointedCandidates(facing != null ? 4 : 6, facing), needAlign = state.mode !== 'compass' && align.obs.length < alignNeeded();
-    const verb = needAlign ? (align.obs.length ? 'use it as the second alignment star' : 'align on it') : 'sync on it';
+    const verb = needAlign ? 'align' : 'sync';
     const sure = r.how === 'aligned' || r.how === 'facing';
-    const g = r.how === 'compass' ? guessPointing() : null;
-    dlgCard().innerHTML = `<h3 style="margin-top:0">What is the scope pointing at?</h3>
-      ${r.alt == null ? '<p>No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
-      <p class="small" style="margin:0 0 6px">Centre it in the eyepiece first. The scope is tilted <b>${r.alt.toFixed(0)}°</b> up${guessPointing() && r.how !== 'aligned' ? ` and the compass says it faces <b>${compassName(guessPointing().az)}</b> (${esc(sensors.compassSource || 'compass')}${sensors.compassCal ? ', ' + esc(sensors.compassCal) : ''}; metal nearby can throw a compass off, so tap another direction if it's wrong)` : ''}.</p>
-      ${r.how !== 'aligned' ? `<div class="small" style="margin:4px 0">Which way is the scope facing?</div><div class="dirs wtdirs">${DIRS.map((d, i) => `<button data-wdir="${i * 45}" class="${facing === i * 45 ? 'on' : ''}">${d}</button>`).join('')}</div>` : ''}
-      ${r.list.length ? `<div class="whatlist">${r.list.map((c, i) => `<button class="${i === 0 && sure ? 'primary' : ''}" data-wk="${esc(c.o.key)}"><b>${esc(c.o.label)} <span class="wtdir">${compassName(c.o.az)}</span></b><span class="small muted">${c.o.planet ? (c.o.id === 'Moon' ? 'the Moon' : 'planet') : 'star'}, magnitude ${(+c.o.mag).toFixed(1)} · ${c.o.alt.toFixed(0)}° up in the ${compassName(c.o.az)}${i === 0 && sure ? ' · best match' : ''}</span></button>`).join('')}</div>
-        <p class="muted small">${sure ? `Tap the right one to ${verb}.` : `These are at the right height. Tap the one in the direction the scope faces to ${verb}, or tap a direction above.`}</p>`
-      : `<p>Nothing bright (stars brighter than magnitude 3, planets, the Moon) is at that height${r.how !== 'height' ? ' in that direction' : ''}. ${facing != null ? 'Try the next direction over.' : 'Is the phone sitting firmly on the tube?'}</p>`}`}
-      ${mountChecked() || align.obs.length ? '' : `<p class="small muted">The height reading depends on how the phone sits on the tube, and that hasn't been checked yet. <a id="wt-mc">Check it first</a></p>`}
-      <div class="btnrow"><button id="wt-again">Look again</button><button id="wt-close">Close</button></div>`;
-    dlgCard().querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => {
-      const o = sky.objects.find((x) => x.key === b.dataset.wk); closeDlg(); if (!o) return;
-      confirmCentred(o, needAlign ? 'align' : 'sync', () => {
-        if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
-        else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
-      });
-    });
-    dlgCard().querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; draw(); });
-    $('#wt-again').onclick = draw; $('#wt-close').onclick = closeDlg;
-    if ($('#wt-mc')) $('#wt-mc').onclick = () => { closeDlg(); showTab('align'); };
+    if (!r.list.some((c) => c.o.key === sel)) sel = sure && r.list[0] ? r.list[0].o.key : null;
+    whatMarks = { keys: r.list.map((c) => c.o.key), sel };
+    const g = r.how !== 'aligned' ? guessPointing() : null, so = r.list.find((c) => c.o.key === sel);
+    P.innerHTML = `<div class="wthead"><h3>What is the scope pointing at?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
+      ${r.alt == null ? '<p class="small">No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
+      <p class="small wtnow">Scope <b>${r.alt.toFixed(0)}° up</b>${g ? `, compass says <b>${compassName(g.az)}</b>` : ''}. Compare the ringed stars on the chart with what you see.</p>
+      ${r.how !== 'aligned' ? `<div class="dirs wtdirs" aria-label="Which way the scope faces">${DIRS.map((d, i) => `<button data-wdir="${i * 45}" class="${facing === i * 45 ? 'on' : ''}">${d}</button>`).join('')}</div>` : ''}
+      ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(c.o.label)}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c === r.list[0] && sure ? ' · best' : ''}</span></button>`).join('')}</div>`
+      : `<p class="small">Nothing bright (stars brighter than magnitude 3, planets, the Moon) is at that height${r.how !== 'height' ? ' in that direction' : ''}. ${facing != null ? 'Try the next direction over.' : 'Is the phone sitting firmly on the tube?'}</p>`}`}
+      ${mountChecked() || align.obs.length ? '' : `<p class="small muted wtnote">Phone position on the tube not checked yet. <a id="wt-mc">Check it</a></p>`}
+      <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(so.o.label)} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
+      ${so ? `<p class="small muted wtnote">Tap it once ${esc(so.o.label)} is in the middle of the eyepiece.</p>` : ''}`;
+    P.querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => { sel = b.dataset.wk; tick(); draw(); });
+    P.querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; draw(); });
+    $('#wt-again').onclick = () => { refreshSky(true); draw(); }; $('#wt-close').onclick = closeWhatsThis;
+    if ($('#wt-mc')) $('#wt-mc').onclick = () => { closeWhatsThis(); showTab('align'); };
+    if ($('#wt-go')) $('#wt-go').onclick = () => {
+      const o = sky.objects.find((x) => x.key === sel); closeWhatsThis(); if (!o) return;
+      if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
+      else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
+    };
+    document.documentElement.style.setProperty('--wt-h', P.offsetHeight + 'px');
   };
-  refreshSky(true); draw(); dlg().classList.remove('hidden');
+  refreshSky(true); draw();
 }
 /**
  * Before aligning (Build 113): confirm how the phone sits on the tube. Point the tube near straight up; whichever edge

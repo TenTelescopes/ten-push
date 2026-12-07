@@ -986,3 +986,22 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 .cbar[data-wait] > i b { opacity: .8; }
 @keyframes fcpulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fcbusy::before, .cbar[data-wait] > i { animation: none; opacity: .6; } }
+/* Build 173: "What is the scope pointing at?" sits at the bottom so the live chart stays visible above it. */
+.wtsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; margin: 0 auto; max-width: 560px; max-height: 44vh; background: var(--bg) linear-gradient(var(--panel), var(--panel)); overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 18px 18px 0 0; border-bottom: 0; padding: 10px 14px calc(12px + var(--safe-b)); box-shadow: 0 -6px 24px rgba(0,0,0,.6); }
+.wtsheet .wthead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wtsheet .wthead h3 { margin: 0; font-size: 18px; }
+.wtsheet .wtnow { margin: 6px 0 8px; }
+.wtsheet .whatlist { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 6px -14px; padding: 2px 14px; scrollbar-width: none; }
+.wtsheet .whatlist button { flex: 0 0 auto; min-width: 118px; padding: 6px 12px; font-size: 17px; }
+.wtsheet .wtdirs { margin: 0; }
+.wtsheet .wtdirs button { min-height: 34px; }
+.wtsheet .wtnote { margin: 4px 0 0; }
+.wtsheet .whatlist button .small { font-size: 12.5px; color: var(--dim); }
+.wtsheet .whatlist button.on { border: 2px solid var(--hi); box-shadow: 0 0 0 2px var(--glow); }
+.wtsheet .whatlist button.on b { color: var(--hi); }
+.wtsheet .btnrow { margin-top: 8px; }
+.wtsheet .btnrow .primary { flex: 2; }
+html.wt-open main { padding-bottom: var(--wt-h, 44vh); }
+/* the chart is what matters while the panel is open: drop what sits above and below it */
+html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-open #tab-push > .planbar, html.wt-open #tab-push .actionbar { display: none; }

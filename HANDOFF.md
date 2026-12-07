@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 173 (Dec 7): "What is the scope pointing at?" no longer hides the chart
+- Asked for (after a phone test): the full-screen dialog cut the user off from the chart, so they couldn't compare
+  the app's guesses with the sky.
+- `openWhatsThis` is now a panel fixed to the bottom (`#wtsheet`, at most 44% of the screen) instead of `#dlg`. While it
+  is open, the Sky view's heading, status line and action bar are hidden so the live chart sits right above it.
+- Each guess is drawn on the chart (`whatMarks`, `drawWhatMarks`): a dashed ring and name, or an arrow at the rim if
+  it's off the chart; the picked one gets a solid gold ring. Before alignment the chart centres on the picked guess
+  (12° each way), so a wrong compass doesn't hide it; once aligned it follows the scope and widens to show the guesses.
+- Tapping a guess now only picks it. The button names it ("Fomalhaut is centred: align"), replacing the separate
+  confirmation dialog on this path. Guess buttons are shorter ("10° up SSW · best"); the long compass text is gone.
+- The panel closes on Close, after aligning or syncing, and when the screen changes.
+- Checked in a 390 × 844 browser with simulated sensors only, not on a phone.
+
 ## Build 172 (Dec 7): "align on this" confirmations, in the right order
 - Asked for: confirmations so the order is certain. Two paths: (1) the target is already in the eyepiece and the app
   guesses what it is, then aligns on it; (2) the user picks a target and the app guides them there, and aligns only
