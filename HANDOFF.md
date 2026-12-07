@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 172 (Dec 7): "align on this" confirmations, in the right order
+- Asked for: confirmations so the order is certain. Two paths: (1) the target is already in the eyepiece and the app
+  guesses what it is, then aligns on it; (2) the user picks a target and the app guides them there, and aligns only
+  when they confirm it is centred in the eyepiece (or red-dot finder).
+- Path 1, "What am I on?" (Align and Observe): tapping a candidate no longer aligns or syncs at once; `confirmCentred`
+  asks "Align on Betelgeuse? Only if Betelgeuse is in the middle of the eyepiece right now…" with "Betelgeuse is
+  centred: align" / "Not yet". Same for sync once aligned.
+- Path 2: "Choose any star yourself" used to align on a tap. Now the tap makes that star the one to go to
+  (`assist.pick`, used by `suggestedStar`): the arrow and chart guide to it, and the action-bar button names it,
+  "Betelgeuse is centred: align". The guided step's button is named the same way.
+- Checked in a desktop browser with simulated sensors. Not on a phone.
+
 ## Build 171 (Dec 7): the forecast shows at once, and says when it is loading
 - Asked for: "Why is the hourly forecast so slow to come up? can we cache it ..." then "just the first [the saved copy]
   ... give the user the impression that the data is being retrieved.. even if the affected tiles are blank until it is

@@ -1952,6 +1952,8 @@ function alignCands() {
 }
 function alignNeeded() { return profile().cal || !state.calibrate ? 1 : 2; }
 function suggestedStar() {
+  // Build 172: a star the user chose from the list becomes the one to go to (it is not aligned on until they say it is centred).
+  if (assist.pick) { const o = alignCands().find((x) => x.key === assist.pick); if (o && !align.obs.some((x) => x.key === o.key)) return o; assist.pick = null; }
   const first = align.obs.length ? sky.objects.find((x) => x.key === align.obs[0].key) : null;
   const L = pickStars(alignCands().filter((s) => !assist.skip.has(s.key) && !align.obs.some((o) => o.key === s.key)), first && { ...first, alt: first.alt, az: first.az });
   return L[0] || pickStars(alignCands().filter((s) => !align.obs.some((o) => o.key === s.key)))[0] || null;
@@ -1965,6 +1967,17 @@ function starHelp(s) {
  * Add a star (or planet) to the alignment. Checks the tilt and, for a second star, the angle between them; a mismatch
  * shows "Is that X?" on the Align page. opt.stay: stay on the current page when the alignment completes.
  */
+/**
+ * Build 172 (asked for: "align on this" confirmations, so the order is right): before any alignment star or sync is
+ * taken from a guess ("What am I on?"), ask the one question that matters: is it centred in the eyepiece right now?
+ */
+function confirmCentred(o, verb, go) {
+  dlgCard().innerHTML = `<h3 style="margin-top:0">${esc(cap1(verb))} on ${esc(o.label)}?</h3>
+    <p>Only if <b>${esc(o.label)}</b> is in the middle of the eyepiece right now. If it isn't, centre it first (the red-dot finder gets it close), then tap below.</p>
+    <div class="btnrow"><button id="cc-yes" class="primary">${esc(o.label)} is centred: ${esc(verb)}</button><button id="cc-no">Not yet</button></div>`;
+  $('#cc-yes').onclick = () => { closeDlg(); go(); }; $('#cc-no').onclick = closeDlg;
+  dlg().classList.remove('hidden');
+}
 function addAlignStar(o, force, opt = {}) {
   const c = profile().cal;
   const rerender = () => (tab === 'align' ? renderAlign() : showTab('align'));
@@ -2036,8 +2049,10 @@ function openWhatsThis(from = tab) {
       <div class="btnrow"><button id="wt-again">Look again</button><button id="wt-close">Close</button></div>`;
     dlgCard().querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => {
       const o = sky.objects.find((x) => x.key === b.dataset.wk); closeDlg(); if (!o) return;
-      if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
-      else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
+      confirmCentred(o, needAlign ? 'align' : 'sync', () => {
+        if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
+        else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
+      });
     });
     dlgCard().querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; draw(); });
     $('#wt-again').onclick = draw; $('#wt-close').onclick = closeDlg;
@@ -2210,7 +2225,7 @@ function renderAlign() {
       <div class="alguide" id="a-guide" aria-live="polite"><svg viewBox="0 0 100 100" class="alarrow" id="a-arrow" aria-hidden="true"><path class="ar" d="M50 6 L84 46 L62 46 L62 94 L38 94 L38 46 L16 46 Z"/><g class="ok"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="8"/></g></svg><div><div class="algbig" id="a-live">Waiting for sensors…</div><div class="small" id="a-sub">${esc(s.label)}</div></div></div>
       <canvas id="a-chart" class="chart" width="600" height="600"></canvas>
       ${done === 0 ? finderHowHTML(s.label, !profile().finder, 'a-finck') : ''}
-      <p class="muted small">Get it in the red-dot finder first, then centre it in the eyepiece and tap <b>It's centred</b>. Not sure it's the right star? Tap <b>Different star</b>.</p>`;
+      <p class="muted small">Get it in the red-dot finder first, then centre it in the eyepiece and tap <b>${esc(s.label)} is centred</b>. Not sure it's the right star? Tap <b>Different star</b>.</p>`;
   } else if (done >= need) {
     assistHTML = `<div class="card"><b>✓ Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')}.</b>
       ${f.solvedAxis && !c ? '<div class="btnrow"><button id="savecal2">Remember how the phone sits — next time one star is enough</button></div>' : ''}<p class="muted small">Tap Sync on anything you centre to keep it accurate. Before a long push, the app suggests a star to check on the way.</p>
@@ -2223,7 +2238,7 @@ function renderAlign() {
     ${state.mounting === 'camera' && state.mode !== 'compass' ? `<div class="card"><b>Your phone looks along the tube</b><p class="muted small" style="margin:4px 0 8px">The camera can do this for you: no star to find or centre.</p><button id="a-cam" class="primary">${profile().camBore ? 'Align with the camera' : 'Line up and align with the camera'}</button></div>` : ''}
     ${state.mode === 'compass' ? `<p class="muted">Compass mode is on: azimuth comes from the magnetometer. Star alignment below uses the gyro instead and is usually more accurate — switch in Setup.</p>` : ''}
     ${assistHTML}
-    ${assist.pending ? '' : `<div class="card whatcard"><div><b class="chead">Already on something bright?</b><div class="muted small">A planet or bright star you know. Centre it and the app will guess which one it is.</div></div><button id="a-what">What am I on?</button></div>`}
+    ${assist.pending ? '' : `<div class="card whatcard"><div><b class="chead">Already on something bright?</b><div class="muted small">Already have a planet or bright star centred in the eyepiece? The app will guess which one it is, then ask you to confirm.</div></div><button id="a-what">What am I on?</button></div>`}
     <details class="more" id="a-tools" ${state.alignTools ? 'open' : ''}><summary>Details and tools</summary>
     ${done ? `<p class="muted small">How well each star fits the alignment${f ? ` (overall ${fmt.am(f.rms * 60)}; ′ is a sixtieth of a degree)` : ''}. Tap ✕ to drop one.</p><table class="res"><tr><th>Star</th><th>Height</th><th>Off by</th><th></th></tr>${align.obs.map((o, i) => `<tr><td>${esc(o.label)}</td><td>${o.alt.toFixed(0)}°</td><td>${f ? fmt.am(f.resid[i] * 60) : ''}</td><td><button data-del="${i}">✕</button></td></tr>`).join('')}</table>` : ''}
     ${align.confirm.length ? `<div class="card"><h3 style="margin-top:0">Sky consistency</h3>
@@ -2239,10 +2254,10 @@ function renderAlign() {
     </div>
     <label class="row"><span>Work out how the phone sits on the tube (needs 2+ stars)</span><input type="checkbox" id="cal" ${state.calibrate ? 'checked' : ''}></label>
     </details>
-    <details class="more"><summary>Choose any star yourself</summary>
+    <details class="more"><summary>Choose any star yourself (it becomes the star to go to)</summary>
     <ul class="list">${alignCands().sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9)).map((o) => `<li data-k="${esc(o.key)}"><div class="main"><div class="t1">${esc(o.label)}</div><div class="t2">${esc(o.sub || '')}</div></div><div class="r num">mag ${(+o.mag).toFixed(1)}</div><div class="r num" style="min-width:64px">${o.alt.toFixed(0)}° ${compassName(o.az)}</div></li>`).join('')}</ul></details>
     </details>
-    ${s && !assist.pending ? '<div class="actionbar"><button id="a-ok" class="primary wide">It\'s centred</button><button id="a-skip">Different star</button></div>' : ''}`;
+    ${s && !assist.pending ? `<div class="actionbar"><button id="a-ok" class="primary wide">${esc(s.label)} is centred: align</button><button id="a-skip">Different star</button></div>` : ''}`;
   bindBack(el);
   $('#a-tools').ontoggle = (e) => { state.alignTools = e.target.open; save(); };
   if ($('#a-find')) $('#a-find').onclick = () => showTab('find');
@@ -2252,7 +2267,7 @@ function renderAlign() {
   if ($('#a-cam')) $('#a-cam').onclick = () => { if (!camWiz && !profile().camBore) camWiz = { step: 'start', star: null }; showTab('camera'); };
   const addStar = (o, force) => addAlignStar(o, force);
   if ($('#a-ok')) $('#a-ok').onclick = () => addStar(s);
-  if ($('#a-skip')) $('#a-skip').onclick = () => { assist.skip.add(s.key); renderAlign(); };
+  if ($('#a-skip')) $('#a-skip').onclick = () => { assist.skip.add(s.key); if (assist.pick === s.key) assist.pick = null; renderAlign(); };
   if ($('#a-retry')) $('#a-retry').onclick = () => { assist.pending = null; renderAlign(); };
   if ($('#a-force')) $('#a-force').onclick = () => { const p = assist.pending; addStar(p.o, true); };
   $('#cal').onchange = (e) => { state.calibrate = e.target.checked; save(); refit(); renderAlign(); };
@@ -2261,7 +2276,7 @@ function renderAlign() {
   const saveTilt = () => { profile().cal = { p: model.p, q: model.q, n: align.obs.length, rms: f.rms, date: Date.now() }; save(); toast('Saved. Next session, one star is enough.'); renderAlign(); };
   $('#savecal').onclick = saveTilt; if ($('#savecal2')) $('#savecal2').onclick = saveTilt;
   el.querySelectorAll('[data-del]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); align.obs.splice(+b.dataset.del, 1); refit(); renderAlign(); });
-  el.querySelectorAll('li[data-k]').forEach((li) => li.onclick = () => addStar(sky.objects.find((x) => x.key === li.dataset.k)));
+  el.querySelectorAll('li[data-k]').forEach((li) => li.onclick = () => { assist.pick = li.dataset.k; assist.pending = null; renderAlign(); $('main').scrollTop = 0; toast(`Go to ${(sky.objects.find((x) => x.key === li.dataset.k) || {}).label}, centre it, then tap the button`); });
   el.querySelectorAll('[data-mag]').forEach((b) => b.onclick = () => { domeMag = +b.dataset.mag; renderAlign(); });
   if ($('#dome-red')) $('#dome-red').onclick = () => { state.domeRed = !state.domeRed; save(); renderAlign(); };
   renderDome();
