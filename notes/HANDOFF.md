@@ -723,6 +723,29 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 178 (Dec 8): Beginner mode, stage 2 of 3: the telescope
+- Asked for: stage 2 (red-dot finder, putting the phone on the telescope, aligning on the same target).
+- After "You found Saturn!", "Now with the telescope" starts a fresh alignment (old alignment cleared, widest eyepiece
+  chosen: the biggest focal length in the scope's list) and three sub-steps (Red dot › Phone on › Line up):
+  - Red dot (`finder`): a small tube drawing, then five numbered steps (eyepiece, switch the finder on low, both eyes
+    open, red dot on the target, look in the eyepiece; blurry is fine). "I can't" gives three tips: tiny spiral moves
+    (the eyepiece sees about a little finger's width at arm's length), focus all the way each way, and lining up the
+    finder on a far treetop in daylight.
+  - Phone on (`dock`): the telescope still points at the target, so the phone's height must match the target's
+    (gravity). Live: "The phone sits right" or "Not matching yet" with both heights; every phone position the app knows
+    is tried and one that fits is offered ("It looks like the phone sits this way: … Yes, that's how it sits", which
+    calls `setMounting`). Passing marks the position checked (`state.mountOk`) and the phone as on a telescope.
+  - Line up (`center`): "Put Saturn in the middle", then "Saturn is in the middle: line up". `bgAlign` checks the
+    height (4°) and, for the second, the angle between the two (`checkPair`), with plain explanations ("The telescope
+    hasn't moved since Saturn…"), then `addAlignStar(…, true, { stay: true })`.
+  - If two are needed (`alignNeeded()`), `bgSecond` picks an easy one 30–150° away (nearest 70°, at least 18° up, not
+    the Moon) and the Red dot and Line up steps repeat for it ("One more: Capella", found by eye first).
+  - "Your telescope is lined up!", then "Open Observe" (the normal guided screen) until stage 3.
+- Checked in a 390 × 844 browser with simulated sensors: the whole path to a two-star alignment (Saturn, Capella); the
+  phone put flat on top while camera-forward was expected (spotted, offered, switched, passed); a "line up" tapped
+  while still on Saturn (caught); Observe afterwards reports where the telescope points. Not checked on a phone or a
+  real telescope.
+
 ## Build 177 (Dec 8): Beginner mode, stage 1 of 3
 - Asked for: an "absolute beginner" mode for anyone who doesn't really know the telescope or the night sky. Bright, easy
   targets only; walks people through everything as if they were 10; a button that starts it and can be turned off any

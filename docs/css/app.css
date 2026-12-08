@@ -1058,3 +1058,18 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgback { margin-top: 14px; }
 .bgleave { margin: 18px 0 6px; text-align: center; }
 .bgyay .lookfor { margin: 4px 0 12px; }
+
+/* Build 178: beginner mode, stage 2 */
+.bgsub { display: flex; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 14px; color: var(--dim); }
+.bgsub span.on { color: var(--hi); font-weight: 700; }
+.bgsub span.done { color: var(--fg); }
+.bgsub i { font-style: normal; opacity: .6; }
+.bgtube { display: block; width: 100%; max-width: 300px; margin: 4px auto 8px; color: var(--fg); }
+.bgsteps-list { padding-left: 22px; margin: 6px 0 12px; }
+.bgsteps-list li { margin: 0 0 8px; line-height: 1.4; }
+.bgwhy ul { padding-left: 20px; margin: 6px 0; }
+.bgwhy li { margin-bottom: 6px; }
+.bgmount { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+.bgmount .muted { grid-column: 1 / -1; }
+.bgcentre { display: flex; align-items: center; gap: 12px; margin: 8px 0; color: var(--fg); }
+.bgcentre svg { width: 96px; height: 96px; flex: none; }

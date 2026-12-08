@@ -4952,8 +4952,19 @@ function bgWhat(o) {
   const kind = o.planet ? `a planet. It looks like a ${['Venus', 'Jupiter'].includes(o.id) ? 'very bright' : 'bright'} dot that shines steadily: stars twinkle, planets mostly don't` : `a star. It looks like a bright dot that twinkles`;
   return `${o.label} is ${kind}${col ? `, and it is a little ${col}` : ''}. It is ${['Venus', 'Jupiter'].includes(o.id) ? 'the brightest dot in that part of the sky' : 'one of the brightest dots in that part of the sky'}.`;
 }
-const bgT = () => (bg && bg.list[bg.i]) || null;
+const bgT = () => (!bg ? null : bg.cur ? sky.objects.find((x) => x.key === bg.cur) || null : bg.list[bg.i] || null);
+/** The eyepiece to start with: the biggest number (lowest power, widest view). */
+function bgWideEp() { const E = profile().eyepieces; let k = 0; E.forEach((e, i) => { if (e.fl > E[k].fl) k = i; }); return { k, e: E[k] }; }
+/** A second easy target for the two-star alignment: well away from the first, and not too low. */
+function bgSecond(first) {
+  const far = (o) => sepDeg(o.alt, o.az, first.alt, first.az);
+  return bgTargets().filter((o) => o.key !== first.key && o.id !== 'Moon' && o.alt >= 18 && far(o) >= 30 && far(o) <= 150).sort((a, b) => Math.abs(far(a) - 70) - Math.abs(far(b) - 70))[0] || null;
+}
+const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+  <rect x="30" y="52" width="170" height="34" rx="5" transform="rotate(-18 115 69)"/><rect x="92" y="28" width="34" height="14" rx="3" transform="rotate(-18 115 69)"/><path d="M196 27 l14 -5" transform="rotate(0)"/></g>
+  <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
 const BG_STEPS = ['Your eyes', 'Your phone', 'The telescope'];
+const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgStepChip = (n) => `<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
@@ -5003,8 +5014,48 @@ function renderBeginner() {
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${esc(t.label)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
       ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
-      <div class="card"><b>Next: the telescope</b><p>Next comes the red-dot finder, then putting the phone on the telescope. Those beginner steps are coming in the next update. For now you can try another one, or leave beginner mode and use the normal screens.</p></div>
-      <div class="btnrow">${bg.list.length > 1 ? `<button class="primary" id="bg-next">Find something else</button>` : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+      <div class="btnrow"><button class="primary big" id="bg-scope">Now with the telescope</button></div>
+      <div class="btnrow">${bg.list.length > 1 ? `<button id="bg-next">Find something else</button>` : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+  } else if (bg.step === 'finder') {
+    const ep = bgWideEp(), sec = bg.second;
+    h = `${bgStepChip(2)}${bgSubChip(0)}<h2>${sec ? `One more: ${esc(t.label)}` : `Point the telescope at ${esc(t.label)}`}</h2>
+      ${sec ? `<p class="bglead">The app learns exactly how the phone sits from two things far apart. ${esc(t.label)} is ${bgDir(t.az)}, ${bgFists(t.alt)}. Find it with your eyes first.</p><p>${esc(bgWhat(t))}</p>` : ''}
+      ${TUBE_SVG}
+      <ol class="bgsteps-list">
+        ${sec ? '' : `<li>Put the <b>${esc(ep.e.name)}</b> eyepiece in. The biggest number gives the widest view, which makes things easiest to find.</li>`}
+        <li>Switch on the <b>red-dot finder</b>: the little window on top of the tube. Turn the brightness low.</li>
+        <li>Stand behind it and look through the little window with <b>both eyes open</b>. You'll see a red dot floating on the sky.</li>
+        <li>Push the telescope gently until the red dot sits right on ${esc(t.label)}.</li>
+        <li>Now look in the eyepiece. You should see a bright blob. Blurry is fine for now.</li>
+      </ol>
+      ${bg.why ? `<div class="card bgwhy"><b>Not in the eyepiece? That's normal at first.</b><ul>
+        <li>The eyepiece sees a tiny patch of sky, about the width of your little finger held at arm's length. Make very small moves in a slow spiral around where the red dot points.</li>
+        <li>Very blurry things can be hard to spot: turn the focus knob slowly all the way one way, looking as you go, then the other way.</li>
+        <li>The red dot may not be lined up with the telescope. In daylight, point the telescope (using the eyepiece) at the top of a far-away tree or pole, then turn the finder's two little knobs until the red dot sits on the same spot.</li></ul>
+        <div class="btnrow"><button id="bg-retry">Try again</button></div></div>`
+      : `<div class="btnrow"><button class="primary big" id="bg-inep">I can see it in the eyepiece</button><button id="bg-noep">I can't</button></div>`}
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'dock') {
+    h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
+      <p class="bglead">Without moving the telescope, put the phone in its holder. The app will check that it sits the right way.</p>
+      <div class="card bgmount"><span class="muted small">The app expects</span><b>${esc(MOUNTINGS[state.mounting].label)}</b><button class="mini" id="bg-mpick">Change</button></div>
+      ${bg.pick ? `<div class="card">${mountPickerHTML()}</div>` : ''}
+      <div id="bg-live" class="bglive"></div>
+      <div class="btnrow"><button class="primary big" id="bg-docked">The phone is on, and the telescope still points at ${esc(t.label)}</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'center') {
+    h = `${bgStepChip(2)}${bgSubChip(2)}<h2>Put ${esc(t.label)} in the middle</h2>
+      <p class="bglead">Look in the eyepiece. Gently nudge the telescope until ${esc(t.label)} sits right in the middle of the view. Small, slow nudges.</p>
+      <div class="bgcentre" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="84" cy="44" r="5" fill="#ffd25a" opacity=".45"/><path d="M80 47 64 57" stroke="#ffd25a" stroke-width="2" stroke-dasharray="3 3"/><circle cx="60" cy="60" r="6" fill="#ffd25a"/></svg><span>From near the edge to the middle</span></div>
+      ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
+      <div class="btnrow"><button class="primary big" id="bg-align">${esc(t.label)} is in the middle: line up</button></div>
+      <p class="muted small">Only tap once it really is in the middle: the app uses this to learn where the telescope points.</p>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'aligned') {
+    h = `${bgStepChip(3)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>Your telescope is lined up!</h2>
+      <p class="bglead">The app now knows where your telescope points${align.obs.length > 1 ? `, from ${esc(align.obs[0].label)} and ${esc(align.obs[1].label)}` : ''}. From here it can show you which way to push to find more.</p></div>
+      <div class="card"><b>Coming next in beginner mode</b><p>Focusing, and being guided to the next easy target. Those steps are in the next update. For now, the normal Observe screen can guide you: pick a bright target there.</p></div>
+      <div class="btnrow"><button class="primary" id="bg-observe">Open Observe</button><button id="bg-home">Beginner start</button></div>${leave}`;
   }
   L.innerHTML = h;
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
@@ -5021,9 +5072,23 @@ function renderBeginner() {
   on('#bg-cloud', () => { toast('Clouds hide everything, even for big telescopes. Try again when the sky clears.', 5000); go('home', { why: false }); });
   L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go(bg.step === 'aim' ? 'quiz' : 'eyes'));
+  on('#bg-back', () => go({ aim: 'quiz', quiz: 'eyes', finder: bg.second ? 'center' : 'yay', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
-  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('eyes', { done: null, why: false }); });
+  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('eyes', { done: null, why: false, cur: null, second: false }); });
+  on('#bg-scope', () => {
+    // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
+    align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
+    state.ep = bgWideEp().k; save(); go('finder', { cur: t.key, second: false, why: false, done: null, pick: false });
+  });
+  on('#bg-inep', () => go(bg.second ? 'center' : 'dock', { why: false, done: null }));
+  on('#bg-noep', () => go('finder', { why: true }));
+  on('#bg-retry', () => go('finder', { why: false }));
+  on('#bg-mpick', () => { bg.pick = !bg.pick; renderBeginner(); });
+  if (bg.pick) wireMountPicker(L, () => { bg.pick = false; renderBeginner(); });
+  on('#bg-docked', bgCheckDock);
+  L.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); });
+  on('#bg-align', bgAlign);
+  on('#bg-observe', () => { bgStop(); $('#gate').classList.add('hidden'); showTab('push'); });
   applyTheme();
   bgStart();
 }
@@ -5047,6 +5112,7 @@ function bgTick() {
     el.innerHTML = `<div class="bgarrow"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${Math.abs(rot) < 15 ? `${esc(t.label)} is straight ahead of you, ${bgFists(t.alt)}` : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>`;
     return;
   }
+  if (bg.step === 'dock') { el.innerHTML = bgDockHTML(bgDockRead(), t); el.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); }); return; }
   if (bg.step !== 'aim') return;
   if (!ph) { el.innerHTML = `<p class="bgsay">${sensorsWaiting() ? 'Starting the phone\'s motion sensors…' : 'The phone\'s motion sensors are off. Go back to the start screen and tap a button there to switch them on.'}</p>`; return; }
   const sep = (a) => (a.az == null ? null : sepDeg(a.alt, a.az, t.alt, t.az));
@@ -5096,7 +5162,50 @@ function bgFound(how, ph) {
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && (bg.step === 'eyes' || bg.step === 'aim')) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'aim', 'dock'].includes(bg.step)) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
+/**
+ * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
+ * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
+ * way: each of the app's phone positions is tried, and one that fits is offered.
+ */
+function bgDockRead() {
+  if (!sensors || !sensors.fresh()) return null;
+  const t = bgT(), R = avgR(state.smooth) || sensors.R, altOf = (k) => altAzFromVec(mulMV(R, MOUNTINGS[k].d)).alt;
+  const cur = altOf(state.mounting), fits = Object.keys(MOUNTINGS).filter((k) => Math.abs(altOf(k) - t.alt) < 5);
+  const same = (a, b) => MOUNTINGS[a].d.join() === MOUNTINGS[b].d.join();
+  const other = Math.abs(cur - t.alt) < 5 ? null : fits.find((k) => !same(k, state.mounting)) || null;
+  return { cur, ok: Math.abs(cur - t.alt) < 5, other };
+}
+function bgDockHTML(d, t) {
+  if (!d) return `<p class="bgsay small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'The motion sensors are off: go back to the start screen and tap a button there.'}</p>`;
+  if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">It reads ${Math.round(d.cur)}° up, and ${esc(t.label)} is ${Math.round(t.alt)}° up.</p></div></div>`;
+  const deg = (a) => (Math.round(a) < 0 ? `${-Math.round(a)}° below the horizon` : `${Math.round(a)}° up`);
+  return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">The phone reads ${deg(d.cur)}, but the telescope points at ${esc(t.label)}, ${Math.round(t.alt)}° up.${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
+    ${d.other ? `<div class="card"><b>It looks like the phone sits this way:</b><p>${esc(MOUNTINGS[d.other].label)}</p><div class="btnrow"><button class="primary" data-bgmount="${d.other}">Yes, that's how it sits</button></div></div>` : ''}`;
+}
+function bgCheckDock() {
+  const t = bgT(), d = bgDockRead();
+  if (!d || !d.ok) { const el = $('#bg-live'); if (el) el.innerHTML = bgDockHTML(d, t); return; }
+  state.handheld = false; state.mountSet = true; state.mountOk = { mount: state.mounting, t: Date.now() }; save();
+  bg.step = 'center'; bg.done = null; renderBeginner(); $('#gate').scrollTop = 0;
+}
+/** "It's in the middle": check the height against the object (and the pair, for the second), then align on it. */
+function bgAlign() {
+  const t = bgT(), ob = makeObs(t);
+  if (!ob) { bg.done = 'The motion sensors aren\'t on yet. Go back to the start screen and tap a button there.'; renderBeginner(); return; }
+  const raw = altAzFromVec(mulMV(ob.R, model.axis())), ca = checkAltitude(raw.alt, ob.alt, 4);
+  if (!ca.ok) { bg.done = `<b>Hmm.</b> The phone says the telescope points ${Math.round(raw.alt)}° up, but ${esc(t.label)} is ${Math.round(ob.alt)}° up. Is ${esc(t.label)} really the one in the eyepiece? Did the phone slip in its holder? Check, then try again.`; renderBeginner(); return; }
+  if (align.obs.length) {
+    const p0 = align.obs[0], r0 = altAzFromVec(mulMV(p0.R, model.axis())), cp = checkPair(r0, raw, { alt: p0.alt, az: p0.az }, { alt: ob.alt, az: ob.az });
+    if (!cp.ok) { bg.done = cp.measured < 3 ? `<b>Hmm.</b> The telescope hasn't moved since ${esc(p0.label)}. Point it at ${esc(t.label)} with the red-dot finder first, then put ${esc(t.label)} in the middle of the eyepiece.`
+      : `<b>Hmm.</b> The telescope moved ${Math.round(cp.measured)}° from ${esc(p0.label)}, but ${esc(t.label)} is ${Math.round(cp.expected)}° from it. One of the two may have been a different star. Check the eyepiece and try again.`; renderBeginner(); return; }
+  }
+  addAlignStar(t, true, { stay: true });
+  if (align.obs.length >= alignNeeded()) { bg.step = 'aligned'; bg.done = null; bgStop(); renderBeginner(); $('#gate').scrollTop = 0; return; }
+  const s2 = bgSecond(t);
+  if (!s2) { bg.done = `Lined up on ${esc(t.label)}. The app needs one more bright thing far from it, and none is up right now: try again a little later.`; renderBeginner(); return; }
+  Object.assign(bg, { step: 'finder', cur: s2.key, second: true, why: false, done: null }); renderBeginner(); $('#gate').scrollTop = 0;
+}
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
 function renderLaunch() {
