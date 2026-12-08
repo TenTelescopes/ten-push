@@ -25,6 +25,8 @@ A phone app for hand-guided telescopes. The phone rides on the telescope, and th
 how far, to reach the target you picked. It is made for Ten Telescopes' **Skyward 150 Compact** and
 **Skyward 200 Visual**, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
 With no telescope at all, hold the phone up to the sky and it shows what is there.
+New to all of it? **Beginner mode** (a button on the start screen) picks the brightest, easiest things up tonight and goes
+step by step: find it with your eyes, then point the phone at it. The telescope steps are being added next.
 
 **Status: beta.** The [web app](https://tentelescopes.github.io/skyward-pushto/) is the version to test (GitHub Pages, served from `docs/`). An iPhone app (the same code in a Capacitor shell) is in
 TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated

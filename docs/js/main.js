@@ -4901,9 +4901,208 @@ function showStart(keepStage = false) { if (!keepStage) launchStage = null; $('#
 // as a list of stars to switch on or off, ending in the Start button. `launchStage` is the activity whose start-up
 // screen is showing, or null for the main one.
 let launchStage = null;
+
+// ---------------------------------------------------------------- beginner mode (Build 177, stage 1 of 3)
+/**
+ * Asked for: an "absolute beginner" mode for anyone who doesn't really know the telescope or the night sky. It only picks
+ * bright, easy targets and walks through everything as if to a 10-year-old. It is switched on from the start screen and
+ * off at any time ("Leave beginner mode"), and while it is on, the start screen is its own.
+ * Stage 1 (this build): the beginner start screen, "find it with your eyes" and "point your phone at it" (with a check
+ * that the person knows which part of the phone points, and the sensors compared with where the target really is).
+ * Stage 2: the red-dot finder, putting the phone on the telescope and aligning on the same target. Stage 3: focusing,
+ * the next easy target, and the advanced parts of the app tucked away.
+ *
+ * While held in the hand, the phone is read as a camera (the back points at the target) whatever the telescope mounting
+ * is set to: that is how a newcomer naturally aims a phone. Height comes from gravity and is good to a degree or two;
+ * direction comes from the compass, often 10–20° off (more near cars, railings or a telescope), so the check is strict
+ * on height and loose on direction, and says so.
+ */
+let bg = null;                                     // { step, list, i, quiz, why, done, hold } while beginner mode is showing
+const BG_DIR = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
+const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
+/** "about 3 fists up": a fist held at arm's length covers about 10° of sky. */
+function bgFists(alt) {
+  if (alt >= 75) return 'almost straight up, over your head';
+  if (alt < 8) return 'very low, just above the ground (less than one fist up)';
+  const f = Math.round(alt / 10 * 2) / 2;
+  return `about ${f === 1 ? 'one fist' : `${String(f).replace('.5', '½')} fists`} up from the horizon`;
+}
+/** Tonight's (or right now's) easy targets: the Moon, the bright planets, and the brightest stars, high enough to see past trees. */
+function bgTargets() {
+  refreshSky(true);
+  const sun = sky.sunAlt(), mi = sky.moonInfo(), maxMag = sun > -6 ? -3.5 : sun > -12 ? 0.5 : 1.0;
+  const list = sky.objects.filter((o) => {
+    if (o.alt == null || o.alt < 12) return false;
+    if (o.planet) {
+      if (o.id === 'Moon') return mi.frac >= 0.08;
+      // In daylight only the Moon: Venus can be seen by day, but it is hard to find and never far from the Sun.
+      if (sun > -1) return false;
+      const ss = sky.sunAltAz(), farSun = sepDeg(o.alt, o.az, ss.alt, ss.az) > 20;
+      return farSun && ['Venus', 'Jupiter', 'Saturn', 'Mars'].includes(o.id) && o.mag != null && o.mag <= Math.max(maxMag, o.id === 'Saturn' ? 1.3 : 1.0) && (sun < -6 || o.mag <= -3.5);
+    }
+    return !o.twin && o.key.startsWith('st:') && o.mag != null && o.mag <= maxMag;
+  });
+  // The Moon first, then planets (steady, and a telescope shows them as worlds: Saturn's rings, Jupiter's moons), then stars
+  const score = (o) => (o.id === 'Moon' ? -99 : o.planet ? o.mag - 2 : o.mag) + (o.alt < 20 ? 0.6 : 0) + (o.alt > 75 ? 0.4 : 0);
+  return list.sort((a, b) => score(a) - score(b)).slice(0, 6);
+}
+function bgWhat(o) {
+  if (o.id === 'Moon') return 'The Moon. You can\'t miss it!';
+  const col = { Mars: 'orange-red', Betelgeuse: 'orange', Arcturus: 'orange', Aldebaran: 'orange', Antares: 'orange-red', Capella: 'yellowish', Sirius: 'blue-white', Vega: 'blue-white', Rigel: 'blue-white' }[o.label];
+  const kind = o.planet ? `a planet. It looks like a ${['Venus', 'Jupiter'].includes(o.id) ? 'very bright' : 'bright'} dot that shines steadily: stars twinkle, planets mostly don't` : `a star. It looks like a bright dot that twinkles`;
+  return `${o.label} is ${kind}${col ? `, and it is a little ${col}` : ''}. It is ${['Venus', 'Jupiter'].includes(o.id) ? 'the brightest dot in that part of the sky' : 'one of the brightest dots in that part of the sky'}.`;
+}
+const bgT = () => (bg && bg.list[bg.i]) || null;
+const BG_STEPS = ['Your eyes', 'Your phone', 'The telescope'];
+const bgStepChip = (n) => `<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
+function renderBeginner() {
+  const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
+  if (!bg) bg = { step: 'home', list: bgTargets(), i: 0 };
+  const t = bgT(), sun = sky.sunAlt(), leave = '<div class="bgleave"><button class="mini" id="bg-leave">Leave beginner mode</button></div>';
+  const sunNote = sun > -1 ? '<div class="sunsafe"><b>Never point a telescope, binoculars or your phone\'s camera at the Sun.</b> It can blind you in a moment.</div>' : '';
+  let h = '';
+  if (bg.step === 'home') {
+    const nt = sky.night();
+    h = `<div class="lhead"><h1>Beginner <span>mode</span></h1></div>
+      <p class="bglead">Let's find something amazing in the sky, one small step at a time: first with your eyes, then with your phone, then with the telescope.</p>
+      ${sunNote}
+      ${bg.list.length ? `<h3>Easiest to see right now</h3><div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
+        <div class="btnrow"><button class="primary big" id="bg-go">Let's find ${esc(bg.list[bg.i].label)}</button></div>`
+      : `<div class="card"><b>${sun > -1 ? 'Nothing easy is up in daylight right now.' : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b><p>${sun > -1 && nt && nt.set ? `Come back after sunset (${hm(nt.set)}). The first bright planets and stars show up about half an hour later.` : sun > -10 && nt && nt.naut ? `The first bright planets and stars show up as it darkens. Try again around ${hm(nt.naut)}.` : 'Try again in an hour: the sky turns, and new things rise in the east.'}</p></div>
+        <div class="btnrow"><button id="bg-again">Look again</button></div>`}
+      ${leave}`;
+  } else if (bg.step === 'eyes') {
+    h = `${bgStepChip(0)}<h2>Find ${esc(t.label)} with your eyes</h2>
+      ${sunNote}
+      <div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
+      <div id="bg-live" class="bglive"></div>
+      <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>
+      <p>${esc(bgWhat(t))}</p>
+      ${bg.why ? `<div class="card bgwhy"><b>That's OK. What's happening?</b>
+        <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me with the phone</button><button id="bg-cloud">It's cloudy</button></div></div>`
+      : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I can see it!</button><button id="bg-cant">I can't see it</button></div>`}
+      <div class="bgback"><button class="mini" id="bg-home">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'quiz') {
+    const opts = [['top', 'The top edge', '<rect x="20" y="8" width="24" height="44" rx="4"/><path d="M32 2v-0" /><path d="M26 4l6-6 6 6" transform="translate(0 4)"/>'],
+      ['back', 'The back (the camera side)', '<rect x="20" y="8" width="24" height="44" rx="4"/><circle cx="27" cy="15" r="3"/>'],
+      ['screen', 'The screen', '<rect x="20" y="8" width="24" height="44" rx="4"/><rect x="23" y="12" width="18" height="34" rx="1"/>']];
+    h = `${bgStepChip(1)}<h2>Now let's use your phone</h2>
+      <p class="bglead">Quick question: to point your phone at ${esc(t.label)}, which part of the phone should face ${esc(t.label)}?</p>
+      <div class="bgquiz">${opts.map(([k, l, svg]) => `<button data-bgq="${k}" class="${bg.quiz === k ? (k === 'back' ? 'right' : 'wrong') : ''}"><svg viewBox="0 0 64 60" aria-hidden="true">${svg}</svg><span>${l}</span></button>`).join('')}</div>
+      ${bg.quiz === 'back' ? `<div class="card bgok"><b>Yes!</b> Hold it up as if you're taking a photo of ${esc(t.label)}: the screen faces you, the back of the phone faces ${esc(t.label)}.</div><div class="btnrow"><button class="primary big" id="bg-aim">Point my phone</button></div>`
+      : bg.quiz ? `<div class="card bgno"><b>Not quite.</b> ${bg.quiz === 'top' ? 'The top edge is how you point a TV remote, but this app reads the phone like a camera.' : 'If the screen faces the sky, you can\'t see it!'} Think of taking a photo: which side has the camera?</div>` : ''}
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'aim') {
+    h = `${bgStepChip(1)}<h2>Point your phone at ${esc(t.label)}</h2>
+      <p class="bglead">Hold the phone up like a camera. Screen toward you, back of the phone toward ${esc(t.label)}. ${esc(t.label)} is ${bgDir(t.az)}, ${bgFists(t.alt)}.</p>
+      <div id="bg-live" class="bglive aim"></div>
+      ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
+      <div class="btnrow"><button class="${bg.done ? '' : 'primary big'}" id="bg-there">I'm pointing right at it</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'yay') {
+    h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${esc(t.label)}!</h2>
+      <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
+      ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
+      <div class="card"><b>Next: the telescope</b><p>Next comes the red-dot finder, then putting the phone on the telescope. Those beginner steps are coming in the next update. For now you can try another one, or leave beginner mode and use the normal screens.</p></div>
+      <div class="btnrow">${bg.list.length > 1 ? `<button class="primary" id="bg-next">Find something else</button>` : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+  }
+  L.innerHTML = h;
+  const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
+  const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
+  on('#bg-leave', () => { state.beginner = false; save(); bg = null; bgStop(); renderLaunch(); $('#gate').scrollTop = 0; toast('Beginner mode is off. Turn it back on from the start screen.'); });
+  L.querySelectorAll('[data-bgi]').forEach((b) => b.onclick = () => { bg.i = +b.dataset.bgi; renderBeginner(); });
+  on('#bg-go', () => { initSound(); warmSensors(); go('eyes', { why: false }); });
+  on('#bg-again', () => { bg = null; renderBeginner(); });
+  on('#bg-home', () => { bg.list = bgTargets(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
+  on('#bg-see', () => go('quiz', { quiz: null }));
+  on('#bg-cant', () => go('eyes', { why: true }));
+  on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('eyes', { why: false }); });
+  on('#bg-help', () => go('quiz', { quiz: null, why: false }));
+  on('#bg-cloud', () => { toast('Clouds hide everything, even for big telescopes. Try again when the sky clears.', 5000); go('home', { why: false }); });
+  L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
+  on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
+  on('#bg-back', () => go(bg.step === 'aim' ? 'quiz' : 'eyes'));
+  on('#bg-there', bgCheckAim);
+  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('eyes', { done: null, why: false }); });
+  applyTheme();
+  bgStart();
+}
+/** Where the phone's back, top edge and screen point (compass direction, so rough), or null. */
+function bgPhone() {
+  if (!sensors || !sensors.fresh()) return null;
+  const R = avgR(state.smooth) || sensors.R, co = sensors.compassOffset(), off = co == null ? null : co + (state.compassCorr || 0);
+  const dir = (d) => { const v = altAzFromVec(mulMV(R, d)); return { alt: v.alt, az: off == null ? null : wrap360(v.az + off) }; };
+  return { back: dir(MOUNTINGS.camera.d), top: dir([0, 1, 0]), screen: dir(MOUNTINGS.camera.d.map((x) => -x)), compass: off != null };
+}
+const BG_ALT_OK = 6, BG_AZ_OK = 20;
+/** The live part of the eyes and phone steps, redrawn about 6 times a second. */
+function bgTick() {
+  const el = $('#bg-live'), t = bgT();
+  if (!el || !t || !state.beginner || $('#gate').classList.contains('hidden')) return;
+  const ph = bgPhone();
+  if (bg.step === 'eyes') {
+    if (!ph || !ph.compass) { el.innerHTML = ''; return; }
+    if (Math.abs(ph.top.alt) > 35) { el.innerHTML = '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
+    const rot = wrap180(t.az - ph.top.az);
+    el.innerHTML = `<div class="bgarrow"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${Math.abs(rot) < 15 ? `${esc(t.label)} is straight ahead of you, ${bgFists(t.alt)}` : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>`;
+    return;
+  }
+  if (bg.step !== 'aim') return;
+  if (!ph) { el.innerHTML = `<p class="bgsay">${sensorsWaiting() ? 'Starting the phone\'s motion sensors…' : 'The phone\'s motion sensors are off. Go back to the start screen and tap a button there to switch them on.'}</p>`; return; }
+  const sep = (a) => (a.az == null ? null : sepDeg(a.alt, a.az, t.alt, t.az));
+  const dAlt = t.alt - ph.back.alt, dAz = ph.compass ? wrap180(t.az - ph.back.az) : null;
+  // the two common mix-ups: aiming with the top edge, or with the screen
+  let say, sub = '', rot = null, good = false;
+  if (ph.compass && sep(ph.screen) < 25) { say = 'The screen is facing it'; sub = 'Turn the phone around: the screen faces you, the back faces ' + esc(t.label) + '.'; }
+  else if (Math.abs(ph.top.alt - t.alt) < 8 && Math.abs(dAlt) > 25 && (!ph.compass || sep(ph.top) < 30)) { say = 'The top edge is pointing at it'; sub = 'Hold the phone up like a camera instead, so the back of the phone faces ' + esc(t.label) + '.'; }
+  else if (ph.back.alt < -10) { say = 'You\'re pointing at the ground'; sub = `${esc(t.label)} is ${bgFists(t.alt)}. Tip the phone up.`; rot = 0; }
+  else {
+    const azOk = dAz == null || Math.abs(dAz) < BG_AZ_OK, altOk = Math.abs(dAlt) < BG_ALT_OK;
+    good = altOk && azOk;
+    if (good) { say = 'Right on it!'; sub = dAz == null ? `The height is right. This phone has no compass reading, so face ${bgDir(t.az)} yourself.` : 'Hold it there.'; }
+    else if (!altOk && (azOk || Math.abs(dAlt) > Math.abs(dAz || 0) * 0.8)) { say = dAlt > 0 ? (dAlt > 15 ? 'Tip the phone up' : 'A little higher') : (dAlt < -15 ? 'Tip the phone down' : 'A little lower'); rot = dAlt > 0 ? 0 : 180; }
+    else { say = dAz > 0 ? (dAz > 45 ? 'Turn right' : 'A little to the right') : (dAz < -45 ? 'Turn left' : 'A little to the left'); rot = dAz > 0 ? 90 : -90; }
+  }
+  bg.hold = good ? (bg.hold || Date.now()) : 0;
+  const near = dAz == null ? Math.abs(dAlt) : Math.hypot(dAlt, dAz * Math.cos(t.alt * D2R));
+  const warm = Math.max(0, Math.min(1, 1 - near / 60));
+  el.innerHTML = `<div class="bgaim${good ? ' good' : ''}">${good ? '<div class="bgtick" aria-hidden="true">✓</div>' : rot != null ? `<svg class="bgarr" viewBox="0 0 100 100" style="transform:rotate(${rot}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg>` : '<div class="bgtick warn" aria-hidden="true">!</div>'}
+    <div><p class="bgsay">${say}</p>${sub ? `<p class="small">${sub}</p>` : ''}</div></div>
+    <div class="bgwarm" aria-label="How close"><i style="width:${(warm * 100).toFixed(0)}%"></i><span>${warm > 0.9 ? 'Hot!' : warm > 0.6 ? 'Warmer' : 'Cold'}</span></div>
+    <p class="muted small">The phone thinks its back is pointing ${pointingWords(ph.back.alt, ph.back.az)}${ph.compass ? '' : ''}.</p>`;
+  if (good && Date.now() - bg.hold > 1500 && !bg.done) { if (state.sound !== false) cue.onTarget(); bgFound('auto', ph); }
+}
+/** The person says they are pointing at it: compare with the sensors and say what that shows. */
+function bgCheckAim() {
+  const t = bgT(), ph = bgPhone();
+  if (!ph) { bg.done = 'The phone\'s motion sensors aren\'t on, so it can\'t check. That\'s OK: you found it with your eyes!'; bg.step = 'yay'; renderBeginner(); return; }
+  const dAlt = ph.back.alt - t.alt;
+  if (Math.abs(dAlt) > 12) {
+    // Which mix-up? With a compass, the direction tells them apart; without one only the screen-to-sky case is clear
+    // (tipped back, the top edge can point at the right height by chance).
+    const near = (v) => (ph.compass ? sepDeg(v.alt, v.az, t.alt, t.az) < 30 : false);
+    const why = near(ph.screen) || (!ph.compass && Math.abs(ph.screen.alt - t.alt) < 10) ? ' It looks like the screen is facing it: turn the phone around, so the screen faces you.'
+      : near(ph.top) ? ' It looks like the top edge of the phone is pointing at it: hold the phone up like a camera instead.' : '';
+    bg.done = `<b>Hmm, let's check.</b> The phone thinks its back is pointing ${pointingWords(ph.back.alt, ph.back.az)}, but ${esc(t.label)} is ${bgFists(t.alt)} (${Math.round(t.alt)}°).${why} Try again, slowly.`;
+    renderBeginner(); return;
+  }
+  bgFound('said', ph);
+}
+function bgFound(how, ph) {
+  const t = bgT(), dAz = ph.compass ? wrap180(ph.back.az - t.az) : null;
+  bg.done = dAz == null ? `The height was spot on (${Math.round(ph.back.alt)}° up).`
+    : Math.abs(dAz) <= BG_AZ_OK ? `The phone agrees: ${Math.round(ph.back.alt)}° up, facing ${bgDir(ph.back.az)}.`
+    : `The height was spot on. The phone's compass said you were facing ${bgDir(ph.back.az)}, about ${Math.round(Math.abs(dAz))}° ${dAz > 0 ? 'right' : 'left'} of ${esc(t.label)}. Phone compasses are often off by this much, especially near cars, metal railings or a telescope. That's OK: on the telescope, the app learns the right direction from ${esc(t.label)} itself.`;
+  bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
+}
+let bgTimer = 0;
+function bgStart() { clearInterval(bgTimer); if (bg && (bg.step === 'eyes' || bg.step === 'aim')) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
+function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
+
 function renderLaunch() {
   if (helpFrom === 'start' || ob) return;              // the tour or the first-time set-up is open on this panel: background redraws (forecast, location) wait
-  $('#launch').classList.remove('gatehelp', 'onboard');
+  if (state.beginner) { renderBeginner(); return; }     // Build 177: beginner mode has its own start screen
+  $('#launch').classList.remove('gatehelp', 'onboard', 'beginner');
   const L = state.launch, chk = lastCheck(), sq = skyQ(), pp = planProgress();
   const V = { solid: 'solid', usable: 'usable', poor: 'poor', unsuitable: 'not suitable', incomplete: 'incomplete' };
   const status = {
@@ -4996,6 +5195,7 @@ function renderLaunch() {
     return;
   }
   $('#launch').innerHTML = `<div class="lhead"><h1>Skyward <span>Push-To</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
+    <button class="begrow" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>Beginner mode</b><span>New to telescopes or the night sky? We'll go step by step, starting with your own eyes.</span></span><span class="chev">›</span></button>
     ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
     ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()); const el = $('#l-fc'), g = $('#l-glance'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); });
       return glanceHTML(rec, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); })()}
@@ -5016,6 +5216,7 @@ function renderLaunch() {
   // The tap that opens the tour is also the user gesture the sensors need: they start quietly, so the tour's sky chart
   // follows the phone and the sensors are already on when the newcomer goes back and taps Start.
   $('#l-help').onclick = $('#l-how').onclick = openHelpFromStart;
+  $('#l-beg').onclick = () => { state.beginner = true; if (!state.welcomed) state.welcomed = true; save(); bg = null; initSound(); warmSensors(); renderLaunch(); $('#gate').scrollTop = 0; };
   if ($('#l-tour')) { $('#l-tour').onclick = openHelpFromStart; $('#l-skip').onclick = () => { state.welcomed = true; save(); renderLaunch(); }; }
   // Tapping one of the two opens its screen: Observe's start-up steps, or Plan & play.
   $('#launch').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => { launchStage = b.dataset.act; stageFrom = 'start'; renderLaunch(); $('#gate').scrollTop = 0; });
@@ -6204,10 +6405,12 @@ function runSkyCheck() {
  * device has no sensors it says nothing: the Start button asks again and explains. With ?sim it is the simulator.
  */
 let warming = null;
+/** Test hook (simulator only): point the simulated phone at an object or at alt/az. */
+const simGoto = (k, dAlt = 0, dAz = 0) => { const o = typeof k === 'string' ? sky.objects.find((x) => x.key === k || x.label === k) : null; const t = o ? sky.altAz(o) : k; if (!t) return null; const e = eulerForMounting(state.mounting, t.alt + dAlt, wrap360(sensors.trueOffset - (t.az + dAz))); sensors.alpha = e.alpha; sensors.beta = e.beta; sensors.gamma = e.gamma; return { alt: t.alt, az: t.az }; };
 function warmSensors() {
   if (warming || (sensors && sensors.started)) return;
   const s = SIM_URL ? new SimSensors() : new Sensors();
-  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) window.sim = s; return true; })
+  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; } return true; })
     .catch(() => false).finally(() => { warming = null; });
 }
 async function startSensors(sim) {
@@ -6223,7 +6426,7 @@ async function startSensors(sim) {
     if (sim) {
       window.sim = sensors; // arrow keys move the simulated scope: ←/→ azimuth, ↑/↓ altitude (Shift = fine)
       // Test hook (simulator only): point the simulated scope at an object or at alt/az.
-      window.simGoto = (k, dAlt = 0, dAz = 0) => { const o = typeof k === 'string' ? sky.objects.find((x) => x.key === k || x.label === k) : null; const t = o ? sky.altAz(o) : k; if (!t) return null; const e = eulerForMounting(state.mounting, t.alt + dAlt, wrap360(sensors.trueOffset - (t.az + dAz))); sensors.alpha = e.alpha; sensors.beta = e.beta; sensors.gamma = e.gamma; return { alt: t.alt, az: t.az }; };
+      window.simGoto = simGoto;
       window.addEventListener('keydown', (e) => {
         const st = e.shiftKey ? 0.1 : 1;
         if (e.key === 'ArrowLeft') sensors.alpha += st; else if (e.key === 'ArrowRight') sensors.alpha -= st;

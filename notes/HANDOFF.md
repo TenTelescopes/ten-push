@@ -723,6 +723,35 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 177 (Dec 8): Beginner mode, stage 1 of 3
+- Asked for: an "absolute beginner" mode for anyone who doesn't really know the telescope or the night sky. Bright, easy
+  targets only; walks people through everything as if they were 10; a button that starts it and can be turned off any
+  time; hides the advanced parts; its own start screen; confirm with your own eyes first; then point the phone (checking
+  that they understand which way the phone points, against the sensors); later dock the phone and keep helping.
+  Bryan chose the name "Beginner mode", a start-screen button, and delivery in stages.
+- Stage 1 (this build), all in `main.js` (`renderBeginner`, `bgTargets`, `bgTick`, `bgCheckAim`, `bgFound`) and `app.css`:
+  - Start screen: a gold "Beginner mode" button at the top. `state.beginner` (saved) makes `renderLaunch` show the
+    beginner start screen instead, until "Leave beginner mode" (on every beginner screen).
+  - Beginner start: the three easiest things up now (Moon first, then Venus/Jupiter/Saturn/Mars, then stars to
+    magnitude 1; at least 12° up; planets ranked ahead of stars). Daylight: only the Moon, and a Sun warning. Twilight:
+    "still getting dark, try around …". Nothing up: "try again in an hour".
+  - Your eyes: face (8 compass words) and look ("about 3 fists up": a fist at arm's length ≈ 10°); what it looks like
+    (planets steady, stars twinkle, colours); with the compass, a live arrow when the phone is held flat. "I can't see
+    it" offers something else, help with the phone, or "it's cloudy".
+  - Your phone: a question first (which part of the phone faces it: top edge / back / screen). Then live coaching with
+    the phone read as a camera (back = `MOUNTINGS.camera.d`, whatever the telescope mounting is): big arrow and words
+    ("Tip the phone up", "A little to the left"), a cold-to-hot bar, and the two mix-ups spotted (screen facing it; top
+    edge pointing). Held on it for 1.5 s (height within 6°, compass within 20°) or "I'm pointing right at it" →
+    celebration. If the height is off by more than 12° the tap says what the phone thinks and which mix-up it looks like;
+    a compass more than 20° off is explained as normal near metal, not failed.
+  - End: "You found Saturn!" with the object's one-liner; "Next: the telescope" says those steps come in the next update.
+- `simGoto` (simulator test hook) is now set up when the sensors start quietly too (beginner mode, the tour).
+- Checked in a 390 × 844 browser with simulated sensors (Toronto test location): the whole path, too low, 30° to the
+  side, the screen facing Saturn, a 35° compass error, staying on after a reload, leaving; daytime (Venus was offered
+  at 1 pm before the fix), twilight and night lists. README start screenshot retaken. Not checked on a phone.
+- Stages 2 and 3 to come: red-dot finder, docking and aligning on the same target; focusing, the next easy target, and
+  hiding the advanced parts of the app while beginner mode is on.
+
 ## Build 176 (Dec 8): a forecast everywhere else, from Open-Meteo
 - Asked for: the second tier for the rest of the world (Bryan OK'd Open-Meteo knowing it needs a paid plan once the app
   earns money; its free API is for non-commercial use).
