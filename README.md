@@ -28,7 +28,7 @@ With no telescope at all, hold the phone up to the sky and it shows what is ther
 
 **Status: beta.** The [web app](https://tentelescopes.github.io/skyward-pushto/) is the version to test (GitHub Pages, served from `docs/`). An iPhone app (the same code in a Capacitor shell) is in
 TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
-sensors; `HANDOFF.md` records, build by build, what was and was not tried on a real phone.
+sensors; [`notes/HANDOFF.md`](notes/HANDOFF.md) records, build by build, what was and was not tried on a real phone.
 
 The catalogue, star positions, planets, Moon and all the pointing math run on the phone, so observing needs no signal.
 A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data;
@@ -227,7 +227,9 @@ npm run catalog
 
 ## Project notes
 
-- `HANDOFF.md` is the build log: one entry per build saying what was asked for, what changed and how it was checked.
+- Working notes are in [`notes/`](notes/): `HANDOFF.md` is the build log (one entry per build saying what was asked
+  for, what changed and how it was checked), `IOS.md` has the Xcode and Capacitor steps for the iPhone app,
+  `AUDIT.md` is the Build 73 usability audit and `APPSTORE-BRIEF.md` is the brief for the pre-App-Store review.
 - Each build bumps the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`.
 - `media/shots/` holds phone-size screenshots used here and in posts. It is outside `docs/` so it is not part of the
   app. The scripts that take them are in `tools/shots/`.

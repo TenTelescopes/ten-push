@@ -1749,3 +1749,5 @@ a basic help page, and nothing that looks more machine-made. Audited from screen
   adds "needs stars: only possible once it is dark", and the check itself shows a short note (it needs stars, come
   back after sunset; until then the forecast or "average" is used) with "Skip for now".
 - Sky darkness check: the step note reads "30 s, once fully dark". Before the Sun is 18° down, the start screen adds "needs a fully dark sky (from …)", and the "Your sky" page explains why and falls back to the light-pollution map, with the check still available as "… anyway".
+
+- Dec 8: the working notes (this file, `AUDIT.md`, `IOS.md`, `APPSTORE-BRIEF.md`) moved from the repo root into `notes/` so the top of the repo shows only the app. Keep writing build entries here, in `notes/HANDOFF.md`. Not in `docs/`, which GitHub Pages publishes.
