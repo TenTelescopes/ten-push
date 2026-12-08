@@ -723,6 +723,34 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 176 (Dec 8): a forecast everywhere else, from Open-Meteo
+- Asked for: the second tier for the rest of the world (Bryan OK'd Open-Meteo knowing it needs a paid plan once the app
+  earns money; its free API is for non-commercial use).
+- 7Timer was dropped before building: its server answers over https but sends no CORS header, so a web page can't read
+  it (checked from the browser pane, Dec 8).
+- `forecast.js` `worldForecast`: one Open-Meteo request a night (cloud total/low/mid/high, temperature, dew point, wind,
+  humidity at 500 and 700 hPa), saved like Environment Canada's (`fcw:` keys, same 90 min / 12 h rules). Used when
+  `hourlyForecast` returns nothing (outside its area or the box). Rows carry `world`, `layers` and `rh`.
+- Seeing and clear air were checked against Environment Canada's forecasts at the same points and hours before
+  choosing (Dec 8, browser pane, live data; numbers in the `worldForecast` comment):
+  - seeing from the 200 hPa jet-stream wind: correlation -0.03 over 59 points, worse than a constant. Dropped: there is
+    no seeing figure outside Environment Canada's area, and the hour detail says to do the twinkle check;
+  - clear air from CAMS aerosol optical depth (haze): -0.08. Dropped;
+  - clear air from humidity aloft (0.8 x RH500 + 0.2 x RH700; under 10/30/45/65% = 5/4/3/2, else 1): fitted on 24
+    points, checked on 48 others from another night and grid: correlation -0.76, within one step in 45 of 48, mean gap
+    0.56 (a constant "good": 0.96). Kept, labelled as an estimate. Only checked in North America in December.
+- `main.js`: the forecast is fetched everywhere now (no "outside the models" early exit); the hour detail, the hour-by-
+  hour notes and the source line name Open-Meteo, with its required credit "Weather data by Open-Meteo.com" linked and a
+  licence link; high cloud comes from Open-Meteo's layers when there is no Apple Weather; with Apple Weather the cloud
+  is averaged and the breakdown says "from Open-Meteo".
+- Checked: unit test added; the app in a browser with Open-Meteo mocked, phone time zone set to the spot's: Tokyo makes
+  one request (no Environment Canada check, outside the box), Madrid makes Environment Canada's one "outside" check then
+  one Open-Meteo request; tiles, hour detail and the credit line render. The live Open-Meteo API was checked for Madrid,
+  Tokyo, Sydney, Lima, Cape Town, Kona and the Atacama (all fields present).
+- Not checked: on a phone; the humidity estimate outside North America; southern-sky use of the rest of the app.
+- Seen while testing (not new): "tonight" is worked out from the phone's own date, so a phone in Toronto looking at a
+  Tokyo site in the morning gets no forecast. Only matters when planning far from home.
+
 ## Build 175 (Dec 8): Environment Canada's forecast wherever its models reach
 - Asked for: forecasts beyond Canada; North America first. The app only asked GeoMet inside a fixed box
   (20–75° N, 40–160° W), which missed Mexico City, Central America, the Caribbean, the high Arctic and Europe.

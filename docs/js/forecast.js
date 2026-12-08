@@ -77,15 +77,15 @@ export const ecccMayCover = (lat, lon) => lat >= 0 && lon >= -170 && lon <= 45;
 const OUT = 'out', OUT_MS = 24 * 3600000;
 const areaKey = (lat, lon) => `fcarea:${lat.toFixed(1)},${lon.toFixed(1)}`;
 /** The cache key: one entry per place and night. */
-const fcKeyOf = (lat, lon, hours) => `fc4:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: Build 158, blended cloud
+const fcKeyOf = (lat, lon, hours, pre = 'fc4') => `${pre}:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: Build 158, blended cloud
 /**
  * Build 171: the saved copy for these hours, up to 12 hours old, cut to the hours asked for, with `at`; or null. The app
  * shows it straight away while a fresh forecast loads, so the strip appears at once on every opening.
  */
-export function savedForecast(lat, lon, hours, { storage = (typeof localStorage !== 'undefined' ? localStorage : null), now = Date.now() } = {}) {
+export function savedForecast(lat, lon, hours, { storage = (typeof localStorage !== 'undefined' ? localStorage : null), now = Date.now(), pre = 'fc4' } = {}) {
   if (!hours.length || lat == null || lon == null) return null;
   try {
-    const c = storage && JSON.parse(storage.getItem(fcKeyOf(lat, lon, hours)) || 'null'); if (!c || !(now - c.at < KEEP_MS)) return null;
+    const c = storage && JSON.parse(storage.getItem(fcKeyOf(lat, lon, hours, pre)) || 'null'); if (!c || !(now - c.at < KEEP_MS)) return null;
     const want = new Set(hours.map(hourISO)), rows = c.rows.map((r) => ({ ...r, t: new Date(r.t) })).filter((r) => want.has(hourISO(r.t)));
     return rows.length ? Object.assign(rows, { at: c.at }) : null;
   } catch (e) { return null; }
@@ -134,6 +134,50 @@ export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage
   return Object.assign(rows, { at: now, cached: false });
 }
 
+/**
+ * Build 176: the rest of the world, from Open-Meteo (open-meteo.com, free for non-commercial use, CC BY 4.0), used where
+ * Environment Canada's models have nothing. One request a night instead of about 115: cloud (total, and low / middle /
+ * high), temperature, dew point and wind, and the relative humidity at 500 and 700 hPa (about 5.5 and 3 km up), from
+ * Open-Meteo's best model for the spot.
+ *
+ * Open-Meteo has no seeing or transparency forecast, so on Dec 8, 2026 candidates were checked against Environment
+ * Canada's own forecasts at the same points and hours across North America (cloud under 60%):
+ * - Seeing from the jet-stream wind (200 hPa): no relation at all (correlation -0.03 over 59 points; scoring worse than
+ *   saying "poor" everywhere). Dropped: outside Environment Canada's area there is no seeing figure.
+ * - Clear air from haze (CAMS aerosol optical depth): no relation either (-0.08). Dropped.
+ * - Clear air from humidity aloft: fitted on 24 points (Dec 9, 05 UTC), then checked on 48 others (Dec 10, 04 UTC, a
+ *   different grid): correlation -0.76; within one step of Environment Canada in 45 of 48, mean gap 0.56 steps
+ *   (saying "good" everywhere: 0.96). Environment Canada's transparency is largely a water-vapour forecast, which fits.
+ *   Mix = 0.8 x humidity at 500 hPa + 0.2 x at 700 hPa: under 10% excellent, 30 good, 45 average, 65 poor, more very bad.
+ *   Only checked in North America in December; elsewhere it is unverified.
+ * Clear air is 0 (cloudy) at 75% cloud or more, as Environment Canada's is under cloud.
+ */
+export const OM_URL = 'https://api.open-meteo.com/v1/forecast';
+export const OM_ATTRIB = 'Weather data by Open-Meteo.com', OM_LICENCE = 'https://open-meteo.com/en/licence';
+export const humidTransp = (rh500, rh700) => { if (rh500 == null || rh700 == null) return null; const m = 0.8 * rh500 + 0.2 * rh700; return m < 10 ? 5 : m < 30 ? 4 : m < 45 ? 3 : m < 65 ? 2 : 1; };
+export async function worldForecast(lat, lon, hours, { fetchFn = fetch, storage = (typeof localStorage !== 'undefined' ? localStorage : null),
+  online = (typeof navigator === 'undefined' || navigator.onLine !== false), now = Date.now() } = {}) {
+  if (!hours.length || lat == null || lon == null) return null;
+  const c = savedForecast(lat, lon, hours, { storage, now, pre: 'fcw' }), tag = (x, cached) => Object.assign(x, { cached, world: true });
+  if (c && now - c.at < FRESH_MS && online) return tag(c, false);
+  if (!online) return c ? tag(c, true) : null;
+  const q = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&timezone=GMT&start_hour=${hourISO(hours[0]).slice(0, 16)}&end_hour=${hourISO(hours[hours.length - 1]).slice(0, 16)}`;
+  let w = null;
+  try { const r = await fetchFn(`${OM_URL}?${q}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,dew_point_2m,wind_speed_10m,relative_humidity_500hPa,relative_humidity_700hPa`); w = r.ok ? await r.json() : null; } catch (e) { w = null; }
+  if (!w || !w.hourly || !w.hourly.time) return c ? tag(c, true) : null;
+  const ix = new Map(w.hourly.time.map((t, i) => [t.slice(0, 13), i])), num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const rows = hours.map((t) => {
+    const i = ix.get(hourISO(t).slice(0, 13)), g = (n) => (i == null || !w.hourly[n] ? null : num(w.hourly[n][i]));
+    const cloud = g('cloud_cover'), rh5 = g('relative_humidity_500hPa'), rh7 = g('relative_humidity_700hPa');
+    return { t, cloud, cloudSplit: false, cl: null, layers: { low: g('cloud_cover_low'), mid: g('cloud_cover_mid'), high: g('cloud_cover_high') },
+      seeing: null, transp: cloud != null && cloud >= 75 ? 0 : humidTransp(rh5, rh7), rh: rh5 != null && rh7 != null ? 0.8 * rh5 + 0.2 * rh7 : null,
+      temp: g('temperature_2m'), dew: g('dew_point_2m'), wind: g('wind_speed_10m') };
+  });
+  if (rows.every((r) => r.cloud == null)) return c ? tag(c, true) : null;
+  try { if (storage) storage.setItem(fcKeyOf(lat, lon, hours, 'fcw'), JSON.stringify({ at: now, rows })); } catch (e) { /* full or blocked */ }
+  return Object.assign(rows, { at: now, cached: false, world: true });
+}
+
 /** Whole hours from `from` to `to` (inclusive of the first). */
 export function hoursBetween(from, to) {
   const out = []; let t = Math.ceil(from.getTime() / 3600000) * 3600000;
@@ -170,10 +214,10 @@ export function mergeApple(rows, apple, hours) {
   const byHour = new Map(apple.hours.map((h) => [Math.round(h.t / 3600000), h]));
   const base = rows || hours.map((t) => ({ t, cloud: null, seeing: null, transp: null }));
   const out = base.map((r) => { const h = byHour.get(Math.round(r.t / 3600000)); if (!h) return r;
-    if (r.cloud == null || h.cloud == null) return { ...r, cloud: r.cloud != null ? r.cloud : h.cloud ?? null, cloudSrc: r.cloud != null ? 'eccc' : 'apple', ap: h };
-    const cl = { ...(r.cl || { pt: r.cloud }), apple: h.cloud }, b = blendCloud(cl);
+    if (r.cloud == null || h.cloud == null) return { ...r, cloud: r.cloud != null ? r.cloud : h.cloud ?? null, cloudSrc: r.cloud != null ? (rows && rows.world ? 'om' : 'eccc') : 'apple', ap: h };
+    const cl = { ...(r.cl || (rows && rows.world ? { om: r.cloud } : { pt: r.cloud })), apple: h.cloud }, b = blendCloud({ ...cl, pt: cl.pt ?? cl.om });
     return { ...r, cloud: b.cloud, cloudSplit: b.split, cl, cloudSrc: 'both', ap: h }; });
-  return out.some((r) => r.cloud != null || r.ap) ? out : rows;
+  return out.some((r) => r.cloud != null || r.ap) ? (rows && rows.world ? Object.assign(out, { world: true }) : out) : rows;
 }
 
 /** Temperature, dew point, wind (km/h) and gust for a row: Environment Canada's, or Apple Weather's where it has none. */

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { hourlyForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj } from '../docs/js/forecast.js';
+import { hourlyForecast, worldForecast, humidTransp, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj } from '../docs/js/forecast.js';
 const ok = (name, f) => Promise.resolve(f()).then(() => console.log('ok  ', name));
 const H = (h) => new Date(Date.UTC(2026, 11, 1, h));
 const rows = (spec) => spec.map(([h, cloud, seeing, transp]) => ({ t: H(h), cloud, seeing, transp }));
@@ -47,6 +47,26 @@ await ok('outside the model area: one request, nothing returned, remembered for 
   assert.equal(await hourlyForecast(51.5, -0.1, hrs, { fetchFn: dead, storage, now: t0 }), null); assert.ok(m > 1);   // a failed request is not "outside"
   assert.ok(ecccMayCover(4.6, -74.1) && ecccMayCover(59.9, 10.7) && ecccMayCover(82.5, -62.3));   // Bogotá, Oslo, Alert
   assert.ok(!ecccMayCover(-12, -77) && !ecccMayCover(35.7, 139.7));                                  // Lima, Tokyo
+});
+
+// Build 176: Open-Meteo for the rest of the world
+await ok('world forecast: cloud, clear air from humidity aloft, no seeing; one request; saved', async () => {
+  assert.equal(humidTransp(5, 5), 5); assert.equal(humidTransp(40, 40), 3); assert.equal(humidTransp(90, 90), 1); assert.equal(humidTransp(null, 5), null);
+  const hrs = hoursBetween(H(12), H(14)), times = hrs.map((t) => t.toISOString().slice(0, 16));
+  const urls = [], mem = new Map(), storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const fake = async (u) => { urls.push(u); return { ok: true, json: async () => ({ hourly: { time: times, cloud_cover: [10, 30, 90], cloud_cover_low: [0, 0, 80],
+    cloud_cover_mid: [5, 10, 40], cloud_cover_high: [10, 30, 60], temperature_2m: [8, 7, 6], dew_point_2m: [2, 3, 5], wind_speed_10m: [12, 10, 8],
+    relative_humidity_500hPa: [5, 50, 90], relative_humidity_700hPa: [5, 50, 90] } }) }; };
+  const r = await worldForecast(35.7, 139.7, hrs, { fetchFn: fake, storage, now: H(10).getTime() });
+  assert.equal(urls.length, 1); assert.ok(urls[0].includes('start_hour=2026-12-01T12:00') && urls[0].includes('end_hour=2026-12-01T14:00'));
+  assert.ok(r.world); assert.deepEqual(r.map((x) => x.cloud), [10, 30, 90]);
+  assert.deepEqual(r.map((x) => x.seeing), [null, null, null]); assert.deepEqual(r.map((x) => x.transp), [5, 2, 0]);   // 0 under cloud
+  assert.equal(r[0].layers.high, 10); assert.equal(r[0].temp, 8); assert.equal(r[0].wind, 12);
+  const again = await worldForecast(35.7, 139.7, hrs, { fetchFn: async () => { throw new Error('no'); }, storage, now: H(10).getTime() + 1800000 });
+  assert.ok(again.world && !again.cached && again[1].cloud === 30);   // saved copy, no request
+  const m = mergeApple(r, { hours: [{ t: H(12), cloud: 50 }] }, hrs);
+  assert.ok(m.world); assert.equal(m[0].cloud, 30); assert.equal(m[0].cl.om, 10);   // averaged with Apple, Open-Meteo named
+  assert.equal(await worldForecast(35.7, 139.7, hrs, { fetchFn: async () => ({ ok: false }), storage: null }), null);
 });
 
 // Build 119: saved copies and no data connection

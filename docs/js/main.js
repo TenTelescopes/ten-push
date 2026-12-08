@@ -26,7 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { hourlyForecast, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
+import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
 const KEY = 'skyward-pushto-v1';
@@ -4113,8 +4113,7 @@ function appleWeather() {
 function ensureForecast(site, t, done) {
   if (!site || site.lat == null) return null;
   const inCanadaModels = ecccMayCover(site.lat, site.lon);   // Build 175: the server says whether it covers the spot
-  const wk = appleWeather();
-  if (!inCanadaModels && !wk) return null;
+  const wk = appleWeather();   // Build 176: Open-Meteo covers everywhere else, so there is always something to ask
   // Build 119: a record is fetched again when it failed, is a cached copy (no connection at the time) or is over 90
   // minutes old, once the phone is online, at most every 2 minutes. While that runs the old forecast stays on screen.
   const k = fcKey(site, t), old = fcStore.get(k);
@@ -4128,20 +4127,22 @@ function ensureForecast(site, t, done) {
   // as empty, pulsing placeholders until the forecast arrives.
   let rec = old;
   if (!rec) {
-    const sv = inCanadaModels ? savedForecast(site.lat, site.lon, hours) : null;
-    rec = sv ? { at: sv.at, stale: true, eccc: true } : { loading: true, hours };
+    const se = inCanadaModels ? savedForecast(site.lat, site.lon, hours) : null, sw = se ? null : savedForecast(site.lat, site.lon, hours, { pre: 'fcw' });
+    const sv = se || (sw && Object.assign(sw, { world: true }));
+    rec = sv ? { at: sv.at, stale: true, eccc: !!se, world: !!sw } : { loading: true, hours };
     if (sv) fin(rec, mergeApple(sv, null, hours));
   }
   fcStore.set(k, rec);
   rec.args = [site, t, done]; if (!rec.loading) rec.refreshing = true;
   Promise.all([
-    inCanadaModels ? hourlyForecast(site.lat, site.lon, hours) : Promise.resolve(null),
+    // Environment Canada where its models reach; Open-Meteo where they don't (Build 176)
+    (inCanadaModels ? hourlyForecast(site.lat, site.lon, hours) : Promise.resolve(null)).then((e) => e || worldForecast(site.lat, site.lon, hours)),
     wk && hours.length ? appleHourly(wk, site.lat, site.lon, hours[0], new Date(+hours[hours.length - 1] + 3600000)) : Promise.resolve(null),
   ]).then(([eccc, apple]) => {
     rec.loading = false; rec.refreshing = false; rec.tried = Date.now();
     const rows = mergeApple(eccc, apple, hours);
     if (!rows) { if (!rec.ol) rec.failed = true; if (done) done(); return; }   // nothing new: keep what was showing
-    rec.failed = false; rec.stale = false; rec.eccc = !!eccc; rec.apple = apple ? apple.attribution || {} : null;
+    rec.failed = false; rec.stale = false; rec.world = !!(eccc && eccc.world); rec.eccc = !!eccc && !rec.world; rec.apple = apple ? apple.attribution || {} : null;
     rec.at = eccc && eccc.at ? eccc.at : Date.now(); rec.cached = !!(eccc && eccc.cached) && !apple;
     fin(rec, rows);
     setSeeing(seeingNow()); planRows = null; rateCache.clear();
@@ -4194,6 +4195,8 @@ const MOONPIC = '<svg viewBox="0 0 24 24" class="skm"><circle cx="11.5" cy="12.5
  * hour with one drawback is "good" and with two or more "so-so". Before, the hours only counted cloud and haze, so a
  * clear night under a full Moon in a Bortle 8 sky with unsteady air still got the star-eyed face.
  */
+/** High cloud (%) for an hour: Apple Weather's, or Open-Meteo's (Build 176). */
+const highCloud = (r) => (r.ap && r.ap.high != null ? r.ap.high : r.layers && r.layers.high != null ? r.layers.high : null);
 /** The opinions behind an hour's cloud figure, in words, when there is more than one (Build 158). */
 function cloudParts(r) {
   const c = r.cl; if (!c) return '';
@@ -4201,6 +4204,7 @@ function cloudParts(r) {
   if (c.pt != null) bits.push(`${p(c.pt)} right over this spot`);
   if (c.area != null) bits.push(`${p(c.area)} within about 15 km`);
   if (c.reg != null) bits.push(`${p(c.reg)} in the wider regional model`);
+  if (c.om != null) bits.push(`${p(c.om)} from Open-Meteo`);
   if (c.apple != null) bits.push(`${p(c.apple)} from Apple Weather`);
   if (bits.length < 2) return '';
   return `, the average of ${bits.join(', ')}${r.cloudSplit ? '. <b>The forecasts disagree</b>: expect broken cloud with gaps that are hard to time, and look outside before setting up' : ''}`;
@@ -4291,9 +4295,9 @@ function openHourDetail(rec, ix) {
     ${hl.why.length ? `<p class="small" style="margin:0 0 6px">Held back by: ${esc(hl.why.join(', '))}.</p>` : '<p class="small" style="margin:0 0 6px">Nothing holding it back.</p>'}
     <div class="kv hdkv">
       ${row('Cloud', r.cloud == null ? 'no forecast' : `${Math.round(r.cloud)}%${r.cloudSrc === 'apple' ? ' (Apple Weather)' : ''}${cloudParts(r)}`)}
-      ${ap && ap.high != null ? row('High cloud', `${Math.round(ap.high)}%${ap.high >= 40 ? ': thin haze, dims faint things' : ''}`) : ''}
-      ${row('Steadiness (seeing)', see)}
-      ${row('Clear air', tr)}
+      ${(() => { const hi = highCloud(r); return hi != null ? row('High cloud', `${Math.round(hi)}%${hi >= 40 ? ': thin haze, dims faint things' : ''}`) : ''; })()}
+      ${row('Steadiness (seeing)', rec.world ? 'no forecast here: do the twinkle check' : see)}
+      ${row('Clear air', tr + (rec.world && r.transp && r.rh != null ? ` · estimated from the humidity 3 to 6 km up (${Math.round(r.rh)}%)` : ''))}
       ${row('Darkness', tw)}
       ${row('Moon', moonTxt)}
       ${row('Light pollution', lpText)}
@@ -4305,7 +4309,7 @@ function openHourDetail(rec, ix) {
     </div>
     ${suits.length ? `<p class="small"><b>Good night for:</b> ${esc(suits.join('; '))}.</p>` : ''}
     ${fcCachedNote(rec) ? `<p class="muted small"><b>${fcCachedNote(rec)}.</b></p>` : ''}
-    <p class="muted small">${rec.eccc ? `Cloud${rec.apple ? ' (averaged with Apple Weather\'s)' : ''}, steadiness (seeing), clear air (transparency), temperature, dew point and wind: Environment Canada${rec.apple ? '; gusts and high cloud: Apple Weather' : ''}. Feels-like: Environment Canada's wind-chill formula.` : 'Cloud, dew and wind: Apple Weather (no steadiness (seeing) or clear-air forecast outside Environment Canada\'s area).'} Moon, twilight and town lights: worked out by the app for this spot.</p>
+    <p class="muted small">${rec.eccc ? `Cloud${rec.apple ? ' (averaged with Apple Weather\'s)' : ''}, steadiness (seeing), clear air (transparency), temperature, dew point and wind: Environment Canada${rec.apple ? '; gusts and high cloud: Apple Weather' : ''}. Feels-like: Environment Canada's wind-chill formula.` : rec.world ? `Cloud${rec.apple ? ' (averaged with Apple Weather\'s)' : ''}, temperature, dew point and wind: Open-Meteo. Clear air is estimated from the humidity high up, which matched Environment Canada's clear-air forecast within one step in 45 of 48 test spots. There is no steadiness (seeing) forecast outside Environment Canada's area.${rec.apple ? ' Gusts: Apple Weather.' : ''}` : 'Cloud, dew and wind: Apple Weather (no steadiness (seeing) or clear-air forecast outside Environment Canada\'s area).'} Moon, twilight and town lights: worked out by the app for this spot.</p>
     <p class="muted small hdswipe">Swipe sideways for the next hour.</p></div>`;
   const body = dlgCard().querySelector('.hdbody'); if (body) body.scrollTop = 0;
   fastTap($('#hd-prev'), () => openHourDetail(rec, ix - 1));
@@ -4372,12 +4376,12 @@ function outlookHTML(rec, { planStart = null, hint = true } = {}) {
   if (rec.loading) return `<div class="fc muted small fcbusy">Getting tonight's forecast…</div>`;
   if (rec.failed || !rec.ol) return `<div class="fc muted small">${isOnline() ? 'No forecast right now: the forecast service didn\'t answer. The app tries again in a couple of minutes.' : 'No forecast: no data connection, and no forecast saved in the last 12 hours.'}</div>`;
   const o = rec.ol, ic = o.kind === 'clear' ? ICON.star : o.kind === 'partly' ? ICON.half : ICON.cloud;
-  const hasHigh = !!(rec.apple && rec.rows.some((r) => r.ap && r.ap.high != null)), hasComfort = rec.rows.some((r) => comfort(r).temp != null);
+  const hasHigh = rec.rows.some((r) => highCloud(r) != null), hasComfort = rec.rows.some((r) => comfort(r).temp != null);
   const cells = rec.rows.map((r) => {
     const m = sky.moonInfo(r.t), cl = r.cloud == null ? null : Math.round(r.cloud);
     return `<div class="fch"><span>${r.t.toLocaleTimeString([], { hour: 'numeric' }).replace(/\s?([AP])M/i, (x, a) => a.toLowerCase())}</span>
       <span class="fcc" style="--c:${cl == null ? 0.3 : (cl / 100).toFixed(2)}" title="cloud">${cl == null ? '–' : cl + '%'}</span>
-      <span>${r.seeing ? r.seeing : '–'}</span><span>${r.transp ? r.transp : '–'}</span><span>${m.alt > 0 ? (m.frac > 0.4 ? '☾' : '·') : ''}</span>${hasComfort ? (() => { const c = comfort(r), w = c.wind != null ? Math.max(c.gust || 0, c.wind) : null; return `<span class="${c.feels != null && c.feels <= -10 ? 'fcbad' : ''}">${c.feels != null ? Math.round(c.feels) + '°' : '–'}</span><span class="${c.gap != null && c.gap <= 2.5 ? 'fcbad' : ''}">${c.gap != null ? c.gap.toFixed(0) + '°' : '–'}</span><span class="${w != null && w >= 25 ? 'fcbad' : ''}">${w != null ? Math.round(w) : '–'}</span>`; })() : ''}${hasHigh ? `<span>${r.ap && r.ap.high != null ? Math.round(r.ap.high) + '%' : '–'}</span>` : ''}</div>`;
+      <span>${r.seeing ? r.seeing : '–'}</span><span>${r.transp ? r.transp : '–'}</span><span>${m.alt > 0 ? (m.frac > 0.4 ? '☾' : '·') : ''}</span>${hasComfort ? (() => { const c = comfort(r), w = c.wind != null ? Math.max(c.gust || 0, c.wind) : null; return `<span class="${c.feels != null && c.feels <= -10 ? 'fcbad' : ''}">${c.feels != null ? Math.round(c.feels) + '°' : '–'}</span><span class="${c.gap != null && c.gap <= 2.5 ? 'fcbad' : ''}">${c.gap != null ? c.gap.toFixed(0) + '°' : '–'}</span><span class="${w != null && w >= 25 ? 'fcbad' : ''}">${w != null ? Math.round(w) : '–'}</span>`; })() : ''}${hasHigh ? `<span>${highCloud(r) != null ? Math.round(highCloud(r)) + '%' : '–'}</span>` : ''}</div>`;
   }).join('');
   const hintText = o.hints[Math.floor(Date.now() / 864e5) % o.hints.length];
   return `<div class="fc">
@@ -4387,10 +4391,10 @@ function outlookHTML(rec, { planStart = null, hint = true } = {}) {
     ${o.extra && o.extra.warn && o.extra.warn.length ? `<ul class="fcwarn small">${o.extra.warn.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
     <details class="more"><summary>Hour by hour</summary>
       <div class="fcgrid"><div class="fch lab"><span></span><span>Cloud</span><span>Seeing</span><span>Clear air</span><span>Moon</span>${hasComfort ? '<span>Feels like</span><span>Dew gap</span><span>Wind</span>' : ''}${hasHigh ? '<span>High cloud</span>' : ''}</div>${cells}</div>
-      <p class="muted small">${rec.eccc ? 'Seeing (how steady the air is) and clear air (transparency) are out of 5. Environment Canada calibrated the steadiness (seeing) forecast with 28–35 cm telescopes and says it can be a little pessimistic for smaller ones. Your own twinkle check beats it on the night.' : 'Outside Environment Canada\'s area there is no steadiness (seeing) or clear-air forecast: do the twinkle check on the night.'}${hasComfort ? ' Feels like: °C with wind chill; dress for about 10° colder, since you hardly move at a telescope. Dew gap: how far the air is above its dew point; at 2° or less expect dew (frost below freezing). Wind: km/h (gusts where known).' : ''}</p>
+      <p class="muted small">${rec.eccc ? 'Seeing (how steady the air is) and clear air (transparency) are out of 5. Environment Canada calibrated the steadiness (seeing) forecast with 28–35 cm telescopes and says it can be a little pessimistic for smaller ones. Your own twinkle check beats it on the night.' : rec.world ? 'Clear air (transparency) is out of 5, estimated from the humidity high up: a guide, checked only against Environment Canada\'s forecast in North America. No steadiness (seeing) forecast is available here: do the twinkle check on the night.' : 'Outside Environment Canada\'s area there is no steadiness (seeing) or clear-air forecast: do the twinkle check on the night.'}${hasComfort ? ' Feels like: °C with wind chill; dress for about 10° colder, since you hardly move at a telescope. Dew gap: how far the air is above its dew point; at 2° or less expect dew (frost below freezing). Wind: km/h (gusts where known).' : ''}</p>
     </details>
     ${hint ? `<p class="muted small iconline" style="margin:4px 0 0">${ICON.bulb}${esc(hintText)}</p>` : ''}
-    <p class="muted small fcattr">${rec.eccc ? `${esc(ATTRIB)} · <a href="${LICENCE_URL}" target="_blank" rel="noopener">licence</a>` : ''}${rec.apple ? `${rec.eccc ? '<br>' : ''}<span class="wkmark">${rec.apple.markDark ? `<img src="${esc(rec.apple.markDark)}" alt="Apple Weather" height="12"${theme.shade > 0.5 ? ' style="filter:sepia(1) saturate(8) hue-rotate(-40deg) brightness(.6)"' : ''}>` : ' Weather'}</span> dew, wind${rec.eccc ? ', high cloud' : ' and cloud'} · <a href="${esc(rec.apple.legal || 'https://developer.apple.com/weatherkit/data-source-attribution/')}" target="_blank" rel="noopener">other data sources</a>` : ''}</p>
+    <p class="muted small fcattr">${rec.eccc ? `${esc(ATTRIB)} · <a href="${LICENCE_URL}" target="_blank" rel="noopener">licence</a>` : ''}${rec.world ? `<a href="https://open-meteo.com/" target="_blank" rel="noopener">${esc(OM_ATTRIB)}</a> (<a href="${OM_LICENCE}" target="_blank" rel="noopener">CC BY 4.0</a>)` : ''}${rec.apple ? `${rec.eccc || rec.world ? '<br>' : ''}<span class="wkmark">${rec.apple.markDark ? `<img src="${esc(rec.apple.markDark)}" alt="Apple Weather" height="12"${theme.shade > 0.5 ? ' style="filter:sepia(1) saturate(8) hue-rotate(-40deg) brightness(.6)"' : ''}>` : ' Weather'}</span> ${rec.eccc ? 'gusts, high cloud' : rec.world ? 'gusts, cloud' : 'dew, wind and cloud'} · <a href="${esc(rec.apple.legal || 'https://developer.apple.com/weatherkit/data-source-attribution/')}" target="_blank" rel="noopener">other data sources</a>` : ''}</p>
   </div>`;
 }
 function recordSeeing(v, how) {
