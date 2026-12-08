@@ -723,6 +723,23 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 175 (Dec 8): Environment Canada's forecast wherever its models reach
+- Asked for: forecasts beyond Canada; North America first. The app only asked GeoMet inside a fixed box
+  (20–75° N, 40–160° W), which missed Mexico City, Central America, the Caribbean, the high Arctic and Europe.
+- Checked live on GeoMet (Dec 8, from the browser pane, since the cloud and Mac shells can't reach it): the RDPS layers
+  (cloud, seeing, transparency, temperature, dew, wind) answered at Alert, Anchorage, Seattle, Tucson, Big Bend, Miami,
+  Mexico City, Baja, Costa Rica, Panama, Bogotá, Barbados, Puerto Rico, Nuuk, Reykjavik, London and Oslo; nothing at
+  Kona (Hawaii), Madrid or Lima. HRDPS (2.5 km) answered at Guelph, Seattle, Chicago, New York, Halifax, Yellowknife,
+  Whitehorse and Iqaluit; not Denver, Atlanta, Tucson, Miami, Anchorage or Alert, where the RDPS cloud stands alone.
+- `forecast.js`: `ecccMayCover(lat, lon)` (northern hemisphere, 170° W to 45° E) decides whether to ask at all; then one
+  RDPS cloud request for the coming hour checks the spot. Outside the area GeoMet answers `{}` (or an empty list), and
+  that is remembered for a day (`fcarea:` key) so the 115 requests are skipped. A failed request is not taken as
+  "outside". Test added.
+- Full forecasts were run live for London, Bogotá and Tucson; Hawaii returned nothing, as expected. GeoMet was slow
+  that day (about 7 s a request). Seeing and transparency near the model's edge (Europe, northern South America) are
+  untested against reality. Bogotá's temperature looked high for 2,600 m (the 10 km model smooths the mountains).
+- Next step agreed: a second tier for the rest of the world (Open-Meteo for cloud layers, 7Timer for seeing).
+
 ## Build 174 (Dec 7): panel wording
 - The "What is the scope pointing at?" panel now says to compare the ringed stars with what you see through the
   eyepiece (check that it is centred), as Bryan worded it.

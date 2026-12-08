@@ -24,12 +24,14 @@ export const SCALE = ['cloudy', 'very bad', 'poor', 'average', 'good', 'excellen
 
 const hourISO = (t) => new Date(Math.round(t / 3600000) * 3600000).toISOString().replace('.000', '');
 
-/** One value at a point and hour, or null (no data, out of range, offline). */
-async function point(layer, lat, lon, t, fetchFn = fetch) {
+/** One value at a point and hour, or null (no data, out of range, offline). With `none`, an answer that has no value
+ * there (outside the model's area) returns that marker instead of null, so it can be told from a failed request. */
+async function point(layer, lat, lon, t, fetchFn = fetch, none = null) {
   const d = 0.05, url = `${BASE}&layers=${layer}&query_layers=${layer}&bbox=${lat - d},${lon - d},${lat + d},${lon + d}&time=${hourISO(t)}`;
   try {
     const r = await fetchFn(url); if (!r.ok) return null;
     const j = await r.json(), f = j && j.features && j.features[0];
+    if (!f && j && typeof j === 'object') return none;   // outside the area GeoMet answers {} (seen for Hawaii, Dec 8) or an empty list
     const v = f && f.properties ? f.properties.value : null;
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
   } catch (e) { return null; }
@@ -65,6 +67,15 @@ async function pool(jobs, n = 6) {
  * - older than 12 hours: dropped, and with no connection there is no forecast. (Build 119)
  */
 export const FRESH_MS = 90 * 60000, KEEP_MS = 12 * 3600000;
+/**
+ * Build 175: where to ask Environment Canada at all. Checked against GeoMet on Dec 8, 2026: the 10 km model (cloud,
+ * seeing, transparency) answered from Alert (82° N) to Bogotá, Panama and Barbados, and across the Atlantic in Nuuk,
+ * Reykjavik, London and Oslo; it had nothing in Hawaii, Madrid or Lima. The 2.5 km model covers Canada and the northern
+ * US (Seattle, Chicago, New York) but not Denver or Atlanta. Inside this box the first request checks the spot.
+ */
+export const ecccMayCover = (lat, lon) => lat >= 0 && lon >= -170 && lon <= 45;
+const OUT = 'out', OUT_MS = 24 * 3600000;
+const areaKey = (lat, lon) => `fcarea:${lat.toFixed(1)},${lon.toFixed(1)}`;
 /** The cache key: one entry per place and night. */
 const fcKeyOf = (lat, lon, hours) => `fc4:${lat.toFixed(2)},${lon.toFixed(2)}:${hourISO(hours[hours.length - 1])}`;   // fc4: Build 158, blended cloud
 /**
@@ -86,6 +97,13 @@ export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage
   const c = savedForecast(lat, lon, hours, { storage, now });   // later in the night the first hours have passed
   if (c && now - c.at < FRESH_MS && online) return Object.assign(c, { cached: false });
   if (!online) return c ? Object.assign(c, { cached: true }) : null;
+  // Is this spot inside the model's area? One request answers it, and an answer of "outside" is remembered for a day.
+  try { const o = storage && JSON.parse(storage.getItem(areaKey(lat, lon)) || 'null'); if (o && now - o.at < OUT_MS) return null; } catch (e) { /* blocked */ }
+  // (Asked for the coming hour, which every model run has, so a night beyond the last run can't look like "outside".)
+  if (await point('RDPS_10km_TotalCloudCover', lat, lon, new Date(now + 3600000), fetchFn, OUT) === OUT) {
+    try { if (storage) storage.setItem(areaKey(lat, lon), JSON.stringify({ at: now })); } catch (e) { /* full or blocked */ }
+    return null;
+  }
   const jobs = [];
   for (const t of hours) {
     jobs.push(() => point('HRDPS.CONTINENTAL_NT', lat, lon, t, fetchFn));

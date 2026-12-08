@@ -26,7 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { hourlyForecast, savedForecast, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
+import { hourlyForecast, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
 const KEY = 'skyward-pushto-v1';
@@ -4112,7 +4112,7 @@ function appleWeather() {
 }
 function ensureForecast(site, t, done) {
   if (!site || site.lat == null) return null;
-  const inCanadaModels = site.lat >= 20 && site.lat <= 75 && site.lon <= -40 && site.lon >= -160;   // GeoMet's models cover North America
+  const inCanadaModels = ecccMayCover(site.lat, site.lon);   // Build 175: the server says whether it covers the spot
   const wk = appleWeather();
   if (!inCanadaModels && !wk) return null;
   // Build 119: a record is fetched again when it failed, is a cached copy (no connection at the time) or is over 90

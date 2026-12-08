@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { hourlyForecast, hoursBetween, outlook, seeingWord, transpAdj } from '../docs/js/forecast.js';
+import { hourlyForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj } from '../docs/js/forecast.js';
 const ok = (name, f) => Promise.resolve(f()).then(() => console.log('ok  ', name));
 const H = (h) => new Date(Date.UTC(2026, 11, 1, h));
 const rows = (spec) => spec.map(([h, cloud, seeing, transp]) => ({ t: H(h), cloud, seeing, transp }));
@@ -32,6 +32,21 @@ await ok('fetching: HRDPS first, RDPS cloud when HRDPS has no value, nulls survi
   assert.ok(seen.some((u) => u.includes('HRDPS.CONTINENTAL_NT')) && seen.some((u) => u.includes('RDPS_10km_TotalCloudCover')));
   const none = await hourlyForecast(43.5, -80.2, hoursBetween(H(23), H(24)), { fetchFn: async () => { throw new Error('offline'); }, storage: null });
   assert.equal(none, null);
+});
+
+// Build 175: Environment Canada beyond North America, decided by the server
+await ok('outside the model area: one request, nothing returned, remembered for a day', async () => {
+  const mem = new Map(), storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  let n = 0; const empty = async () => { n++; return { ok: true, json: async () => ({ features: [] }) }; };
+  const hrs = hoursBetween(H(23), H(25)), t0 = H(20).getTime();
+  assert.equal(await hourlyForecast(19.6, -156, hrs, { fetchFn: empty, storage, now: t0 }), null); assert.equal(n, 1);
+  assert.equal(await hourlyForecast(19.6, -156, hrs, { fetchFn: empty, storage, now: t0 + 3600000 }), null); assert.equal(n, 1);   // remembered
+  let k = 0; const bare = async () => { k++; return { ok: true, json: async () => ({}) }; };   // what GeoMet actually sends for Hawaii
+  assert.equal(await hourlyForecast(19.6, -155.9, hrs, { fetchFn: bare, storage, now: t0 }), null); assert.equal(k, 1);
+  let m = 0; const dead = async () => { m++; throw new Error('offline'); };
+  assert.equal(await hourlyForecast(51.5, -0.1, hrs, { fetchFn: dead, storage, now: t0 }), null); assert.ok(m > 1);   // a failed request is not "outside"
+  assert.ok(ecccMayCover(4.6, -74.1) && ecccMayCover(59.9, 10.7) && ecccMayCover(82.5, -62.3));   // Bogotá, Oslo, Alert
+  assert.ok(!ecccMayCover(-12, -77) && !ecccMayCover(35.7, 139.7));                                  // Lima, Tokyo
 });
 
 // Build 119: saved copies and no data connection

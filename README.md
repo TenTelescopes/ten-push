@@ -32,7 +32,8 @@ sensors; [`notes/HANDOFF.md`](notes/HANDOFF.md) records, build by build, what wa
 
 The catalogue, star positions, planets, Moon and all the pointing math run on the phone, so observing needs no signal.
 A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data;
-cloud is averaged over two of its models and the area around you, so one lucky gap is not called a clear hour),
+cloud is averaged over two of its models and the area around you, so one lucky gap is not called a clear hour; it covers
+North America from the Arctic to northern South America and the Caribbean, plus Greenland, Iceland, the UK and Scandinavia),
 this week's highlights and the aurora outlook, and the online leaderboard.
 
 ## What's in it
