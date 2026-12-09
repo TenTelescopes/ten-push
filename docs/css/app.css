@@ -1084,6 +1084,7 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bglevel .ring { stroke: var(--fg); stroke-width: 2; }
 .bglevel .bub { fill: var(--hi); stroke: none; }
 .bgaim.good .bglevel .bub { fill: var(--good, #5c5); }
+.bgarrow svg.bglevel.mini { width: 40px; height: 40px; margin-left: auto; fill: none; transform: none; transition: none; }
 .bgquiz svg rect { fill: none; stroke: var(--fg); }
 .bgquiz svg path { stroke: var(--fg); stroke-width: 2.5; }
 .bgquiz svg path[stroke="#ffd25a"] { stroke: var(--hi); stroke-width: 3.5; }

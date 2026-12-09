@@ -5224,7 +5224,13 @@ function bgPhone() {
   const dir = (d) => { const v = altAzFromVec(mulMV(R, d)); return { alt: altOf(d), az: off == null ? null : wrap360(v.az + off) }; };
   return { back: dir(MOUNTINGS.camera.d), top: dir([0, 1, 0]), right: dir([1, 0, 0]), screen: dir(MOUNTINGS.camera.d.map((x) => -x)), compass: off != null, tilt: Math.acos(Math.max(-1, Math.min(1, up[2]))) * R2D };
 }
-const BG_ALT_OK = 6, BG_AZ_OK = 20;
+const BG_ALT_OK = 6, BG_AZ_OK = 20, BG_FLAT_OK = 20;
+/** The "is it flat enough" bubble level for the Turn step: the ring is BG_FLAT_OK, the rim is about 48° or more. */
+function bgLevelSVG(ph, cls = '') {
+  const k = 16 / BG_FLAT_OK, m = Math.hypot(ph.right.alt, ph.top.alt) || 1, r = Math.min(38, (ph.screen.alt < 0 ? 180 : ph.tilt) * k);
+  const x = (-ph.right.alt / m) * r, y = (ph.top.alt / m) * r;   // same way round as the tray step's level
+  return `<svg class="bglevel${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="23" class="ring"/><circle cx="${(50 + x).toFixed(1)}" cy="${(50 + y).toFixed(1)}" r="7" class="bub"/></svg>`;
+}
 /** The live part of the eyes and phone steps, redrawn about 6 times a second. */
 function bgTick() {
   const el = $('#bg-live'), t = bgT();
@@ -5254,14 +5260,24 @@ function bgTick() {
   }
   if (bg.step === 'eyes' || bg.step === 'turn') {
     if (!ph || !ph.compass) { el.innerHTML = bg.step === 'turn' ? `<p class="small">This phone isn't giving a compass reading, so face ${bgDir(t.az)} yourself.</p>` : ''; return; }
-    if (Math.abs(ph.top.alt) > 35) { el.innerHTML = bg.step === 'turn' ? '<p class="bgsay small">Keep the phone flat, like a tray</p>' : '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
+    if (bg.step === 'turn') {
+      // Build 195: the arrow waits for a flat phone, and a live bubble level shows how far off flat it is. The arrow
+      // comes on inside 20° (the ring) and stays until 35°, so it doesn't flicker at the edge.
+      bg.flatOk = ph.tilt < (bg.flatOk ? 35 : BG_FLAT_OK);
+      if (!bg.flatOk) {
+        bg.faceAt = 0;
+        el.innerHTML = `<div class="bgaim">${bgLevelSVG(ph)}
+          <div><p class="bgsay">${ph.screen.alt < 0 ? 'Screen up, please' : `${Math.round(ph.tilt)}° off flat`}</p><p class="small">Lay the phone flat, like a tray. When the bubble is inside the ring, the arrow appears.</p></div></div>`;
+        return;
+      }
+    } else if (Math.abs(ph.top.alt) > 35) { el.innerHTML = '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
     const rot = wrap180(t.az - ph.top.az), ahead = Math.abs(rot) < 15;
     if (bg.step === 'turn') {
       if (!ahead) bg.faceArm = true;                     // after Back, it waits until they have turned away once
       bg.faceAt = ahead ? bg.faceAt || Date.now() : 0;
       if (ahead && bg.faceArm !== false && Date.now() - bg.faceAt > 1200) { if (state.sound !== false) cue.onTarget(); bg.faceAt = 0; bg.step = 'eyes'; bg.why = false; bg.faced = true; renderBeginner(); $('#gate').scrollTop = 0; return; }
     }
-    el.innerHTML = `<div class="bgarrow${ahead ? ' good' : ''}"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${ahead ? (bg.step === 'turn' ? `That's it! Hold still…` : `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}`) : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>
+    el.innerHTML = `<div class="bgarrow${ahead ? ' good' : ''}"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${ahead ? (bg.step === 'turn' ? `That's it! Hold still…` : `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}`) : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span>${bg.step === 'turn' ? bgLevelSVG(ph, ' mini') : ''}</div>
       <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(ph.top.az)}</b> (${Math.round(wrap360(ph.top.az))}°).</p>`;
     return;
   }

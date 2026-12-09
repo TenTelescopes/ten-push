@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 195 (Dec 9): a live level on the Turn step
+- Asked for: the Turn step didn't encourage laying the phone flat before steering toward the target; live graphical
+  feedback of the phone's angle compared with flat.
+- The Turn step now shows a bubble level (`bgLevelSVG`) with "N° off flat" until the phone is within 20°
+  (`BG_FLAT_OK`, the ring); only then does the arrow appear. Once on, the arrow stays until 35° so it doesn't flicker.
+  Before, the arrow only gave way to a line of text past 35° of top-edge tilt, and sideways tilt was ignored.
+- While the arrow shows, a small copy of the level sits at the right of the arrow card, so drifting off flat is visible.
+- Face down says "Screen up, please". The Look step is unchanged.
+- Checked in a 390 × 844 browser with simulated sensors (tilt and roll, both thresholds, face down). Not on a phone.
+
 ## Build 194 (Dec 9): tilt tiles from the horizon to the zenith
 - Asked for: pointing below the horizon makes no sense in beginner training; five steps from the horizon to the zenith,
   and teach that straight up is called the zenith.
