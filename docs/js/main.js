@@ -5116,12 +5116,14 @@ function renderBeginner() {
         eyepiecesSVG(state.bgNoScope ? '25 mm' : `${ep.e.fl} mm`, state.bgNoScope || !narrow ? '10 mm' : `${narrow.fl} mm`)],
       day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`, farSVG()]
           : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`, sightSVG(kind)],
-      [`Find it in the eyepiece`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. Then nudge the telescope until it sits right in the middle.${flip} This is the hardest part: take your time. If it's very blurry, turn the focus knob slowly.`,
-        `<div class="ra-pair">${viewSVG(kind, 'ep', true, 'First: off to one side', refr)}${viewSVG(kind, 'ep', false, 'Then: in the middle', refr)}</div>`],
+      [`Find it, focus it, centre it`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. It may be blurry at first: that's fine.</p>
+        <p><b>Focus:</b> turn the focus knob slowly one way. If it gets blurrier, turn it the other way, until the edges look sharp.${day ? ' Focusing on something far away now means stars will be almost in focus tonight too.' : ''}</p>
+        <p><b>Centre:</b> nudge the telescope until ${what} sits right in the middle.${flip} This is the hardest part: take your time.`,
+        `<div class="ra-pair">${viewSVG(kind, 'ep', true, 'First: blurry, to one side', refr, true)}${viewSVG(kind, 'ep', false, 'Then: sharp, in the middle', refr)}</div>`],
       [`Turn the finder on`, `Turn the knob in the middle until it clicks on, then keep turning for a brighter dot. Now don't move the telescope: from here on, only the finder's knobs move. Look through the finder's little window with both eyes open.`,
         `${finderSVG(['mid'], [['mid', 'On, and brighter', 'turn until it clicks']])}<p class="muted small ra-note">${cap}</p>`],
       [`Turn the finder's knobs`, `One knob moves the red dot left and right (on the Skyward finder, the one at the front). The other moves it up and down (at the back, underneath). Turn them until the red dot sits right on ${what}.`,
-        `${finderSVG(['front', 'rear'], [['front', '↔ left / right', 'front knob'], ['rear', '↕ up / down', 'back, underneath']])}${viewSVG(kind, 'rdf', true, 'Move the red dot onto it').replace('class="ra ra-view"', 'class="ra ra-view solo"')}`],
+        `${finderSVG(['front', 'rear'], [['front', '↔\uFE0E left / right', 'front knob'], ['rear', '↕\uFE0E up / down', 'back, underneath']])}${viewSVG(kind, 'rdf', true, 'Move the red dot onto it').replace('class="ra ra-view"', 'class="ra ra-view solo"')}`],
       [`Check`, `Look in the eyepiece again: ${what} should still be in the middle, and the red dot right on it. If the telescope got bumped, go back to step 3.`,
         `<div class="ra-pair">${viewSVG(kind, 'ep', false, 'Eyepiece: in the middle', refr)}${viewSVG(kind, 'rdf', false, 'Finder: dot right on it')}</div>`]];
     const [title, body, art] = steps[n];

@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 197 (Dec 9): focus in the finder walkthrough; a clearer chimney
+- Asked for: mention focusing at the "Find it in the eyepiece" step; the little chimney had nearly disappeared from
+  the finder view in step 5.
+- Step 3 is now "Find it, focus it, centre it", with a Focus paragraph (turn one way; if blurrier, the other way,
+  until the edges are sharp) and, in daylight, a note that focusing on something far away gets the stars almost in
+  focus for tonight. Its first picture is blurred (an SVG blur filter): "First: blurry, to one side", then "Then:
+  sharp, in the middle".
+- The finder-view chimney is taller and thicker, the arrow stops short of it, and a dashed ring marks it.
+- The knob labels' arrows get U+FE0E so iOS draws "↕" as text, not as an emoji (seen on the phone at Build 196).
+- Captions under the drawings no longer have a text halo; on the phone it showed as dark boxes.
+- Checked in a 390-wide browser, day and night. Not on a phone.
+
 ## Build 196 (Dec 9): real drawings for lining up the red-dot finder
 - Asked for: much better illustrations in the beginner red-dot finder walkthrough, from the build manual or drawn new.
 - New `docs/js/rdfart.js`. The finder is traced from the Skyward 200 build manual (Rev102, pages 162 and 169) into

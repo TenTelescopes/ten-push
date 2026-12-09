@@ -1153,7 +1153,9 @@ button.danger { border-color: #e2553a; color: #e2553a; }
 .ra-note { text-align: center; margin: 0 0 4px; }
 html[data-theme="night"] .ra-sky { fill: #000; } html[data-theme="night"] .ra-dot, html[data-theme="night"] .ra-no { fill: var(--hi); stroke: var(--hi); }
 html[data-theme="night"] .ra-dotring { fill: var(--glow); } html[data-theme="night"] .ra-sun { fill: var(--dim); }
-.ra-t, .ra-t2, .ra-cap { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
-html[data-theme="day"] .ra-t, html[data-theme="day"] .ra-t2, html[data-theme="day"] .ra-cap { stroke: #0b1433; }
+/* Build 197: no halo on captions (they sit outside the drawings; on a phone the halo showed as dark boxes) */
+.ra-t, .ra-t2 { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+html[data-theme="day"] .ra-t, html[data-theme="day"] .ra-t2 { stroke: #0b1433; }
 .ra-cap.l { text-anchor: start; }
 .ra-ringp { fill: none; stroke: currentColor; stroke-width: 2.2; } .ra-band { stroke: var(--panel); stroke-width: 1.6; }
+.ra-line .ra-chim { stroke-width: 3.2; }

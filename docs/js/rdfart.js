@@ -25,10 +25,10 @@ export function finderSVG(hl = [], labels = []) {
 const AH = '<marker id="ra-ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ra-ahp"/></marker>';
 let uid = 0;
 
-/** Daytime scene through the red-dot finder (right way up, not magnified). The chimney top is at (8,-8). */
+/** Daytime scene through the red-dot finder (right way up, not magnified). The chimney top is at (8.5,-16). */
 function dayScene() {
   return `<g class="ra-line"><path d="M-80 24H80"/><path d="M-62 24L-52 -14L-42 24"/><path d="M-40 24L-33 -2L-26 24"/>
-    <path d="M-16 24V2H18V24"/><path d="M-20 4L1 -14L22 4"/><path d="M6 -6V-8H10V-4"/><path d="M-2 24V14H5V24"/>
+    <path d="M-16 24V2H18V24"/><path d="M-20 4L1 -14L22 4"/><path d="M5 -2V-16H12V-6" class="ra-chim"/><path d="M-2 24V14H5V24"/>
     <circle cx="40" cy="-4" r="11"/><path d="M40 7V24"/><path d="M56 22L80 20"/></g>`;
 }
 /** The same chimney in a Newtonian eyepiece: magnified and upside down. Its top is at (0,0). */
@@ -52,21 +52,21 @@ const reddot = (x, y) => `<circle cx="${x}" cy="${y}" r="8" class="ra-dotring"/>
 
 /** One round view. `what`: 'day' | 'moon' | 'star'. `scope`: 'ep' (eyepiece) or 'rdf' (red-dot finder).
  *  `off`: the target off to one side (eyepiece) or the red dot off the target (finder), with an arrow. */
-export function viewSVG(what, scope, off = false, cap = '', upright = false) {
+export function viewSVG(what, scope, off = false, cap = '', upright = false, blur = false) {
   const id = 'raclip' + ++uid, R = 70;
   let body;
   if (scope === 'ep') {
     const [dx, dy] = off ? [34, 30] : [0, 0];
     const tgt = what === 'day' ? (upright ? `<g transform="scale(1 -1)">${dayEp()}</g>` : dayEp()) : nightObj(what, true);
-    body = `<g clip-path="url(#${id})"><g transform="translate(${dx} ${dy})">${what === 'day' ? '' : stars([[-30, 40, 1.2], [44, 30, 1]])}${tgt}</g></g>`
+    body = `<g clip-path="url(#${id})"><g transform="translate(${dx} ${dy})"${blur ? ` filter="url(#${id}b)"` : ''}>${what === 'day' ? '' : stars([[-30, 40, 1.2], [44, 30, 1]])}${tgt}</g></g>`
       + (off ? `<path d="M${dx - 14} ${dy - 10}L9 7" class="ra-arrow" marker-end="url(#ra-ah)"/>` : '<path d="M-7 0H-3M3 0H7M0 -7V-3M0 3V7" class="ra-cross"/>');
   } else {
-    const scene = what === 'day' ? `<g transform="translate(-8 8)">${dayScene()}</g>`
+    const scene = what === 'day' ? `<g transform="translate(-8.5 16)">${dayScene()}</g>`
       : stars([[-40, -30, 1.2], [36, 34, 1.1], [-22, 44, 1], [44, -40, 1]]) + nightObj(what, false);
     const [px, py] = off ? [-28, 30] : [0, 0];
-    body = `<g clip-path="url(#${id})">${scene}</g>${reddot(px, py)}` + (off ? `<path d="M${px + 9} ${py - 8}L-8 7" class="ra-arrow" marker-end="url(#ra-ah)"/>` : '');
+    body = `<g clip-path="url(#${id})">${scene}</g>${reddot(px, py)}` + (off ? `<path d="M${px + 7} ${py - 7.5}L${px * 0.36} ${py * 0.36}" class="ra-arrow" marker-end="url(#ra-ah)"/>${what === 'day' ? '<circle r="9" class="ra-target"/>' : ''}` : '');
   }
-  return `<svg class="ra ra-view" viewBox="-80 -80 160 ${cap ? 186 : 160}" aria-hidden="true"><defs><clipPath id="${id}"><circle r="${R - 2}"/></clipPath>${AH}</defs>
+  return `<svg class="ra ra-view" viewBox="-80 -80 160 ${cap ? 186 : 160}" aria-hidden="true"><defs><clipPath id="${id}"><circle r="${R - 2}"/></clipPath>${blur ? `<filter id="${id}b"><feGaussianBlur stdDeviation="2.6"/></filter>` : ''}${AH}</defs>
     <circle r="${R}" class="ra-sky${what === 'day' ? ' day' : ''}"/>${body}<circle r="${R}" class="ra-ring"/>${cap ? `<text y="100" class="ra-cap">${cap}</text>` : ''}</svg>`;
 }
 
