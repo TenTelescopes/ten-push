@@ -5054,9 +5054,10 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'turn') {
     h = `${bgStepChip(1)}${bgFindChip(0)}<h2>Turn to face ${bgName(t)}</h2>
-      <p class="bglead">Keep the phone flat. Turn your whole body slowly, like a compass needle, until the arrow points straight ahead.</p>
+      <p class="bglead">${bg.at ? `Tonight at ${hm(bg.at)}, ${bgName(t)} will be` : `${bgNameC(t)} is`} in the <b>${bgDir(t.az)}</b>. Keep the phone flat and turn your whole body slowly, like a compass needle, until the arrow points straight ahead: then you're facing ${bgName(t)}.</p>
       <div id="bg-live" class="bglive"></div>
-      <div class="btnrow"><button class="primary big" id="bg-faced">I'm facing ${bgDir(t.az)}</button></div>
+      <p class="muted small">Does the direction look wrong? Phone compasses get confused indoors and near metal, cars or speakers. Check against the iPhone's Compass app, or step outside.</p>
+      <div class="btnrow"><button class="primary big" id="bg-faced">I'm facing ${bgName(t)}</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'aim') {
     h = `${bgStepChip(1)}${bgFindChip(2)}<h2>Point the top edge at ${bgName(t)}</h2>
@@ -5199,8 +5200,12 @@ function renderBeginner() {
 function bgPhone() {
   if (!sensors || !sensors.fresh()) return null;
   const R = avgR(state.smooth) || sensors.R, co = sensors.compassOffset(), off = co == null ? null : co + (state.compassCorr || 0);
-  const dir = (d) => { const v = altAzFromVec(mulMV(R, d)); return { alt: v.alt, az: off == null ? null : wrap360(v.az + off) }; };
-  return { back: dir(MOUNTINGS.camera.d), top: dir([0, 1, 0]), right: dir([1, 0, 0]), screen: dir(MOUNTINGS.camera.d.map((x) => -x)), compass: off != null };
+  // Build 187: height from the gravity direction (Core Motion in the iPhone app, else the accelerometer), quick and
+  // steady even with the phone upright; direction still from the orientation and compass.
+  const up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
+  const altOf = (d) => Math.asin(Math.max(-1, Math.min(1, d[0] * up[0] + d[1] * up[1] + d[2] * up[2]))) * R2D;
+  const dir = (d) => { const v = altAzFromVec(mulMV(R, d)); return { alt: altOf(d), az: off == null ? null : wrap360(v.az + off) }; };
+  return { back: dir(MOUNTINGS.camera.d), top: dir([0, 1, 0]), right: dir([1, 0, 0]), screen: dir(MOUNTINGS.camera.d.map((x) => -x)), compass: off != null, tilt: Math.acos(Math.max(-1, Math.min(1, up[2]))) * R2D };
 }
 const BG_ALT_OK = 6, BG_AZ_OK = 20;
 /** The live part of the eyes and phone steps, redrawn about 6 times a second. */
@@ -5211,10 +5216,10 @@ function bgTick() {
   if (bg.step === 'tray') {
     if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : ''}</p>`; return; }
     // A bubble level: the top and right edges both level and the screen facing up means flat.
-    const flat = Math.abs(ph.top.alt) < 8 && Math.abs(ph.right.alt) < 8 && ph.screen.alt > 60, k = 2.2;
+    const flat = ph.tilt < 2, k = 6;   // Build 187: like a spirit level, within 2° (the inner ring)
     const x = Math.max(-40, Math.min(40, -ph.right.alt * k)), y = Math.max(-40, Math.min(40, ph.top.alt * k));
     el.innerHTML = `<div class="bgaim${flat ? ' good' : ''}"><svg class="bglevel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="12" class="ring"/><circle cx="${(50 + x).toFixed(1)}" cy="${(50 + y).toFixed(1)}" r="9" class="bub"/></svg>
-      <div><p class="bgsay">${ph.screen.alt < 0 ? 'Screen up, please' : flat ? 'Flat!' : 'Almost: level it out'}</p><p class="small">${flat ? 'That\'s a level tray.' : 'Get the bubble into the middle ring.'}</p></div></div>`;
+      <div><p class="bgsay">${ph.screen.alt < 0 ? 'Screen up, please' : flat ? 'Flat!' : `${Math.round(ph.tilt)}° off`}</p><p class="small">${flat ? `That's a level tray (${Math.round(ph.tilt)}°).` : 'Get the bubble into the middle ring.'}</p></div></div>`;
     return;
   }
   if (bg.step === 'quiz') {
@@ -5234,7 +5239,8 @@ function bgTick() {
     if (!ph || !ph.compass) { el.innerHTML = bg.step === 'turn' ? `<p class="small">This phone isn't giving a compass reading, so face ${bgDir(t.az)} yourself.</p>` : ''; return; }
     if (Math.abs(ph.top.alt) > 35) { el.innerHTML = bg.step === 'turn' ? '<p class="bgsay small">Keep the phone flat, like a tray</p>' : '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
     const rot = wrap180(t.az - ph.top.az);
-    el.innerHTML = `<div class="bgarrow"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${Math.abs(rot) < 15 ? `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}` : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>`;
+    el.innerHTML = `<div class="bgarrow"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${Math.abs(rot) < 15 ? `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}` : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>
+      <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(ph.top.az)}</b> (${Math.round(wrap360(ph.top.az))}°).</p>`;
     return;
   }
   if (bg.step === 'dock') { el.innerHTML = bgDockHTML(bgDockRead(), t); el.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); }); return; }

@@ -27,6 +27,13 @@ export class Sensors {
       this.motionEvents++;
       const rr = e.rotationRate;
       if (rr && (rr.alpha != null || rr.beta != null || rr.gamma != null)) this.gyroEvents++;
+      // Build 187: gravity straight from the accelerometer, lightly smoothed (about 0.1 s), for tilt. Unlike the
+      // three DeviceOrientation angles it has no trouble with the phone upright (pointing straight up or down).
+      const g = e.accelerationIncludingGravity;
+      if (g && g.x != null && g.y != null && g.z != null) {
+        const v = [g.x, g.y, g.z], k = this.accG ? 0.2 : 1;
+        this.accG = this.accG ? this.accG.map((a, i) => a + k * (v[i] - a)) : v; this.accAt = performance.now();
+      }
     });
     this.started = true;
     this._startNative();
@@ -48,6 +55,7 @@ export class Sensors {
   }
   _onNative(d) {
     if (!this.R || !d || !d.E || !d.N || !d.U) return;
+    this.upN = d.U; this.upNAt = performance.now();      // Core Motion's up, in the phone's axes (as Apple's Level uses)
     const now = performance.now(), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     // the phone axis closest to horizontal gives the best-defined direction
     const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].reduce((b, a) => (Math.abs(dot(a, d.U)) < Math.abs(dot(b, d.U)) ? a : b));
@@ -114,6 +122,23 @@ export class Sensors {
   hasGyro() { if (this.gyroEvents > 0) return true; return this.motionEvents >= 20 ? false : null; }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   fresh() { return this.R && performance.now() - this.t < 1000; }
+  /**
+   * Build 187: which way is up, in the phone's own axes (x right edge, y top edge, z out of the screen), for tilt.
+   * Best first: the iPhone app's Core Motion; then the accelerometer (its sign differs between browsers, so it is
+   * checked against the orientation angles, which are good enough to tell up from down); then the angles alone.
+   * A phone axis a is asin(a · up) above the horizon.
+   */
+  upVec() {
+    const now = performance.now(), n = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l); };
+    if (this.upN && now - this.upNAt < 500) return n(this.upN);
+    const r = this.R ? [this.R[2][0], this.R[2][1], this.R[2][2]] : null;
+    if (this.accG && now - this.accAt < 500 && r) {
+      const g = n(this.accG), d = g[0] * r[0] + g[1] * r[1] + g[2] * r[2];
+      if (Math.abs(d) > 0.9) this.accSign = d > 0 ? 1 : -1;
+      if (this.accSign) return g.map((x) => x * this.accSign);
+    }
+    return r;
+  }
 }
 
 /** Simulated sensor source for testing in a desktop browser (keyboard / on-screen nudges). */

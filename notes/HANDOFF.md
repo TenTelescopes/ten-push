@@ -723,6 +723,27 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 187 (Dec 9): steadier tilt in beginner mode, and the turn step says what it means
+- Asked for (from a phone, Build 186): pointing straight down was clumsy and the level didn't seem quite level ("How is
+  the Apple level so accurate when this one isn't?"); and on Turn, "I'm facing south" was confusing while the arrow
+  said straight ahead with the phone facing almost west ("What are we trying to find, south or Saturn?").
+- Why the level was off: (1) tilt came from Safari's three DeviceOrientation angles, which become unstable with the
+  phone upright (pointing straight up or down: gimbal lock); Apple's Level reads the gravity direction from Core Motion
+  instead. (2) "Flat!" accepted up to 8° while the ring meant about 5°. (3) The reading was averaged over 0.6 s.
+- `sensors.js` `upVec()`: which way is up in the phone's own axes. The iPhone app's Core Motion up vector first (the
+  SkyMotion plug-in already sent it as `U`), then Safari's `accelerationIncludingGravity` lightly smoothed (its sign
+  differs between browsers, so it is checked against the orientation angles), then the angles alone. `bgPhone` takes
+  heights from it (asin of axis · up) and the total tilt from flat; direction still comes from orientation + compass.
+- The level shows the real number ("3° off") and says "Flat!" only within 2° (the inner ring, 6 units a degree).
+- Turn step: "Tonight at 8:00 PM, Saturn will be in the south. … turn … until the arrow points straight ahead: then
+  you're facing Saturn"; a live line "Your phone's compass says you're facing south-west (230°)"; a note that phone
+  compasses get confused indoors and near metal, cars or speakers (check with the Compass app or step outside); the
+  button reads "I'm facing Saturn". In Bryan's test the compass was roughly 70–90° off (facing west, read as south),
+  most likely indoors: not reproducible here.
+- Checked: `upVec` against made-up readings in Node (both accelerometer signs, Core Motion, a 1.5° tilt), and in a
+  390 × 844 browser with simulated sensors the tilt tiles, the new order and the whole path to a two-star alignment.
+  Not checked on a phone, so the accelerometer path on iPhone Safari and the Core Motion path in the app are untested.
+
 ## Build 186 (Dec 9): the quick check becomes live tilt tiles
 - Asked for (from a phone, Build 185): the quick-check pictures were odd (the yellow pointer line didn't follow the
   phone), and tapping an answer was a strange kind of interaction. Instead: tiles for straight up, 45° up, the
