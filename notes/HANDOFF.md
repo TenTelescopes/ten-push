@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 190 (Dec 9): the current tilt tile is thick green, not gold
+- Asked for: the gold outline on the tile being pointed at looked like a caution; use an extra-thick green border.
+- CSS only: `.bgtilt .tile.now` has a 5 px green border, a soft green glow and a green pointer line (padding reduced so
+  the tile keeps its size). Finished tiles keep the 2 px green border, tint and ✓ badge.
+- Checked in a 390 × 844 browser with simulated sensors (screenshot). Not checked on a phone.
+
 ## Build 189 (Dec 9): beginner mode: face it (green), look up, then point
 - Asked for: on Turn, when the arrow points straight ahead make it turn green, then tell the user to look up about so
   many fists for a bright object that fits the description and confirm they see it; after that, point the edge of the
