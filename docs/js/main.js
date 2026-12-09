@@ -5839,6 +5839,8 @@ function renderHelp() {
  * sky around the target.
  */
 let helpDemo = null;
+const HELP_DEMO_GOAL = 3;
+
 /** Things to steer to in the tour: the Moon, bright planets, then the brightest stars. Well up, apart from each other, and never near the Sun. */
 function helpTargets() {
   refreshSky(true);
@@ -5865,6 +5867,17 @@ function helpDemoTick(d) {
   // in large bold type and the explanation small under it; gold while steering, green when found.
   const now = performance.now(), say = (big, small = '', st = '') => { const k = big + '|' + small + '|' + st; if (d.said !== k) { d.said = k; cap.className = 'hdcap ' + st; cap.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ''}`; } };
   if (d.found && now >= d.hold) { d.found = false; d.n++; d.okN = 0; }          // on to the next object
+  // Build 198 (asked for: "complete after three targets"): after three finds (fewer if fewer are up) the tour stops on
+  // a finished message with a way to go again, instead of cycling through the targets for ever.
+  const goal = Math.min(HELP_DEMO_GOAL, d.list.length);
+  if (goal && d.n >= goal) {
+    clearInterval(d.timer); if (helpDemo === d) helpDemo = null;
+    cap.className = 'hdcap found';
+    cap.innerHTML = `<b>✓ All ${goal === 1 ? 'done' : goal + ' found'}!</b><span>That's how it works: the arrows lead ${state.handheld ? 'the phone' : 'the telescope'} to each target, and the chime tells you you're there.</span>`
+      + '<button id="hd-again" class="ghost">Try it again</button>';
+    $('#hd-again').onclick = () => helpDemoStart();
+    return;
+  }
   refreshSky();
   const o = d.list.length ? d.list[d.n % d.list.length] : null, tgt = o ? { alt: o.alt, az: o.az } : null;
   const name = o ? (o.id === 'Moon' ? 'the Moon' : o.label) : '';

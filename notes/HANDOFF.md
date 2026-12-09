@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 198 (Dec 9): the "How this app works" tour finishes after three targets
+- Asked for: "Complete after three targets" (the tour kept cycling through its targets for ever).
+- `helpDemoTick` stops after `HELP_DEMO_GOAL` (3) finds, or after every target if fewer than three are up, and shows a
+  green "All 3 found!" box: the arrows lead the telescope (or the phone, when hand-held) to each target and the chime
+  says you're there, with a "Try it again" button that restarts the tour.
+- Checked in a 390-wide browser with simulated sensors: Saturn, Capella, Vega, then the finished box; Try it again
+  starts over at Saturn. Not on a phone.
+
 ## Build 197 (Dec 9): focus in the finder walkthrough; a clearer chimney
 - Asked for: mention focusing at the "Find it in the eyepiece" step; the little chimney had nearly disappeared from
   the finder view in step 5.
