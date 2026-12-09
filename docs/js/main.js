@@ -4947,7 +4947,7 @@ function bgTargets(at = null) {
   const out = list.sort((a, b) => score(a) - score(b)).slice(0, 6);
   if (!at) return out;
   // Practice (Build 183): copies of where they will be at that time; the sky goes back to now. Leave out any spot
-  // near where the Sun is now, so practising never means looking toward the Sun.
+  // near where the Sun is now, so practicing never means looking toward the Sun.
   const snap = out.map((o) => ({ ...o })); refreshSky(true);
   const sn = sky.sunAltAz();
   return snap.filter((o) => sn.alt < -1 || sepDeg(o.alt, o.az, sn.alt, sn.az) > 35);
@@ -4999,12 +4999,12 @@ function renderBeginner() {
     const nt = sky.night(), times = bgPracticeTimes(), cur = bg.list[bg.i];
     const listHTML = !bg.list.length ? '' : `<h3>${bg.at ? `Easiest to see tonight at ${hm(bg.at)}` : 'Easiest to see right now'}</h3>
       <div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
-      <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practise with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
-    const emptyHTML = bg.list.length ? '' : bg.at ? `<div class="card"><b>Nothing easy to practise with at ${hm(bg.at)}.</b><p>Try another time.</p></div>`
+      <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
+    const emptyHTML = bg.list.length ? '' : bg.at ? `<div class="card"><b>Nothing easy to practice with at ${hm(bg.at)}.</b><p>Try another time.</p></div>`
       : `<div class="card"><b>${sun > -1 ? 'Nothing easy is up in daylight right now.' : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b><p>${sun > -1 && nt && nt.set ? `The first bright planets and stars show up about half an hour after sunset (${hm(nt.set)}).` : sun > -10 && nt && nt.naut ? `The first bright planets and stars show up as it darkens. Try again around ${hm(nt.naut)}.` : 'Try again in an hour: the sky turns, and new things rise in the east.'}</p></div>`;
-    // Build 183: in daylight (or before the bright ones are up) practise for tonight instead of a dead end
+    // Build 183: in daylight (or before the bright ones are up) practice for tonight instead of a dead end
     const tl = (d) => (nt.naut && +d === +nt.naut ? `When it's dark (${hm(d)})` : hm(d));
-    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="card bgpractice"><b>${bg.at ? 'Practise for another time' : 'Practise now for tonight'}</b>
+    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="card bgpractice"><b>${bg.at ? 'Practice for another time' : 'Practice now for tonight'}</b>
       ${bg.at ? '' : '<p>Learn the steps now with your phone, pointing at where things will be in the sky tonight. When it gets dark, you\'ll know exactly what to do.</p>'}
       <div class="bgtimes">${times.map((d) => `<button data-bgat="${+d}" class="${bg.at && +bg.at === +d ? 'on' : ''}">${tl(d)}</button>`).join('')}</div>
       ${bg.at ? '<div class="btnrow"><button class="mini" id="bg-now">Back to right now</button></div>' : ''}</div>`;
@@ -5060,7 +5060,7 @@ function renderBeginner() {
       h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>That's where ${bgName(t)} will be!</h2>
         <p class="bglead">At ${hm(bg.at)}, your phone would be pointing right at it. Come back after dark and do it for real: now you know how.</p>${lookFor(t)}</div>
         ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
-        <div class="btnrow col">${bg.list.length > 1 ? '<button class="primary" id="bg-next">Practise with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+        <div class="btnrow col">${bg.list.length > 1 ? '<button class="primary" id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
     } else
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${bgName(t)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>

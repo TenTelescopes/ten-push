@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 184 (Dec 9): "practice" for the verb too
+- Asked for: Bryan prefers "practice" everywhere (noun and verb), not the Canadian/British verb "practise".
+- Beginner mode's buttons and text now read "Practice now for tonight", "Let's practice with Saturn", "Practice with
+  something else" and "Practice for another time"; the comments say "practicing". Nothing else in the app used it.
+
 ## Build 183 (Dec 9): beginner mode in daylight: practise for tonight, and line up the finder
 - Asked for: in daylight the beginner start screen dead-ended ("Nothing easy is up in daylight right now"). The phone
   can still practise in daylight; offer a time shift to practise what the sky will look like after sunset tonight.
