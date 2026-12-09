@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 181 (Dec 8): the very first screen offers beginner mode
+- Asked for: the very first time anyone uses the app, it should offer beginner mode.
+- The first set-up screen ("Welcome to Skyward Push-To", Set-up 1 of 4) now opens with a gold "New to all this? Start in
+  beginner mode" button above "Do you have a telescope?". It ends set-up (`endOnboard(true)`), switches beginner mode
+  on and opens the beginner start screen; the app reopens there until "Leave beginner mode".
+- Set-up is skipped on that path, so `state.bgNoScope` makes the beginner steps say "the eyepiece with the biggest
+  number on it (for example 25 mm)" instead of naming one from the default telescope. Choosing a telescope (set-up or
+  Setup) clears it.
+- Only a phone that has never been set up sees this screen; existing users still have the start-screen button.
+- Checked in a 390 × 844 browser with no saved data: the first screen, the tap, what was saved, and reopening. Not
+  checked on a phone.
+
 ## Build 180 (Dec 8): beginner phone lesson starts from a flat "tray", with the top edge as the pointer
 - Asked for: start by holding the phone flat like a very small serving tray; then its top edge points at the horizon;
   in this lesson the top edge is the pointer; then point it at a planet ("maybe you got something better?").

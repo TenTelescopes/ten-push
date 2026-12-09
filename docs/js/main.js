@@ -3492,7 +3492,7 @@ function addOwnScope(name, type, ap, fl, eyepieces) {
     source: 'Your own figures.', eyepieces: structuredClone(eyepieces), cal: null };
   useScope(key);
 }
-function useScope(key) { state.active = key; state.ep = 0; align = { obs: [], fit: null, syncs: [], confirm: [] }; applyModelSettings(); save(); }
+function useScope(key) { state.bgNoScope = false; state.active = key; state.ep = 0; align = { obs: [], fit: null, syncs: [], confirm: [] }; applyModelSettings(); save(); }
 function renderSetup() {
   const el = $('#tab-setup'); const p = profile();
   el.innerHTML = `${BACK}
@@ -3587,7 +3587,7 @@ function renderSetup() {
   };
   $('#s-name').onchange = (e) => { const v = e.target.value.trim(); if (v) { p.name = v; save(); } renderSetup(); };
   $('#s-type').onchange = (e) => { const v = e.target.value; p.type = v === 'reflector' ? undefined : v; if (v !== 'reflector' && p.diagonal == null) p.diagonal = true; save(); renderSetup(); };
-  $('#s-prof').onchange = (e) => { state.active = e.target.value; state.ep = 0; align = { obs: [], fit: null, syncs: [], confirm: [] }; applyModelSettings(); save(); renderSetup(); };
+  $('#s-prof').onchange = (e) => { state.bgNoScope = false; state.active = e.target.value; state.ep = 0; align = { obs: [], fit: null, syncs: [], confirm: [] }; applyModelSettings(); save(); renderSetup(); };
   // Checked like a new telescope's figures; a number that makes no sense is refused with the reason.
   $('#s-fl').onchange = () => { const v = num('#s-fl'), e = scopeErr(p.aperture, v); if (e) toast(e, 6000); else { p.fl = v; save(); } renderSetup(); };
   $('#s-ap').onchange = () => { const v = num('#s-ap'), e = scopeErr(v, p.fl); if (e) toast(e, 6000); else { p.aperture = v; save(); } renderSetup(); };
@@ -5047,7 +5047,7 @@ function renderBeginner() {
     const ep = bgWideEp(), day = sky.sunAlt() > -1, n = bg.rdf || 0;
     const moon = !day && bgTargets().find((o) => o.id === 'Moon'), on = day ? null : moon || t, what = day ? 'your treetop or pole' : bgName(on);
     const steps = [
-      [`Put in the widest eyepiece`, `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`],
+      [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (for example 25 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`],
       day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`]
           : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`],
       [`Find it in the eyepiece`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. Then nudge the telescope until it sits right in the middle. This is the hardest part: take your time. If it's very blurry, turn the focus knob slowly.`],
@@ -5068,7 +5068,7 @@ function renderBeginner() {
       ${sec ? `<p class="bglead">The app learns exactly how the phone sits from two things far apart. ${bgNameC(t)} is ${bgDir(t.az)}, ${bgFists(t.alt)}. Find it with your eyes first.</p><p>${esc(bgWhat(t))}</p>` : ''}
       ${TUBE_SVG}
       <ol class="bgsteps-list">
-        ${sec ? '' : `<li>Put the <b>${esc(ep.e.name)}</b> eyepiece in. The biggest number gives the widest view, which makes things easiest to find.</li>`}
+        ${sec ? '' : `<li>${state.bgNoScope ? 'Put in the eyepiece with the <b>biggest number</b> on it (for example 25 mm).' : `Put the <b>${esc(ep.e.name)}</b> eyepiece in.`} The biggest number gives the widest view, which makes things easiest to find.</li>`}
         <li>Switch on the <b>red-dot finder</b>: the little window on top of the tube. Turn the brightness low.</li>
         <li>Stand behind it and look through the little window with <b>both eyes open</b>. You'll see a red dot floating on the sky.</li>
         <li>Push the telescope gently until the red dot sits right on ${bgName(t)}.</li>
@@ -5540,6 +5540,7 @@ function renderOnboard() {
   let h = '';
   if (ob.step === 'have') {
     h = `${head('Welcome to Skyward Push-To', 'Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.')}
+      <button class="begrow" id="ob-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>New to all this? Start in beginner mode</b><span>Step by step, starting with your own eyes. No set-up needed: you can tell the app about your telescope later.</span></span><span class="chev">›</span></button>
       <h3>Do you have a telescope?</h3>
       <p class="muted small">A minute of set-up, and the app describes what your own telescope will show.</p>
       ${opt('ob-yes', 'Yes, I have one', 'Tell the app which one, and which eyepieces you have.')}
@@ -5585,6 +5586,9 @@ function renderOnboard() {
   const on = (sel, fn) => { const b = $(sel, el); if (b) b.onclick = fn; };
   on('#ob-back', () => { ob.step = ob.hist.pop(); ob.custom = false; renderOnboard(); });
   on('#ob-skip', () => endOnboard(false));
+  // Build 181: the very first screen offers beginner mode. It skips set-up, so until a telescope is chosen the beginner
+  // steps speak of eyepieces in general ("the biggest number") rather than naming one from the default telescope.
+  on('#ob-beg', () => { state.beginner = true; state.bgNoScope = true; bg = null; initSound(); warmSensors(); endOnboard(true); });
   on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('camera'); save(); } go('scope'); });   // Build 168: Camera forward is the default
   on('#ob-no', () => { setMounting('camera'); state.handheld = true; state.mountSet = true; save(); go('done'); });
   el.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { useScope(b.dataset.scope); ob.eps = null; go('eps'); }; });
