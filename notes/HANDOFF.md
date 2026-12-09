@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 188 (Dec 9): a green check on each finished tilt tile
+- Asked for: a green checkmark on each tile as it is completed.
+- CSS only: a tile with `.got` gets a round green ✓ badge on its top-right corner (`::after`), on top of the green
+  border and tint it already had.
+- Checked in a 390 × 844 browser with simulated sensors (screenshot). Not checked on a phone.
+
 ## Build 187 (Dec 9): steadier tilt in beginner mode, and the turn step says what it means
 - Asked for (from a phone, Build 186): pointing straight down was clumsy and the level didn't seem quite level ("How is
   the Apple level so accurate when this one isn't?"); and on Turn, "I'm facing south" was confusing while the arrow

@@ -1108,3 +1108,6 @@ button.danger { border-color: #e2553a; color: #e2553a; }
 .bgtilt .tile.got .ray { stroke: var(--good, #5c5); }
 .bgtilt .tile.now { opacity: 1; filter: none; border-color: var(--hi); box-shadow: 0 0 0 2px var(--hi); }
 @media (prefers-reduced-motion: reduce) { .bgtilt .tile { transition: none; } }
+/* Build 188: a green check on each tilt tile once it's done */
+.bgtilt .tile { position: relative; }
+.bgtilt .tile.got::after { content: '✓'; position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--good, #5c5); color: #000; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
