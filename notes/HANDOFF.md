@@ -723,6 +723,25 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 196 (Dec 9): real drawings for lining up the red-dot finder
+- Asked for: much better illustrations in the beginner red-dot finder walkthrough, from the build manual or drawn new.
+- New `docs/js/rdfart.js`. The finder is traced from the Skyward 200 build manual (Rev102, pages 162 and 169) into
+  vector paths (OpenCV contours of the line drawing, lines thickened 1 px), so it takes the theme colours and turns
+  red at night. The knobs are separate paths that light up: the middle one (on and brightness), the front one
+  (left and right) and the back one underneath (up and down), as the manual describes them.
+- Every step now has a picture: two eyepieces with the bigger number picked; a far-away chimney with the Sun crossed
+  out (day) or looking along the top of the tube (night); the eyepiece view off to one side, then centred; the finder
+  with its on knob; the finder with its two adjusting knobs plus the red dot moving onto the target; and, to check,
+  the eyepiece and finder views side by side, like page 169 of the manual. The Moon, Saturn and Jupiter have their
+  own shapes in the eyepiece (`bgKind`).
+- Wording from the manual: step 4 is now "Turn the finder on" (centre knob until it clicks, then brighter); step 5
+  names the front and back knobs; step 3 says the eyepiece view is upside down (not for refractors, whose drawing is
+  drawn upright). In daylight the target is "your treetop or chimney".
+- The stick drawing `TUBE_SVG` is gone: "Is your red-dot finder lined up?" shows the traced finder, and "Point the
+  telescope at ..." shows the finder view and the eyepiece view.
+- Checked in a 390-wide browser, day and night themes, daylight walkthrough and a night walkthrough on Saturn. Not on
+  a phone.
+
 ## Build 195 (Dec 9): a live level on the Turn step
 - Asked for: the Turn step didn't encourage laying the phone flat before steering toward the target; live graphical
   feedback of the phone's angle compared with flat.

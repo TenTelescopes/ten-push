@@ -26,6 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
+import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
@@ -4982,9 +4983,8 @@ const bgScopeNext = (practice) => `<div class="card bgnext"><b>Next: the telesco
   <p>${practice ? 'Tonight' : 'Next'}, your phone rides on the telescope tube in a holder, pointing the same way as the telescope. Then the app always knows where the telescope is pointing.</p>
   <p>It shows a sky chart with a cross where the telescope points, and an arrow saying which way to push. Push the tube gently until the cross sits on the target, and it's in the eyepiece.</p>
   <div class="btnrow"><button id="bg-demo">Show me how it looks</button></div></div>`;
-const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
-  <rect x="30" y="52" width="170" height="34" rx="5" transform="rotate(-18 115 69)"/><rect x="92" y="28" width="34" height="14" rx="3" transform="rotate(-18 115 69)"/><path d="M196 27 l14 -5" transform="rotate(0)"/></g>
-  <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
+/** Build 196: what the drawings show for a target: the Moon, Saturn and Jupiter get their own shapes in the eyepiece. */
+const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o && o.id] || 'star';
 const BG_STEPS = ['Get ready', 'Find it', 'The telescope'];   // Build 182: the phone lesson comes first
 const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // Build 194: from the horizon up to the zenith (pointing at the ground makes no sense for a telescope), with fists
@@ -5097,35 +5097,46 @@ function renderBeginner() {
   } else if (bg.step === 'rdfq') {
     const fr = profile().finder;
     h = `${bgStepChip(2)}${bgSubChip(0)}<h2>Is your red-dot finder lined up?</h2>
-      ${TUBE_SVG}
+      ${finderSVG()}<p class="muted small ra-note">The red-dot finder on top of the tube (Skyward build manual: yours may look a little different).</p>
       <p class="bglead">The red-dot finder is the little window on top of the tube. It only helps if its red dot shows exactly where the telescope points. New telescopes, and ones that got bumped, usually need lining up.</p>
       ${fr && fr.t ? `<p class="muted small">You lined it up on ${esc(fr.star || 'something')} ${new Date(fr.t).toLocaleDateString()}.</p>` : ''}
       <div class="btnrow col"><button class="primary big" id="bg-rdf-no">No, or I'm not sure: show me how</button><button id="bg-rdf-yes">Yes, it's lined up</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'rdf') {
     const ep = bgWideEp(), day = sky.sunAlt() > -1, n = bg.rdf || 0;
-    const moon = !day && bgTargets().find((o) => o.id === 'Moon'), on = day ? null : moon || t, what = day ? 'your treetop or pole' : bgName(on);
+    const moon = !day && bgTargets().find((o) => o.id === 'Moon'), on = day ? null : moon || t, what = day ? 'your treetop or chimney' : bgName(on);
+    const E = profile().eyepieces, refr = profile().type === 'refractor';
+    const kind = day ? 'day' : bgKind(on);
+    const narrow = E.filter((e) => e.fl < ep.e.fl).sort((a, b) => b.fl - a.fl)[0];
+    const flip = refr ? '' : ` The view in the eyepiece is upside down: that's normal.`;
+    const cap = 'Skyward build manual: your finder may look a little different.';
+    // Build 196: a picture for every step (the finder drawn from the build manual; views like its page 169)
     const steps = [
-      [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (for example 25 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`],
-      day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`]
-          : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`],
-      [`Find it in the eyepiece`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. Then nudge the telescope until it sits right in the middle. This is the hardest part: take your time. If it's very blurry, turn the focus knob slowly.`],
-      [`Don't move the telescope now`, `From here on, only the finder moves. Look through the finder's little window with both eyes open.`],
-      [`Turn the finder's knobs`, `Most finders have two small knobs: one moves the red dot up and down, the other left and right. Turn them until the red dot sits right on ${what}.`],
-      [`Check`, `Look in the eyepiece again: ${what} should still be in the middle. If the telescope got bumped, go back to step 3.`]];
-    const [title, body] = steps[n];
+      [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (for example 25 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`,
+        eyepiecesSVG(state.bgNoScope ? '25 mm' : `${ep.e.fl} mm`, state.bgNoScope || !narrow ? '10 mm' : `${narrow.fl} mm`)],
+      day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`, farSVG()]
+          : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`, sightSVG(kind)],
+      [`Find it in the eyepiece`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. Then nudge the telescope until it sits right in the middle.${flip} This is the hardest part: take your time. If it's very blurry, turn the focus knob slowly.`,
+        `<div class="ra-pair">${viewSVG(kind, 'ep', true, 'First: off to one side', refr)}${viewSVG(kind, 'ep', false, 'Then: in the middle', refr)}</div>`],
+      [`Turn the finder on`, `Turn the knob in the middle until it clicks on, then keep turning for a brighter dot. Now don't move the telescope: from here on, only the finder's knobs move. Look through the finder's little window with both eyes open.`,
+        `${finderSVG(['mid'], [['mid', 'On, and brighter', 'turn until it clicks']])}<p class="muted small ra-note">${cap}</p>`],
+      [`Turn the finder's knobs`, `One knob moves the red dot left and right (on the Skyward finder, the one at the front). The other moves it up and down (at the back, underneath). Turn them until the red dot sits right on ${what}.`,
+        `${finderSVG(['front', 'rear'], [['front', '↔ left / right', 'front knob'], ['rear', '↕ up / down', 'back, underneath']])}${viewSVG(kind, 'rdf', true, 'Move the red dot onto it').replace('class="ra ra-view"', 'class="ra ra-view solo"')}`],
+      [`Check`, `Look in the eyepiece again: ${what} should still be in the middle, and the red dot right on it. If the telescope got bumped, go back to step 3.`,
+        `<div class="ra-pair">${viewSVG(kind, 'ep', false, 'Eyepiece: in the middle', refr)}${viewSVG(kind, 'rdf', false, 'Finder: dot right on it')}</div>`]];
+    const [title, body, art] = steps[n];
     h = `${bgStepChip(2)}${bgSubChip(0)}<h2>Line up the red-dot finder</h2>
       <p class="muted">${day ? 'In daylight, using something far away.' : `At night, using ${what}.`} Step ${n + 1} of ${steps.length}</p>
       ${day ? sunNote : ''}
       <div class="card bgone"><div class="bgnum">${n + 1}</div><div><b>${title}</b><p>${body}</p></div></div>
-      ${n === 4 ? `<div class="bgknobs" aria-hidden="true"><svg viewBox="0 0 160 90"><rect x="20" y="30" width="100" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="70" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="128" cy="47" r="8" fill="none" stroke="currentColor" stroke-width="3"/><text x="84" y="14" font-size="11" fill="currentColor">up / down</text><text x="104" y="76" font-size="11" fill="currentColor">left / right</text><circle cx="52" cy="47" r="4" fill="#e2553a"/></svg></div>` : ''}
+      ${art}
       <div class="btnrow">${n < steps.length - 1 ? `<button class="primary big" id="bg-rdf-next">Done: next</button>` : `<button class="primary big" id="bg-rdf-done">The red dot is on it</button>`}</div>
       <div class="bgback"><button class="mini" id="bg-rdf-prev">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'finder') {
     const ep = bgWideEp(), sec = bg.second;
     h = `${bgStepChip(2)}${bgSubChip(0)}<h2>${sec ? `One more: ${esc(t.label)}` : `Point the telescope at ${bgName(t)}`}</h2>
       ${sec ? `<p class="bglead">The app learns exactly how the phone sits from two things far apart. ${bgNameC(t)} is ${bgDir(t.az)}, ${bgFists(t.alt)}. Find it with your eyes first.</p><p>${esc(bgWhat(t))}</p>` : ''}
-      ${TUBE_SVG}
+      <div class="ra-pair">${viewSVG(bgKind(t), 'rdf', false, 'Finder: red dot on it')}${viewSVG(bgKind(t), 'ep', false, 'Then in the eyepiece', profile().type === 'refractor')}</div>
       <ol class="bgsteps-list">
         ${sec ? '' : `<li>${state.bgNoScope ? 'Put in the eyepiece with the <b>biggest number</b> on it (for example 25 mm).' : `Put the <b>${esc(ep.e.name)}</b> eyepiece in.`} The biggest number gives the widest view, which makes things easiest to find.</li>`}
         <li>Switch on the <b>red-dot finder</b>: the little window on top of the tube. Turn the brightness low.</li>
