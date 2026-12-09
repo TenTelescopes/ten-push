@@ -4965,13 +4965,14 @@ function bgSecond(first) {
 const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
   <rect x="30" y="52" width="170" height="34" rx="5" transform="rotate(-18 115 69)"/><rect x="92" y="28" width="34" height="14" rx="3" transform="rotate(-18 115 69)"/><path d="M196 27 l14 -5" transform="rotate(0)"/></g>
   <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
-const BG_STEPS = ['Your eyes', 'Your phone', 'The telescope'];
-const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Turn', 'Tip up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
+const BG_STEPS = ['Get ready', 'Find it', 'The telescope'];   // Build 182: the phone lesson comes first
+const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Check'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 /** Little pictures for the quick check: a flat phone (side view) and where its top edge points. */
 function bgQuizIcon(k) {
   const ray = { horizon: 'M40 40H62', sky: 'M40 40L56 16', ground: 'M40 40L56 58' }[k];
   return `<svg viewBox="0 0 64 60" aria-hidden="true"><path d="M2 46H62" stroke-dasharray="3 3" opacity=".5"/><rect x="6" y="37" width="34" height="5" rx="2"/><path d="${ray}" stroke="#ffd25a"/></svg>`;
 }
+const bgFindChip = (n) => `<div class="bgsub">${['Turn', 'Look', 'Point'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgStepChip = (n) => `<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
 function renderBeginner() {
@@ -4983,7 +4984,7 @@ function renderBeginner() {
   if (bg.step === 'home') {
     const nt = sky.night();
     h = `<div class="lhead"><h1>Beginner <span>mode</span></h1></div>
-      <p class="bglead">Let's find something amazing in the sky, one small step at a time: first with your eyes, then with your phone, then with the telescope.</p>
+      <p class="bglead">Let's find something amazing in the sky, one small step at a time: first a quick lesson with your phone, then finding it in the sky with your eyes, then the telescope.</p>
       ${sunNote}
       ${bg.list.length ? `<h3>Easiest to see right now</h3><div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
         <div class="btnrow"><button class="primary big" id="bg-go">Let's find ${esc(bg.list[bg.i].label)}</button></div>`
@@ -4991,18 +4992,18 @@ function renderBeginner() {
         <div class="btnrow"><button id="bg-again">Look again</button></div>`}
       ${leave}`;
   } else if (bg.step === 'eyes') {
-    h = `${bgStepChip(0)}<h2>Find ${bgName(t)} with your eyes</h2>
+    h = `${bgStepChip(1)}${bgFindChip(1)}<h2>Find ${bgName(t)} with your eyes</h2>
       ${sunNote}
       <div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
       <div id="bg-live" class="bglive"></div>
       <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>
       <p>${esc(bgWhat(t))}</p>
       ${bg.why ? `<div class="card bgwhy"><b>That's OK. What's happening?</b>
-        <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me with the phone</button><button id="bg-cloud">It's cloudy</button></div></div>`
+        <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me point the phone at it</button><button id="bg-cloud">It's cloudy</button></div></div>`
       : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I can see it!</button><button id="bg-cant">I can't see it</button></div>`}
-      <div class="bgback"><button class="mini" id="bg-home">‹ Back</button></div>${leave}`;
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'tray') {
-    h = `${bgStepChip(1)}${bgPhoneChip(0)}<h2>Hold your phone like a tiny tray</h2>
+    h = `${bgStepChip(0)}${bgPhoneChip(0)}<h2>Hold your phone like a tiny tray</h2>
       <p class="bglead">Hold the phone flat in front of you, screen up, level with the ground, as if it were a very small serving tray.</p>
       <div id="bg-live" class="bglive"></div>
       <div class="card bgnote"><b>Now the top edge of your phone points at the horizon</b>, straight ahead of you. In this lesson the top edge is your pointer, like a finger.</div>
@@ -5010,20 +5011,20 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'quiz') {
     const opts = [['horizon', 'At the horizon'], ['sky', 'Up at the sky'], ['ground', 'Down at the ground']];
-    h = `${bgStepChip(1)}${bgPhoneChip(0)}<h2>Quick check</h2>
+    h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>Quick check</h2>
       <p class="bglead">With the phone flat like a tray, where is its <b>top edge</b> pointing?</p>
       <div class="bgquiz">${opts.map(([k, l]) => `<button data-bgq="${k}" class="${bg.quiz === k ? (k === 'horizon' ? 'right' : 'wrong') : ''}">${bgQuizIcon(k)}<span>${l}</span></button>`).join('')}</div>
       ${bg.quiz === 'horizon' ? `<div class="card bgok"><b>Yes!</b> Flat means the top edge points at the horizon. Tip the top edge up and it points higher in the sky; tip it all the way up and it points straight overhead.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
       : bg.quiz ? `<div class="card bgno"><b>Not quite.</b> ${bg.quiz === 'sky' ? 'The screen faces the sky, but the top edge points straight ahead.' : 'Only if you tip the top edge down. Flat, it points straight ahead.'} Look at your phone held flat: where would a laser in its top edge shine?</div>` : ''}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'turn') {
-    h = `${bgStepChip(1)}${bgPhoneChip(1)}<h2>Turn to face ${bgName(t)}</h2>
+    h = `${bgStepChip(1)}${bgFindChip(0)}<h2>Turn to face ${bgName(t)}</h2>
       <p class="bglead">Keep the phone flat. Turn your whole body slowly, like a compass needle, until the arrow points straight ahead.</p>
       <div id="bg-live" class="bglive"></div>
-      <div class="btnrow"><button class="primary big" id="bg-aim">I'm facing ${bgDir(t.az)}</button></div>
+      <div class="btnrow"><button class="primary big" id="bg-faced">I'm facing ${bgDir(t.az)}</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'aim') {
-    h = `${bgStepChip(1)}${bgPhoneChip(2)}<h2>Point the top edge at ${bgName(t)}</h2>
+    h = `${bgStepChip(1)}${bgFindChip(2)}<h2>Point the top edge at ${bgName(t)}</h2>
       <p class="bglead">Now tip the top edge up slowly, like raising a drawbridge, until it points at ${bgName(t)}, ${bgFists(t.alt)}. Look along the top edge: ${bgName(t)} should sit just above it.</p>
       <div id="bg-live" class="bglive aim"></div>
       ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
@@ -5108,21 +5109,22 @@ function renderBeginner() {
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
   on('#bg-leave', () => { state.beginner = false; save(); bg = null; bgStop(); renderLaunch(); $('#gate').scrollTop = 0; toast('Beginner mode is off. Turn it back on from the start screen.'); });
   L.querySelectorAll('[data-bgi]').forEach((b) => b.onclick = () => { bg.i = +b.dataset.bgi; renderBeginner(); });
-  on('#bg-go', () => { initSound(); warmSensors(); go('eyes', { why: false }); });
+  on('#bg-go', () => { initSound(); warmSensors(); go('tray', { quiz: null, why: false }); });
   on('#bg-again', () => { bg = null; renderBeginner(); });
   on('#bg-home', () => { bg.list = bgTargets(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
-  on('#bg-see', () => { warmSensors(); go('tray', { quiz: null }); });
+  on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
   on('#bg-cant', () => go('eyes', { why: true }));
-  on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('eyes', { why: false }); });
-  on('#bg-help', () => { warmSensors(); go('tray', { quiz: null, why: false }); });
+  on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('turn', { why: false }); });
+  on('#bg-help', () => { warmSensors(); go('aim', { done: null, hold: 0, why: false }); });
   on('#bg-cloud', () => { toast('Clouds hide everything, even for big telescopes. Try again when the sky clears.', 5000); go('home', { why: false }); });
   L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
   on('#bg-flat', () => go('quiz', { quiz: null }));
   on('#bg-turn', () => go('turn'));
+  on('#bg-faced', () => go('eyes', { why: false }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go({ aim: 'turn', turn: 'quiz', quiz: 'tray', tray: 'eyes', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
+  on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
-  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('eyes', { done: null, why: false, cur: null, second: false }); });
+  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
   on('#bg-scope', () => {
     // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };

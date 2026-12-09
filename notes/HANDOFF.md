@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 182 (Dec 8): beginner mode starts with the phone lesson
+- Asked for: Bryan (on a phone, Build 180) expected the "hold it like a tray" step at the start; it only came after
+  "Yes, I can see it!".
+- New order after "Let's find Saturn": Get ready (Flat › Check) → Find it (Turn › Look › Point) → The telescope. So the
+  tray and the quick check come first, then turning to face it with the flat phone, then "Find Saturn with your eyes"
+  (face south, about 4½ fists up), then tipping the top edge up to point at it. The step chips were renamed to match.
+- "Show me something else" and "Find something else" go to Turn for the new target (the lesson is already done);
+  "help me point the phone at it" goes straight to Point. Back steps through the new order.
+- Checked in a 390 × 844 browser with simulated sensors: the new order, Back, "Find something else", and the whole
+  path to a two-star alignment again. Not checked on a phone.
+
 ## Build 181 (Dec 8): the very first screen offers beginner mode
 - Asked for: the very first time anyone uses the app, it should offer beginner mode.
 - The first set-up screen ("Welcome to Skyward Push-To", Set-up 1 of 4) now opens with a gold "New to all this? Start in
