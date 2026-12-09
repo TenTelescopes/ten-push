@@ -4928,23 +4928,37 @@ function bgFists(alt) {
   return `about ${f === 1 ? 'one fist' : `${String(f).replace('.5', '½')} fists`} up from the horizon`;
 }
 /** Tonight's (or right now's) easy targets: the Moon, the bright planets, and the brightest stars, high enough to see past trees. */
-function bgTargets() {
-  refreshSky(true);
-  const sun = sky.sunAlt(), mi = sky.moonInfo(), maxMag = sun > -6 ? -3.5 : sun > -12 ? 0.5 : 1.0;
+function bgTargets(at = null) {
+  if (at) sky.updateAll(at); else refreshSky(true);
+  const when = at || new Date(), sun = sky.sunAlt(when), mi = sky.moonInfo(when), maxMag = sun > -6 ? -3.5 : sun > -12 ? 0.5 : 1.0;
   const list = sky.objects.filter((o) => {
     if (o.alt == null || o.alt < 12) return false;
     if (o.planet) {
       if (o.id === 'Moon') return mi.frac >= 0.08;
       // In daylight only the Moon: Venus can be seen by day, but it is hard to find and never far from the Sun.
       if (sun > -1) return false;
-      const ss = sky.sunAltAz(), farSun = sepDeg(o.alt, o.az, ss.alt, ss.az) > 20;
+      const ss = sky.sunAltAz(when), farSun = sepDeg(o.alt, o.az, ss.alt, ss.az) > 20;
       return farSun && ['Venus', 'Jupiter', 'Saturn', 'Mars'].includes(o.id) && o.mag != null && o.mag <= Math.max(maxMag, o.id === 'Saturn' ? 1.3 : 1.0) && (sun < -6 || o.mag <= -3.5);
     }
     return !o.twin && o.key.startsWith('st:') && o.mag != null && o.mag <= maxMag;
   });
   // The Moon first, then planets (steady, and a telescope shows them as worlds: Saturn's rings, Jupiter's moons), then stars
   const score = (o) => (o.id === 'Moon' ? -99 : o.planet ? o.mag - 2 : o.mag) + (o.alt < 20 ? 0.6 : 0) + (o.alt > 75 ? 0.4 : 0);
-  return list.sort((a, b) => score(a) - score(b)).slice(0, 6);
+  const out = list.sort((a, b) => score(a) - score(b)).slice(0, 6);
+  if (!at) return out;
+  // Practice (Build 183): copies of where they will be at that time; the sky goes back to now. Leave out any spot
+  // near where the Sun is now, so practising never means looking toward the Sun.
+  const snap = out.map((o) => ({ ...o })); refreshSky(true);
+  const sn = sky.sunAltAz();
+  return snap.filter((o) => sn.alt < -1 || sepDeg(o.alt, o.az, sn.alt, sn.az) > 35);
+}
+const bgList = () => bgTargets(bg && bg.at);
+/** Practice times for tonight: when it's dark enough to see the bright ones, and 8 and 10 PM, if still to come. */
+function bgPracticeTimes() {
+  const now = Date.now(), nt = sky.night(), out = [];
+  if (nt.naut && +nt.naut > now) out.push(new Date(nt.naut));
+  for (const h of [20, 22]) { const d = new Date(); d.setHours(h, 0, 0, 0); if (+d > now && (!out.length || +d - +out[0] > 45 * 60000)) out.push(d); }
+  return out.slice(0, 3);
 }
 function bgWhat(o) {
   if (o.id === 'Moon') return 'The Moon. You can\'t miss it!';
@@ -4974,31 +4988,42 @@ function bgQuizIcon(k) {
 }
 const bgFindChip = (n) => `<div class="bgsub">${['Turn', 'Look', 'Point'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
-const bgStepChip = (n) => `<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
+const bgStepChip = (n) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
-  if (!bg) bg = { step: 'home', list: bgTargets(), i: 0 };
+  if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
   const t = bgT(), sun = sky.sunAlt(), leave = '<div class="bgleave"><button class="mini" id="bg-leave">Leave beginner mode</button></div>';
   const sunNote = sun > -1 ? '<div class="sunsafe"><b>Never point a telescope, binoculars or your phone\'s camera at the Sun.</b> It can blind you in a moment.</div>' : '';
   let h = '';
   if (bg.step === 'home') {
-    const nt = sky.night();
+    const nt = sky.night(), times = bgPracticeTimes(), cur = bg.list[bg.i];
+    const listHTML = !bg.list.length ? '' : `<h3>${bg.at ? `Easiest to see tonight at ${hm(bg.at)}` : 'Easiest to see right now'}</h3>
+      <div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
+      <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practise with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
+    const emptyHTML = bg.list.length ? '' : bg.at ? `<div class="card"><b>Nothing easy to practise with at ${hm(bg.at)}.</b><p>Try another time.</p></div>`
+      : `<div class="card"><b>${sun > -1 ? 'Nothing easy is up in daylight right now.' : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b><p>${sun > -1 && nt && nt.set ? `The first bright planets and stars show up about half an hour after sunset (${hm(nt.set)}).` : sun > -10 && nt && nt.naut ? `The first bright planets and stars show up as it darkens. Try again around ${hm(nt.naut)}.` : 'Try again in an hour: the sky turns, and new things rise in the east.'}</p></div>`;
+    // Build 183: in daylight (or before the bright ones are up) practise for tonight instead of a dead end
+    const tl = (d) => (nt.naut && +d === +nt.naut ? `When it's dark (${hm(d)})` : hm(d));
+    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="card bgpractice"><b>${bg.at ? 'Practise for another time' : 'Practise now for tonight'}</b>
+      ${bg.at ? '' : '<p>Learn the steps now with your phone, pointing at where things will be in the sky tonight. When it gets dark, you\'ll know exactly what to do.</p>'}
+      <div class="bgtimes">${times.map((d) => `<button data-bgat="${+d}" class="${bg.at && +bg.at === +d ? 'on' : ''}">${tl(d)}</button>`).join('')}</div>
+      ${bg.at ? '<div class="btnrow"><button class="mini" id="bg-now">Back to right now</button></div>' : ''}</div>`;
+    const rdfHTML = sun > -1 ? `<div class="card"><b>Daylight is the best time to line up the red-dot finder</b><p>It only helps if its red dot shows exactly where the telescope points, and that's easiest to set up on something far away in daylight.</p><div class="btnrow"><button id="bg-rdfsolo">Line up the red-dot finder</button></div></div>` : '';
     h = `<div class="lhead"><h1>Beginner <span>mode</span></h1></div>
       <p class="bglead">Let's find something amazing in the sky, one small step at a time: first a quick lesson with your phone, then finding it in the sky with your eyes, then the telescope.</p>
-      ${sunNote}
-      ${bg.list.length ? `<h3>Easiest to see right now</h3><div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
-        <div class="btnrow"><button class="primary big" id="bg-go">Let's find ${esc(bg.list[bg.i].label)}</button></div>`
-      : `<div class="card"><b>${sun > -1 ? 'Nothing easy is up in daylight right now.' : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b><p>${sun > -1 && nt && nt.set ? `Come back after sunset (${hm(nt.set)}). The first bright planets and stars show up about half an hour later.` : sun > -10 && nt && nt.naut ? `The first bright planets and stars show up as it darkens. Try again around ${hm(nt.naut)}.` : 'Try again in an hour: the sky turns, and new things rise in the east.'}</p></div>
-        <div class="btnrow"><button id="bg-again">Look again</button></div>`}
+      ${sunNote}${bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}
+      ${listHTML}${emptyHTML}${practiceHTML}${rdfHTML}
+      ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again">Look again</button></div>' : ''}
       ${leave}`;
   } else if (bg.step === 'eyes') {
-    h = `${bgStepChip(1)}${bgFindChip(1)}<h2>Find ${bgName(t)} with your eyes</h2>
+    h = `${bgStepChip(1)}${bgFindChip(1)}<h2>${bg.at ? `Where ${bgName(t)} will be at ${hm(bg.at)}` : `Find ${bgName(t)} with your eyes`}</h2>
       ${sunNote}
       <div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
       <div id="bg-live" class="bglive"></div>
       <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>
       <p>${esc(bgWhat(t))}</p>
-      ${bg.why ? `<div class="card bgwhy"><b>That's OK. What's happening?</b>
+      ${bg.at ? `<div class="card bgnote"><b>You can't see it now, in daylight.</b> Look at that spot and remember what's there: a tree, a roof, a chimney. At ${hm(bg.at)}, ${bgName(t)} will be right there.</div>
+        <div class="btnrow"><button class="primary big" id="bg-see">Got it</button></div>` : bg.why ? `<div class="card bgwhy"><b>That's OK. What's happening?</b>
         <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me point the phone at it</button><button id="bg-cloud">It's cloudy</button></div></div>`
       : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I can see it!</button><button id="bg-cant">I can't see it</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
@@ -5031,6 +5056,12 @@ function renderBeginner() {
       <div class="btnrow"><button class="${bg.done ? '' : 'primary big'}" id="bg-there">I'm pointing right at it</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'yay') {
+    if (bg.at) {
+      h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>That's where ${bgName(t)} will be!</h2>
+        <p class="bglead">At ${hm(bg.at)}, your phone would be pointing right at it. Come back after dark and do it for real: now you know how.</p>${lookFor(t)}</div>
+        ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
+        <div class="btnrow col">${bg.list.length > 1 ? '<button class="primary" id="bg-next">Practise with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+    } else
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${bgName(t)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
       ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
@@ -5111,7 +5142,10 @@ function renderBeginner() {
   L.querySelectorAll('[data-bgi]').forEach((b) => b.onclick = () => { bg.i = +b.dataset.bgi; renderBeginner(); });
   on('#bg-go', () => { initSound(); warmSensors(); go('tray', { quiz: null, why: false }); });
   on('#bg-again', () => { bg = null; renderBeginner(); });
-  on('#bg-home', () => { bg.list = bgTargets(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
+  L.querySelectorAll('[data-bgat]').forEach((b) => b.onclick = () => { bg.at = new Date(+b.dataset.bgat); bg.list = bgList(); bg.i = 0; renderBeginner(); });
+  on('#bg-now', () => { bg.at = null; bg.list = bgList(); bg.i = 0; renderBeginner(); });
+  on('#bg-rdfsolo', () => go('rdf', { rdf: 0, solo: true }));
+  on('#bg-home', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
   on('#bg-cant', () => go('eyes', { why: true }));
   on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('turn', { why: false }); });
@@ -5124,7 +5158,7 @@ function renderBeginner() {
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
   on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
-  on('#bg-next', () => { bg.list = bgTargets(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
+  on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
   on('#bg-scope', () => {
     // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
@@ -5133,11 +5167,11 @@ function renderBeginner() {
   on('#bg-rdf-yes', () => go('finder'));
   on('#bg-rdf-no', () => go('rdf', { rdf: 0 }));
   on('#bg-rdf-next', () => go('rdf', { rdf: (bg.rdf || 0) + 1 }));
-  on('#bg-rdf-prev', () => go(bg.rdf ? 'rdf' : 'rdfq', { rdf: Math.max(0, (bg.rdf || 0) - 1) }));
+  on('#bg-rdf-prev', () => go(bg.rdf ? 'rdf' : bg.solo ? 'home' : 'rdfq', { rdf: Math.max(0, (bg.rdf || 0) - 1), solo: bg.rdf ? bg.solo : false }));
   on('#bg-rdf-done', () => {
     const day = sky.sunAlt() > -1, moon = !day && bgTargets().find((o) => o.id === 'Moon');
-    profile().finder = { star: day ? 'something far away' : (moon || t).label, t: Date.now() }; save();
-    toast('Red-dot finder lined up', 2500); go('finder', { rdf: 0 });
+    profile().finder = { star: day || !t ? 'something far away' : (moon || t).label, t: Date.now() }; save();
+    toast('Red-dot finder lined up', 2500); if (bg.solo) go('home', { rdf: 0, solo: false }); else go('finder', { rdf: 0 });
   });
   on('#bg-inep', () => go(bg.second ? 'center' : 'dock', { why: false, done: null }));
   on('#bg-noep', () => go('finder', { why: true }));
@@ -6593,7 +6627,7 @@ const simGoto = (k, dAlt = 0, dAz = 0) => { const o = typeof k === 'string' ? sk
 function warmSensors() {
   if (warming || (sensors && sensors.started)) return;
   const s = SIM_URL ? new SimSensors() : new Sensors();
-  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; } return true; })
+  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; window.bgTarget = () => bgT(); } return true; })
     .catch(() => false).finally(() => { warming = null; });
 }
 async function startSensors(sim) {

@@ -723,6 +723,27 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 183 (Dec 9): beginner mode in daylight: practise for tonight, and line up the finder
+- Asked for: in daylight the beginner start screen dead-ended ("Nothing easy is up in daylight right now"). The phone
+  can still practise in daylight; offer a time shift to practise what the sky will look like after sunset tonight.
+- In daylight (or whenever nothing easy is up) the beginner start screen now offers "Practise now for tonight" with up
+  to three times still to come: "When it's dark" (end of nautical twilight, Sun 12° down), 8 PM and 10 PM.
+  - `bgTargets(at)` works out the easy targets for that time (`sky.updateAll(at)`), copies them, and puts the sky
+    back to now. Targets near where the Sun is now (within 35°) are left out, so practising never means looking toward
+    the Sun.
+  - The whole lesson runs on those positions, with a gold "Practice for tonight at 5:52 PM" tag on every step. The
+    eyes step becomes "Where Saturn will be at 5:52 PM": "You can't see it now, in daylight. Look at that spot and
+    remember what's there: a tree, a roof, a chimney."
+  - It ends on "That's where Saturn will be! … Come back after dark and do it for real", with practise something
+    else, line up the finder, or beginner start. The telescope steps are not offered in practice.
+  - "Back to right now" leaves practice.
+- Also in daylight: "Daylight is the best time to line up the red-dot finder" runs the six-step finder walkthrough on
+  its own and returns to the beginner start.
+- Simulator-only test hook `window.bgTarget()` (the current beginner target).
+- Checked in a 390 × 844 browser with simulated sensors at 8:20 AM on Dec 9: the offer, practising with Saturn at
+  5:52 PM (41° up, south-east) through to "That's where Saturn will be!", the finder walkthrough on its own, and back
+  to right now. Not checked on a phone.
+
 ## Build 182 (Dec 8): beginner mode starts with the phone lesson
 - Asked for: Bryan (on a phone, Build 180) expected the "hold it like a tray" step at the start; it only came after
   "Yes, I can see it!".

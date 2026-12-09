@@ -1088,3 +1088,10 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgquiz svg path { stroke: var(--fg); stroke-width: 2.5; }
 .bgquiz svg path[stroke="#ffd25a"] { stroke: var(--hi); stroke-width: 3.5; }
 .bgnote b { color: var(--hi); }
+/* Build 183: practising for tonight */
+.bgprac { display: inline-block; margin: 2px 0 6px; padding: 3px 10px; border-radius: 999px; background: var(--hi); color: #000; font-size: 13px; font-weight: 700; }
+.bgtimes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bgtimes button { flex: 1 1 auto; }
+.bgtimes button.on { border: 2px solid var(--hi); color: var(--hi); }
+.bgpractice b { color: var(--hi); }
+#launch.beginner .card { margin: 10px 0; }
