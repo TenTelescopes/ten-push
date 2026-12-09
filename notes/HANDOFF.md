@@ -723,6 +723,25 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 180 (Dec 8): beginner phone lesson starts from a flat "tray", with the top edge as the pointer
+- Asked for: start by holding the phone flat like a very small serving tray; then its top edge points at the horizon;
+  in this lesson the top edge is the pointer; then point it at a planet ("maybe you got something better?").
+- Why the top edge is better than the camera-style hold of Build 177: held like a camera the phone sits between your
+  eye and the target, so you can't see what you're pointing at; with the top edge you sight along it and the target
+  sits just above the phone. Flat is also where a phone compass reads best.
+- "Your phone" is now Flat › Turn › Tip up:
+  - Flat (`tray`): "Hold your phone like a tiny tray", a live bubble level (top and right edges level, screen up), then
+    "Now the top edge of your phone points at the horizon… the top edge is your pointer, like a finger."
+  - Quick check (`quiz`): "With the phone flat like a tray, where is its top edge pointing?" At the horizon (right),
+    up at the sky, down at the ground, each with a small side-view picture and a short explanation.
+  - Turn (`turn`): keep it flat and turn your whole body until the arrow points straight ahead.
+  - Tip up (`aim`): "like raising a drawbridge" until the top edge points at it, live coaching on the top edge.
+- The mix-up spotted now is holding it like a camera (back pointing at it). At about 45° a camera hold puts the top edge
+  at nearly the same height the other way, so with a compass the direction decides (back within 30°, top more than
+  50° off); "I'm pointing right at it" also catches it. A correct aim now completes by itself after a hint too.
+- Checked in a 390 × 844 browser with simulated sensors (the phone held tray-style and camera-style), and the whole
+  path to a two-star alignment again. Not checked on a phone.
+
 ## Build 179 (Dec 8): beginner mode lines up the red-dot finder
 - Asked for: Bryan noticed the beginner screens only mentioned lining up the red-dot finder inside the "I can't" tips.
 - "Now with the telescope" now opens "Is your red-dot finder lined up?" (with the date it was last done, from

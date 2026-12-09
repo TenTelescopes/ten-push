@@ -1078,3 +1078,13 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgone p { margin: 6px 0 0; line-height: 1.45; }
 .bgnum { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; background: var(--hi); color: #000; }
 .bgknobs svg { display: block; width: 220px; max-width: 100%; margin: 6px auto; color: var(--fg); }
+/* Build 180: tray, level and quick-check pictures */
+.bglevel { width: 84px; height: 84px; flex: none; }
+.bglevel circle { fill: none; stroke: var(--line); stroke-width: 3; }
+.bglevel .ring { stroke: var(--fg); stroke-width: 2; }
+.bglevel .bub { fill: var(--hi); stroke: none; }
+.bgaim.good .bglevel .bub { fill: var(--good, #5c5); }
+.bgquiz svg rect { fill: none; stroke: var(--fg); }
+.bgquiz svg path { stroke: var(--fg); stroke-width: 2.5; }
+.bgquiz svg path[stroke="#ffd25a"] { stroke: var(--hi); stroke-width: 3.5; }
+.bgnote b { color: var(--hi); }
