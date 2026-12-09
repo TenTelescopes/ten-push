@@ -1123,3 +1123,5 @@ button.danger { border-color: #e2553a; color: #e2553a; }
 /* Build 192 */
 .bgnext b { color: var(--hi); font-size: 19px; }
 .bgnext p { margin: 6px 0; }
+/* Build 194 */
+.bgtilt .tile small { font-size: 11px; color: var(--dim); margin-top: -2px; }

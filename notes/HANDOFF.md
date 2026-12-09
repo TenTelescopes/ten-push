@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 194 (Dec 9): tilt tiles from the horizon to the zenith
+- Asked for: pointing below the horizon makes no sense in beginner training; five steps from the horizon to the zenith,
+  and teach that straight up is called the zenith.
+- Tiles: Horizon (straight ahead), 20° up (2 fists), 45° up (4½ fists), 70° up (7 fists), Zenith (straight up). Within
+  9° counts (12° at the zenith). The lead says to start flat and tip the top edge up all the way to straight over your
+  head; the live line says "at the zenith", or "N° below the horizon: tip it up".
+- The finished card: "All the way up, it points straight over your head: that point is called the zenith. (The word
+  comes from an Arabic phrase meaning 'the path over the head'.)" (Arabic samt ar-ra's; medieval Latin scribes
+  miscopied it as cenit.)
+- Checked in a 390 × 844 browser with simulated sensors (each tile turns green; 30° counts for none). Not on a phone.
+
 ## Build 193 (Dec 9): flat on top is the default phone position
 - Asked for: the default should be the phone lying flat on the telescope, because that is how beginner mode trains
   pointing (flat like a tray, top edge as the pointer).

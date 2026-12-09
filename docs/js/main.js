@@ -4987,7 +4987,10 @@ const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><
   <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
 const BG_STEPS = ['Get ready', 'Find it', 'The telescope'];   // Build 182: the phone lesson comes first
 const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
-const BG_TILT = [90, 45, 0, -45, -90], BG_TILT_NAME = { 90: 'Straight up', 45: '45° up', 0: 'Horizon', '-45': '45° down', '-90': 'Straight down' };
+// Build 194: from the horizon up to the zenith (pointing at the ground makes no sense for a telescope), with fists
+// to tie in with "about 4 fists up" later on.
+const BG_TILT = [0, 20, 45, 70, 90], BG_TILT_NAME = { 0: 'Horizon', 20: '20° up', 45: '45° up', 70: '70° up', 90: 'Zenith' };
+const BG_TILT_SUB = { 0: 'straight ahead', 20: '2 fists', 45: '4½ fists', 70: '7 fists', 90: 'straight up' };
 /** A phone seen from the side, tipped to `a` degrees, with its pointer line coming straight out of the top edge. */
 function bgTiltIcon(a) {
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 32H62" class="hz"/><g transform="rotate(${-a} 18 32)"><rect x="6" y="29.5" width="24" height="5" rx="2" class="ph"/><path d="M31 32H60" class="ray"/></g></svg>`;
@@ -5057,10 +5060,10 @@ function renderBeginner() {
     // right now gets a gold outline.
     const done = bg.visit || (bg.visit = []), all = BG_TILT.every((a) => done.includes(a));
     h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>Tip the top edge</h2>
-      <p class="bglead">Tip the phone slowly so its top edge points in each of these directions. Each one turns green when you get there.</p>
-      <div class="bgtilt">${BG_TILT.map((a) => `<div class="tile${done.includes(a) ? ' got' : ''}" data-tilt="${a}">${bgTiltIcon(a)}<span>${BG_TILT_NAME[a]}</span></div>`).join('')}</div>
+      <p class="bglead">Start flat, then tip the top edge up slowly, all the way from the horizon to straight over your head. Each tile turns green when you get there.</p>
+      <div class="bgtilt">${BG_TILT.map((a) => `<div class="tile${done.includes(a) ? ' got' : ''}" data-tilt="${a}">${bgTiltIcon(a)}<span>${BG_TILT_NAME[a]}</span><small>${BG_TILT_SUB[a]}</small></div>`).join('')}</div>
       <div id="bg-live" class="bglive"></div>
-      ${all ? `<div class="card bgok"><b>Yes!</b> Flat, the top edge points at the horizon. Tip it up and it points higher in the sky; all the way up, it points straight overhead. That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
+      ${all ? `<div class="card bgok"><b>Yes!</b> Flat, the top edge points at the horizon. Tip it up and it points higher in the sky. All the way up, it points straight over your head: that point is called the <b>zenith</b>. (The word comes from an Arabic phrase meaning "the path over the head".) That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
       : `<div class="bgback"><button class="mini" id="bg-turn">Skip</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'turn') {
@@ -5238,14 +5241,14 @@ function bgTick() {
   }
   if (bg.step === 'quiz') {
     if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'No motion sensors on this phone: tap Skip.'}</p>`; return; }
-    const alt = ph.top.alt, near = BG_TILT.find((a) => Math.abs(alt - a) < (Math.abs(a) === 90 ? 14 : 12));
+    const alt = ph.top.alt, near = BG_TILT.find((a) => Math.abs(alt - a) < (a === 90 ? 12 : 9));
     // held for 0.6 s counts as visited
     if (near !== bg.tiltOn) { bg.tiltOn = near; bg.tiltAt = Date.now(); }
     if (near != null && Date.now() - bg.tiltAt > 600 && !bg.visit.includes(near)) {
       bg.visit.push(near); if (BG_TILT.every((a) => bg.visit.includes(a))) { renderBeginner(); return; }
     }
     document.querySelectorAll('.bgtilt .tile').forEach((t) => { const a = +t.dataset.tilt; t.classList.toggle('now', a === near); t.classList.toggle('got', bg.visit.includes(a)); });
-    el.innerHTML = `<p class="bgsay small">The top edge points ${Math.abs(alt) < 3 ? 'at the horizon' : Math.abs(alt) > 85 ? (alt > 0 ? 'straight up' : 'straight down') : `${Math.round(Math.abs(alt))}° ${alt > 0 ? 'up' : 'down'}`}</p>
+    el.innerHTML = `<p class="bgsay small">The top edge points ${Math.abs(alt) < 3 ? 'at the horizon' : alt > 85 ? 'at the zenith' : alt < 0 ? `${Math.round(-alt)}° below the horizon: tip it up` : `${Math.round(alt)}° up`}</p>
       <p class="muted small">${bg.visit.length} of ${BG_TILT.length} done</p>`;
     return;
   }
