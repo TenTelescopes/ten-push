@@ -88,7 +88,7 @@ const DEFAULT_PROFILES = {
     eyepieces: [{ name: '23 mm', fl: 23, afov: 62, verified: false }, { name: '10 mm', fl: 10, afov: 62, verified: false }, { name: '4 mm', fl: 4, afov: 62, verified: false }], cal: null },
 };
 const DEFAULTS = {
-  v: 1, profiles: DEFAULT_PROFILES, active: 'sw150c', mounting: 'camera', mode: 'gyro', compassCorr: 0,
+  v: 1, profiles: DEFAULT_PROFILES, active: 'sw150c', mounting: 'top-sky', mode: 'gyro', compassCorr: 0,
   site: { lat: 43.65, lon: -79.38, elev: 100, source: 'default (Toronto) — set your location' },
   smooth: 0.6, minAlt: 10, bright: 1, ep: 0, useRate: false, catFilter: 'ALL', upOnly: true, sort: 'best',
   history: [], target: null, log: [], sound: 'chime', skyCorr: true,
@@ -2182,7 +2182,7 @@ let mountRowOpen = null;    // which screen's row has its pictures open ('align'
 // so the app says how it thinks the phone is mounted before anything else happens. `plain` is that compact form: no
 // card border and the short wording ("On top, top edge to the sky end"). The row is found inside `root`, since the start screen, Align and Setup can each hold one.
 function mountRowHTML(plain = false, at = 'align') {
-  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">Camera forward is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
+  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].where : 'Flat on top')} is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
   return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
     <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on it.' : 'Tap the picture that matches how the phone sits on the telescope.'}</p>${mountPickerHTML()}</div></div>`;
@@ -5322,17 +5322,26 @@ function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 
  */
 function bgDockRead() {
   if (!sensors || !sensors.fresh()) return null;
-  const t = bgT(), R = avgR(state.smooth) || sensors.R, altOf = (k) => altAzFromVec(mulMV(R, MOUNTINGS[k].d)).alt;
-  const cur = altOf(state.mounting), fits = Object.keys(MOUNTINGS).filter((k) => Math.abs(altOf(k) - t.alt) < 5);
+  // Height alone can't tell some positions apart (Build 193): at about 45° up, a phone sitting camera-forward reads
+  // nearly the same as one lying flat. So the screen counts too: on a tube pointing a° up, a phone lying flat (or across
+  // the tube) has its screen facing (90 − a)° up, a camera-forward phone −a° (facing back and down), one on the side
+  // about level.
+  const t = bgT(), up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
+  const altV = (d) => Math.asin(Math.max(-1, Math.min(1, d[0] * up[0] + d[1] * up[1] + d[2] * up[2]))) * R2D;
+  const altOf = (k) => altV(MOUNTINGS[k].d), screen = altV([0, 0, 1]);
+  const screenExp = (k) => (k === 'camera' ? -t.alt : /^side/.test(k) ? 0 : 90 - t.alt);
+  const fit = (k) => Math.abs(altOf(k) - t.alt) < 5 && Math.abs(screen - screenExp(k)) < 30;
+  const cur = altOf(state.mounting), ok = fit(state.mounting);
   const same = (a, b) => MOUNTINGS[a].d.join() === MOUNTINGS[b].d.join();
-  const other = Math.abs(cur - t.alt) < 5 ? null : fits.find((k) => !same(k, state.mounting)) || null;
-  return { cur, ok: Math.abs(cur - t.alt) < 5, other };
+  const other = ok ? null : Object.keys(MOUNTINGS).filter(fit).find((k) => !same(k, state.mounting)) || null;
+  return { cur, ok, other, heightOk: Math.abs(cur - t.alt) < 5 };
 }
 function bgDockHTML(d, t) {
   if (!d) return `<p class="bgsay small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'The motion sensors are off: go back to the start screen and tap a button there.'}</p>`;
   if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">It reads ${Math.round(d.cur)}° up, and ${bgName(t)} is ${Math.round(t.alt)}° up.</p></div></div>`;
   const deg = (a) => (Math.round(a) < 0 ? `${-Math.round(a)}° below the horizon` : `${Math.round(a)}° up`);
-  return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">The phone reads ${deg(d.cur)}, but the telescope points at ${bgName(t)}, ${Math.round(t.alt)}° up.${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
+  if (d.heightOk && !d.other) return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">The height is right, but the phone seems to be sitting another way than the card above says. Check how it sits in the holder.</p></div></div>`;
+  return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">${d.heightOk ? 'The height is right, but the phone seems to be sitting another way than the card above says.' : `The phone reads ${deg(d.cur)}, but the telescope points at ${bgName(t)}, ${Math.round(t.alt)}° up.`}${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
     ${d.other ? `<div class="card"><b>It looks like the phone sits this way:</b><p>${esc(MOUNTINGS[d.other].label)}</p><div class="btnrow"><button class="primary" data-bgmount="${d.other}">Yes, that's how it sits</button></div></div>` : ''}`;
 }
 function bgCheckDock() {
@@ -5673,7 +5682,7 @@ function renderOnboard() {
   // Build 181: the very first screen offers beginner mode. It skips set-up, so until a telescope is chosen the beginner
   // steps speak of eyepieces in general ("the biggest number") rather than naming one from the default telescope.
   on('#ob-beg', () => { state.beginner = true; state.bgNoScope = true; bg = null; initSound(); warmSensors(); endOnboard(true); });
-  on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('camera'); save(); } go('scope'); });   // Build 168: Camera forward is the default
+  on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('top-sky'); save(); } go('scope'); });   // Build 193: flat on top is the default (was Camera forward, Build 168)
   on('#ob-no', () => { setMounting('camera'); state.handheld = true; state.mountSet = true; save(); go('done'); });
   el.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { useScope(b.dataset.scope); ob.eps = null; go('eps'); }; });
   on('#ob-mine', () => { ob.custom = true; renderOnboard(); $('#ob-name').focus(); });
@@ -6434,7 +6443,7 @@ function mountPairSVG(k) {
 // The cards in the order they are swiped through. Camera forward comes first (Build 144, asked for: "option 3 should
 // be option 1"), then flat on top and on the side, then the less common ones. Title and one line each; the long form
 // for screen readers is MOUNTINGS[k].label.
-const MOUNT_ORDER = ['camera', 'top-sky', 'side-sky', 'top-mirror', 'side-mirror', 'across-left', 'across-right'];
+const MOUNT_ORDER = ['top-sky', 'camera', 'side-sky', 'top-mirror', 'side-mirror', 'across-left', 'across-right'];
 const MOUNT_CARD = {
   'top-sky': ['Flat on top', 'Screen up. Top of the phone points the same way as the telescope. The Skyward dock holds it this way.'],
   'side-sky': ['On the side', 'Screen facing out. Top of the phone points the same way as the telescope. Both are seen from the right-hand side, so the reflector’s focuser faces you.'],
@@ -6765,6 +6774,9 @@ async function init() {
     state.v = 2; state.ep = 0;
   }
   if (state.v < 3) { state.sort = 'best'; state.v = 3; }   // v3: Find opens on what looks best right now
+  // v4 (Build 193): the default phone position is flat on top, top edge forward, the way beginner mode teaches pointing
+  // with the phone. Anyone who never chose a position (and isn't hand-held) moves from Camera forward to it.
+  if (state.v < 4) { if (!state.mountSet && !state.handheld && state.mounting === 'camera') state.mounting = 'top-sky'; state.v = 4; save(); }
   if (!Array.isArray(state.log)) state.log = [];
   // The light-pollution map loads in the background; when it arrives, ratings that rely on a guess are redone.
   syncTransients();                                                   // tonight's meteor showers (built in)

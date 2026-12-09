@@ -723,6 +723,22 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 193 (Dec 9): flat on top is the default phone position
+- Asked for: the default should be the phone lying flat on the telescope, because that is how beginner mode trains
+  pointing (flat like a tray, top edge as the pointer).
+- Default `mounting` is now 'top-sky' (flat on top, screen up, top edge pointing the same way as the telescope; the
+  Skyward dock holds it this way). It was 'camera' since Build 168. State v4 moves anyone who never chose a position and
+  isn't hand-held from Camera forward to it (and saves); a chosen position is kept. The set-up "yes, I have a telescope"
+  path uses it, the "Not chosen yet" card names whatever is in use ("Flat on top is used until you say"), and the
+  position pictures start with Flat on top. Hand-held mode still uses Camera forward.
+- Beginner docking check: height alone can't tell flat-on-top from camera-forward at about 45° up (44° vs 46° in the
+  test), so `bgDockRead` also checks which way the screen faces (flat or across: (90 − a)° up; camera-forward: −a°;
+  side: about level; within 30°). A camera-forward phone on a flat-on-top setup is now caught: "The height is right, but
+  the phone seems to be sitting another way…" and the matching position is offered.
+- Checked in a 390 × 844 browser: a new phone, a v3 user who never chose (moved and saved), a v3 user who chose Camera
+  forward (kept); the beginner path to a two-star alignment with the phone on correctly and on the wrong way. Not
+  checked on a phone.
+
 ## Build 192 (Dec 9): a bridge from the phone to the telescope
 - Asked for: after finding it with the phone, a graceful segue to how the phone will be mounted on the telescope and
   how that helps point it, with a preview of the sky chart and its arrows.
