@@ -4981,7 +4981,12 @@ const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><
   <rect x="30" y="52" width="170" height="34" rx="5" transform="rotate(-18 115 69)"/><rect x="92" y="28" width="34" height="14" rx="3" transform="rotate(-18 115 69)"/><path d="M196 27 l14 -5" transform="rotate(0)"/></g>
   <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
 const BG_STEPS = ['Get ready', 'Find it', 'The telescope'];   // Build 182: the phone lesson comes first
-const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Check'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
+const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
+const BG_TILT = [90, 45, 0, -45, -90], BG_TILT_NAME = { 90: 'Straight up', 45: '45° up', 0: 'Horizon', '-45': '45° down', '-90': 'Straight down' };
+/** A phone seen from the side, tipped to `a` degrees, with its pointer line coming straight out of the top edge. */
+function bgTiltIcon(a) {
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 32H62" class="hz"/><g transform="rotate(${-a} 18 32)"><rect x="6" y="29.5" width="24" height="5" rx="2" class="ph"/><path d="M31 32H60" class="ray"/></g></svg>`;
+}
 /** Little pictures for the quick check: a flat phone (side view) and where its top edge points. */
 function bgQuizIcon(k) {
   const ray = { horizon: 'M40 40H62', sky: 'M40 40L56 16', ground: 'M40 40L56 58' }[k];
@@ -5036,12 +5041,16 @@ function renderBeginner() {
       <div class="btnrow"><button class="primary big" id="bg-flat">My phone is flat</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'quiz') {
-    const opts = [['horizon', 'At the horizon'], ['sky', 'Up at the sky'], ['ground', 'Down at the ground']];
-    h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>Quick check</h2>
-      <p class="bglead">With the phone flat like a tray, where is its <b>top edge</b> pointing?</p>
-      <div class="bgquiz">${opts.map(([k, l]) => `<button data-bgq="${k}" class="${bg.quiz === k ? (k === 'horizon' ? 'right' : 'wrong') : ''}">${bgQuizIcon(k)}<span>${l}</span></button>`).join('')}</div>
-      ${bg.quiz === 'horizon' ? `<div class="card bgok"><b>Yes!</b> Flat means the top edge points at the horizon. Tip the top edge up and it points higher in the sky; tip it all the way up and it points straight overhead.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
-      : bg.quiz ? `<div class="card bgno"><b>Not quite.</b> ${bg.quiz === 'sky' ? 'The screen faces the sky, but the top edge points straight ahead.' : 'Only if you tip the top edge down. Flat, it points straight ahead.'} Look at your phone held flat: where would a laser in its top edge shine?</div>` : ''}
+    // Build 186: instead of a tap-the-answer quiz, a live exercise. Five tiles, from straight up to straight down;
+    // each starts grey and turns green once the top edge has pointed that way, and the tile for the way it points
+    // right now gets a gold outline.
+    const done = bg.visit || (bg.visit = []), all = BG_TILT.every((a) => done.includes(a));
+    h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>Tip the top edge</h2>
+      <p class="bglead">Tip the phone slowly so its top edge points in each of these directions. Each one turns green when you get there.</p>
+      <div class="bgtilt">${BG_TILT.map((a) => `<div class="tile${done.includes(a) ? ' got' : ''}" data-tilt="${a}">${bgTiltIcon(a)}<span>${BG_TILT_NAME[a]}</span></div>`).join('')}</div>
+      <div id="bg-live" class="bglive"></div>
+      ${all ? `<div class="card bgok"><b>Yes!</b> Flat, the top edge points at the horizon. Tip it up and it points higher in the sky; all the way up, it points straight overhead. That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
+      : `<div class="bgback"><button class="mini" id="bg-turn">Skip</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'turn') {
     h = `${bgStepChip(1)}${bgFindChip(0)}<h2>Turn to face ${bgName(t)}</h2>
@@ -5153,7 +5162,7 @@ function renderBeginner() {
   on('#bg-help', () => { warmSensors(); go('aim', { done: null, hold: 0, why: false }); });
   on('#bg-cloud', () => { toast('Clouds hide everything, even for big telescopes. Try again when the sky clears.', 5000); go('home', { why: false }); });
   L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
-  on('#bg-flat', () => go('quiz', { quiz: null }));
+  on('#bg-flat', () => go('quiz', { quiz: null, visit: [], tiltAt: null }));
   on('#bg-turn', () => go('turn'));
   on('#bg-faced', () => go('eyes', { why: false }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
@@ -5206,6 +5215,19 @@ function bgTick() {
     const x = Math.max(-40, Math.min(40, -ph.right.alt * k)), y = Math.max(-40, Math.min(40, ph.top.alt * k));
     el.innerHTML = `<div class="bgaim${flat ? ' good' : ''}"><svg class="bglevel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="12" class="ring"/><circle cx="${(50 + x).toFixed(1)}" cy="${(50 + y).toFixed(1)}" r="9" class="bub"/></svg>
       <div><p class="bgsay">${ph.screen.alt < 0 ? 'Screen up, please' : flat ? 'Flat!' : 'Almost: level it out'}</p><p class="small">${flat ? 'That\'s a level tray.' : 'Get the bubble into the middle ring.'}</p></div></div>`;
+    return;
+  }
+  if (bg.step === 'quiz') {
+    if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'No motion sensors on this phone: tap Skip.'}</p>`; return; }
+    const alt = ph.top.alt, near = BG_TILT.find((a) => Math.abs(alt - a) < (Math.abs(a) === 90 ? 14 : 12));
+    // held for 0.6 s counts as visited
+    if (near !== bg.tiltOn) { bg.tiltOn = near; bg.tiltAt = Date.now(); }
+    if (near != null && Date.now() - bg.tiltAt > 600 && !bg.visit.includes(near)) {
+      bg.visit.push(near); if (BG_TILT.every((a) => bg.visit.includes(a))) { renderBeginner(); return; }
+    }
+    document.querySelectorAll('.bgtilt .tile').forEach((t) => { const a = +t.dataset.tilt; t.classList.toggle('now', a === near); t.classList.toggle('got', bg.visit.includes(a)); });
+    el.innerHTML = `<p class="bgsay small">The top edge points ${Math.abs(alt) < 3 ? 'at the horizon' : Math.abs(alt) > 85 ? (alt > 0 ? 'straight up' : 'straight down') : `${Math.round(Math.abs(alt))}° ${alt > 0 ? 'up' : 'down'}`}</p>
+      <p class="muted small">${bg.visit.length} of ${BG_TILT.length} done</p>`;
     return;
   }
   if (bg.step === 'eyes' || bg.step === 'turn') {
@@ -5267,7 +5289,7 @@ function bgFound(how, ph) {
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'turn', 'aim', 'dock'].includes(bg.step)) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock'].includes(bg.step)) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
 /**
  * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another

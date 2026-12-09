@@ -1096,3 +1096,15 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgpractice b { color: var(--hi); }
 #launch.beginner .card { margin: 10px 0; }
 button.danger { border-color: #e2553a; color: #e2553a; }
+/* Build 186: the tilt tiles */
+.bgtilt { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 6px; }
+.bgtilt .tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 6px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); opacity: .55; filter: grayscale(1); transition: opacity .2s, border-color .2s, background .2s; text-align: center; }
+.bgtilt .tile span { font-size: 12px; line-height: 1.2; }
+.bgtilt svg { width: 100%; max-width: 60px; height: auto; }
+.bgtilt .hz { stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 3 3; fill: none; }
+.bgtilt .ph { fill: none; stroke: var(--fg); stroke-width: 2.5; }
+.bgtilt .ray { stroke: var(--hi); stroke-width: 3; stroke-linecap: round; fill: none; }
+.bgtilt .tile.got { opacity: 1; filter: none; border-color: var(--good, #5c5); background: rgba(80, 200, 120, .16); }
+.bgtilt .tile.got .ray { stroke: var(--good, #5c5); }
+.bgtilt .tile.now { opacity: 1; filter: none; border-color: var(--hi); box-shadow: 0 0 0 2px var(--hi); }
+@media (prefers-reduced-motion: reduce) { .bgtilt .tile { transition: none; } }

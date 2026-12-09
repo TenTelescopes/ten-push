@@ -723,6 +723,20 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 186 (Dec 9): the quick check becomes live tilt tiles
+- Asked for (from a phone, Build 185): the quick-check pictures were odd (the yellow pointer line didn't follow the
+  phone), and tapping an answer was a strange kind of interaction. Instead: tiles for straight up, 45° up, the
+  horizon, 45° down and straight down that light up by where the phone really points, turning from grey to green as
+  each direction is reached.
+- "Tip the top edge" (`quiz` step, sub-step now "Tip"): five tiles, each a side view of the phone tipped to that angle
+  with its pointer line coming straight out of the top edge (`bgTiltIcon`). Live (`bgTick`): the tile for the way the
+  top edge points now has a gold outline; held there 0.6 s (within 12°, 14° for straight up and down) it turns green
+  and stays green. A line under the tiles says where the top edge points ("30° up") and "2 of 5 done". With all five
+  green: "Yes! …" and Next. "Skip" for a phone without motion sensors.
+- Checked in a 390 × 844 browser with simulated sensors: grey at the start, 30° (between tiles) lights nothing new,
+  then 45° up, straight up, 45° down and straight down each turn green, Next appears and leads to Turn. Not checked
+  on a phone.
+
 ## Build 185 (Dec 9): hidden "start fresh" for testing first-time use
 - Asked for: an easy way to reset the app to "factory" to test the first-time experience, without current users
   getting caught: a secret reset during start-up.
