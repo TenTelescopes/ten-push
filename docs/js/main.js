@@ -40,8 +40,9 @@ async function loadState() {
   try { const P = cap('Preferences'); if (P) { const r = await P.get({ key: KEY }); if (r && r.value) return JSON.parse(r.value); } } catch (e) { /* fall through */ }
   try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
 }
-let saveTimer = 0;
+let saveTimer = 0, wiping = false;
 function save() {
+  if (wiping) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const s = JSON.stringify(state);
@@ -6682,6 +6683,33 @@ function gateProblem(kind, detail = '') {
   $('#gate-skip').classList.remove('hidden');
 }
 
+/**
+ * Build 185: a hidden "start fresh" for testing what a first-time user sees. Tap the build line at the bottom of the
+ * start screen 7 times within 3 seconds (like Android's "tap Build number 7 times"), then confirm. It erases this app's
+ * saved data on the phone: the saved state (localStorage, and the iPhone app's native copy) and the cached forecasts.
+ */
+function wireFreshStart() {
+  const el = $('#build'); if (!el) return;
+  let taps = [];
+  el.addEventListener('click', () => {
+    const now = Date.now(); taps = taps.filter((t) => now - t < 3000).concat(now);
+    if (taps.length < 7) return;
+    taps = [];
+    dlgCard().innerHTML = `<h3 style="margin-top:0">Start fresh, like a first-time user?</h3>
+      <p>This erases everything this app has saved on this phone: your telescope set-up, log, plans, places, alignment and saved forecasts. The app then opens as if for the very first time.</p>
+      <p class="muted small">For testing. Back up first if you want your data back afterwards (restore it from More).</p>
+      <div class="btnrow col"><button id="fr-backup">Back up first</button><button id="fr-go" class="danger">Erase and start fresh</button><button id="fr-no">Cancel</button></div>`;
+    dlg().classList.remove('hidden');
+    $('#fr-no').onclick = closeDlg;
+    $('#fr-backup').onclick = () => { closeDlg(); openBackup(); };
+    $('#fr-go').onclick = async () => {
+      wiping = true; clearTimeout(saveTimer);
+      try { Object.keys(localStorage).filter((k) => k === KEY || /^(fc4|fcw|fcarea|wk):/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* blocked */ }
+      try { const P = cap('Preferences'); if (P) await P.remove({ key: KEY }); } catch (e) { /* ignore */ }
+      location.reload();
+    };
+  });
+}
 async function init() {
   const saved = await loadState();
   state = Object.assign(structuredClone(DEFAULTS), saved || {});
@@ -6738,3 +6766,4 @@ async function init() {
   if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 init();
+wireFreshStart();

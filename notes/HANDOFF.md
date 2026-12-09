@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 185 (Dec 9): hidden "start fresh" for testing first-time use
+- Asked for: an easy way to reset the app to "factory" to test the first-time experience, without current users
+  getting caught: a secret reset during start-up.
+- Tap the build line at the bottom of the start screen ("Build 185 · Dec 9") 7 times within 3 seconds (after
+  Android's "tap Build number 7 times" for developer options). A box asks "Start fresh, like a first-time user?", says
+  what will be erased, and offers Back up first (the existing backup), Erase and start fresh, or Cancel.
+- Erasing removes the saved state (`skyward-pushto-v1` in localStorage and the iPhone app's native Preferences copy)
+  and the cached forecasts (`fc4:`, `fcw:`, `fcarea:`, `wk:` keys), stops pending saves (`wiping`), and reloads.
+  Nothing else on the tentelescopes.github.io site is touched.
+- Not reset: the phone's own permissions (location, motion), which iOS keeps per site or app. To test those prompts
+  too, delete the iPhone app and reinstall it from TestFlight, or remove the site's data in iPhone Settings › Apps ›
+  Safari › Advanced › Website Data.
+- Checked in a 390 × 844 browser: 4 taps do nothing, 7 open the box, Cancel, and erase → the first set-up screen with
+  nothing saved. Not checked on a phone or in the iPhone app.
+
 ## Build 184 (Dec 9): "practice" for the verb too
 - Asked for: Bryan prefers "practice" everywhere (noun and verb), not the Canadian/British verb "practise".
 - Beginner mode's buttons and text now read "Practice now for tonight", "Let's practice with Saturn", "Practice with

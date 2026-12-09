@@ -1095,3 +1095,4 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgtimes button.on { border: 2px solid var(--hi); color: var(--hi); }
 .bgpractice b { color: var(--hi); }
 #launch.beginner .card { margin: 10px 0; }
+button.danger { border-color: #e2553a; color: #e2553a; }
