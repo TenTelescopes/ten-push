@@ -723,6 +723,20 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 189 (Dec 9): beginner mode: face it (green), look up, then point
+- Asked for: on Turn, when the arrow points straight ahead make it turn green, then tell the user to look up about so
+  many fists for a bright object that fits the description and confirm they see it; after that, point the edge of the
+  phone the same way.
+- Turn: the arrow (and its box) turn green within 15° ("That's it! Hold still…"); held 1.2 s, the on-target sound plays
+  and it moves on by itself. "I'm facing Saturn" still works. After Back it waits until they've turned away once, so
+  it doesn't bounce them forward again.
+- Look (`eyes`, reached by turning): a green "✓ You're facing Saturn (south)" tag, "Now look up", a big "About 4½ fists
+  up from the horizon" card with the fist tip, "Look for: …" (what it looks like), "Do you see something bright up
+  there that fits?", then "Yes, I see it!" / "I can't see it". Reached another way, it keeps the Face/Look cards.
+- Point: "Point the top edge at the bright dot you just found. Start with the phone flat, then tip the top edge up…"
+- Checked in a 390 × 844 browser with simulated sensors: turned away (no green), facing (green, then on after 1.2 s),
+  Back while facing (stays), turning away and back (moves on), then Point. Not checked on a phone.
+
 ## Build 188 (Dec 9): a green check on each finished tilt tile
 - Asked for: a green checkmark on each tile as it is completed.
 - CSS only: a tile with `.got` gets a round green ✓ badge on its top-right corner (`::after`), on top of the green

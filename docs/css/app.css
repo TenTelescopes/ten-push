@@ -1111,3 +1111,9 @@ button.danger { border-color: #e2553a; color: #e2553a; }
 /* Build 188: a green check on each tilt tile once it's done */
 .bgtilt .tile { position: relative; }
 .bgtilt .tile.got::after { content: '✓'; position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--good, #5c5); color: #000; font-size: 14px; font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+/* Build 189: facing it */
+.bgarrow.good svg { fill: var(--good, #5c5); }
+.bgarrow.good { box-shadow: 0 0 0 2px var(--good, #5c5); }
+.bgfaced { display: inline-block; margin: 4px 0 2px; padding: 4px 12px; border-radius: 999px; background: rgba(80, 200, 120, .18); border: 1px solid var(--good, #5c5); color: var(--good, #5c5); font-weight: 700; }
+.bglookup b { display: block; font-size: 24px; line-height: 1.25; color: var(--hi); }
+.bglookup p { margin: 6px 0 0; }

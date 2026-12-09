@@ -5022,16 +5022,21 @@ function renderBeginner() {
       ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again">Look again</button></div>' : ''}
       ${leave}`;
   } else if (bg.step === 'eyes') {
-    h = `${bgStepChip(1)}${bgFindChip(1)}<h2>${bg.at ? `Where ${bgName(t)} will be at ${hm(bg.at)}` : `Find ${bgName(t)} with your eyes`}</h2>
+    // Build 189: straight after facing it, "look up" is the one big instruction; Face/Look cards only when they
+    // didn't come here by turning to face it.
+    h = `${bgStepChip(1)}${bgFindChip(1)}${bg.faced ? `<div class="bgfaced">✓ You're facing ${bgName(t)} (${bgDir(t.az)})</div>` : ''}
+      <h2>${bg.at ? `Look up to where ${bgName(t)} will be at ${hm(bg.at)}` : bg.faced ? 'Now look up' : `Find ${bgName(t)} with your eyes`}</h2>
       ${sunNote}
-      <div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
+      ${bg.faced ? `<div class="card bglookup"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b><p class="small">Stretch your arm out straight and make a fist: its height is about 10° of sky. Stack fists from the horizon up.</p></div>`
+      : `<div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
       <div id="bg-live" class="bglive"></div>
-      <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>
-      <p>${esc(bgWhat(t))}</p>
+      <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>`}
+      <p><b>Look for:</b> ${esc(bgWhat(t))}</p>
+      ${bg.at ? '' : '<p class="bglead">Do you see something bright up there that fits?</p>'}
       ${bg.at ? `<div class="card bgnote"><b>You can't see it now, in daylight.</b> Look at that spot and remember what's there: a tree, a roof, a chimney. At ${hm(bg.at)}, ${bgName(t)} will be right there.</div>
         <div class="btnrow"><button class="primary big" id="bg-see">Got it</button></div>` : bg.why ? `<div class="card bgwhy"><b>That's OK. What's happening?</b>
         <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me point the phone at it</button><button id="bg-cloud">It's cloudy</button></div></div>`
-      : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I can see it!</button><button id="bg-cant">I can't see it</button></div>`}
+      : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I see it!</button><button id="bg-cant">I can't see it</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'tray') {
     h = `${bgStepChip(0)}${bgPhoneChip(0)}<h2>Hold your phone like a tiny tray</h2>
@@ -5061,7 +5066,7 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'aim') {
     h = `${bgStepChip(1)}${bgFindChip(2)}<h2>Point the top edge at ${bgName(t)}</h2>
-      <p class="bglead">Now tip the top edge up slowly, like raising a drawbridge, until it points at ${bgName(t)}, ${bgFists(t.alt)}. Look along the top edge: ${bgName(t)} should sit just above it.</p>
+      <p class="bglead">${bg.at ? `Start with the phone flat, then tip the top edge up slowly, like raising a drawbridge, until it points where ${bgName(t)} will be, ${bgFists(t.alt)}.` : `Point the top edge at the bright dot you just found. Start with the phone flat, then tip the top edge up slowly, like raising a drawbridge. Look along the top edge: ${bgName(t)} should sit just above it.`}</p>
       <div id="bg-live" class="bglive aim"></div>
       ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
       <div class="btnrow"><button class="${bg.done ? '' : 'primary big'}" id="bg-there">I'm pointing right at it</button></div>
@@ -5165,9 +5170,9 @@ function renderBeginner() {
   L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
   on('#bg-flat', () => go('quiz', { quiz: null, visit: [], tiltAt: null }));
   on('#bg-turn', () => go('turn'));
-  on('#bg-faced', () => go('eyes', { why: false }));
+  on('#bg-faced', () => go('eyes', { why: false, faced: true }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
+  on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
   on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
   on('#bg-scope', () => {
@@ -5238,8 +5243,13 @@ function bgTick() {
   if (bg.step === 'eyes' || bg.step === 'turn') {
     if (!ph || !ph.compass) { el.innerHTML = bg.step === 'turn' ? `<p class="small">This phone isn't giving a compass reading, so face ${bgDir(t.az)} yourself.</p>` : ''; return; }
     if (Math.abs(ph.top.alt) > 35) { el.innerHTML = bg.step === 'turn' ? '<p class="bgsay small">Keep the phone flat, like a tray</p>' : '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
-    const rot = wrap180(t.az - ph.top.az);
-    el.innerHTML = `<div class="bgarrow"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${Math.abs(rot) < 15 ? `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}` : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>
+    const rot = wrap180(t.az - ph.top.az), ahead = Math.abs(rot) < 15;
+    if (bg.step === 'turn') {
+      if (!ahead) bg.faceArm = true;                     // after Back, it waits until they have turned away once
+      bg.faceAt = ahead ? bg.faceAt || Date.now() : 0;
+      if (ahead && bg.faceArm !== false && Date.now() - bg.faceAt > 1200) { if (state.sound !== false) cue.onTarget(); bg.faceAt = 0; bg.step = 'eyes'; bg.why = false; bg.faced = true; renderBeginner(); $('#gate').scrollTop = 0; return; }
+    }
+    el.innerHTML = `<div class="bgarrow${ahead ? ' good' : ''}"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${ahead ? (bg.step === 'turn' ? `That's it! Hold still…` : `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}`) : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span></div>
       <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(ph.top.az)}</b> (${Math.round(wrap360(ph.top.az))}°).</p>`;
     return;
   }
