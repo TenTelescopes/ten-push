@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 179 (Dec 8): beginner mode lines up the red-dot finder
+- Asked for: Bryan noticed the beginner screens only mentioned lining up the red-dot finder inside the "I can't" tips.
+- "Now with the telescope" now opens "Is your red-dot finder lined up?" (with the date it was last done, from
+  `profile().finder`). "No, or I'm not sure: show me how" walks through six steps, one card at a time: widest eyepiece;
+  something far away by day (a treetop, pole or chimney a few hundred metres off, never near the Sun) or, at night,
+  aim along the tube at the Moon if it's up, otherwise the target; find it in the eyepiece and centre it; don't move
+  the telescope now; turn the finder's two knobs (with a drawing) until the dot is on it; check it is still centred.
+  "The red dot is on it" records it (`profile().finder`) and goes on to the red-dot step. "Yes, it's lined up" skips it.
+- Beginner screens now say "the Moon" (and "The Moon" at the start of a sentence) instead of "Moon".
+- Checked in a 390 × 844 browser with simulated sensors: night (Saturn) and day (Dec 20, 3 pm, the Moon up) versions,
+  back and forward through the steps, and the whole stage 2 path again. Not checked on a phone.
+
 ## Build 178 (Dec 8): Beginner mode, stage 2 of 3: the telescope
 - Asked for: stage 2 (red-dot finder, putting the phone on the telescope, aligning on the same target).
 - After "You found Saturn!", "Now with the telescope" starts a fresh alignment (old alignment cleared, widest eyepiece

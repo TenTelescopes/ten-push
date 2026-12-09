@@ -1073,3 +1073,8 @@ html.wt-open #tab-push > .target-h, html.wt-open #tab-push > .pstat, html.wt-ope
 .bgmount .muted { grid-column: 1 / -1; }
 .bgcentre { display: flex; align-items: center; gap: 12px; margin: 8px 0; color: var(--fg); }
 .bgcentre svg { width: 96px; height: 96px; flex: none; }
+.bgone { display: flex; gap: 14px; align-items: flex-start; }
+.bgone b { font-size: 21px; }
+.bgone p { margin: 6px 0 0; line-height: 1.45; }
+.bgnum { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 800; background: var(--hi); color: #000; }
+.bgknobs svg { display: block; width: 220px; max-width: 100%; margin: 6px auto; color: var(--fg); }
