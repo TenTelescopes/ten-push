@@ -723,6 +723,22 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 192 (Dec 9): a bridge from the phone to the telescope
+- Asked for: after finding it with the phone, a graceful segue to how the phone will be mounted on the telescope and
+  how that helps point it, with a preview of the sky chart and its arrows.
+- `bgScopeNext`: a "Next: the telescope" card on both end screens (practice and real): the phone rides on the tube in
+  a holder, pointing the same way, so the app always knows where the telescope points; it shows a sky chart with a
+  cross and an arrow saying which way to push until the cross sits on the target. "Show me how it looks" opens the
+  existing live demo ("How this app works": how the phone sits, then the live chart with arrows); its back button
+  returns to the same beginner screen.
+- Checked in a 390 × 844 browser with simulated sensors: the card, the demo opening, and the return. Not checked on a
+  phone.
+
+## Build 191 (Dec 9): practice ends without "The telescope" highlighted
+- From a phone screenshot (Build 189): a full practice run with Vega at 8 PM worked ("The phone agrees: 20° up, facing
+  north-west"), but the end screen highlighted "3 The telescope" as the current step, though practice stops before it.
+- `bgStepChip(n, practiceEnd)`: on the practice end screen Get ready and Find it are ticked and The telescope is plain.
+
 ## Build 190 (Dec 9): the current tilt tile is thick green, not gold
 - Asked for: the gold outline on the tile being pointed at looked like a caution; use an extra-thick green border.
 - CSS only: `.bgtilt .tile.now` has a 5 px green border, a soft green glow and a green pointer line (padding reduced so

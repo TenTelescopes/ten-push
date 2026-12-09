@@ -1120,3 +1120,6 @@ button.danger { border-color: #e2553a; color: #e2553a; }
 /* Build 190: the tile being pointed at now: extra-thick green border, not gold (gold read as a caution) */
 .bgtilt .tile.now { border: 5px solid var(--good, #5c5); box-shadow: 0 0 12px rgba(80, 200, 120, .55); padding: 5px 0 3px; }
 .bgtilt .tile.now .ray { stroke: var(--good, #5c5); }
+/* Build 192 */
+.bgnext b { color: var(--hi); font-size: 19px; }
+.bgnext p { margin: 6px 0; }

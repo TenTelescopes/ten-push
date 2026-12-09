@@ -4977,6 +4977,11 @@ function bgSecond(first) {
   const far = (o) => sepDeg(o.alt, o.az, first.alt, first.az);
   return bgTargets().filter((o) => o.key !== first.key && o.id !== 'Moon' && o.alt >= 18 && far(o) >= 30 && far(o) <= 150).sort((a, b) => Math.abs(far(a) - 70) - Math.abs(far(b) - 70))[0] || null;
 }
+/** Build 192: the bridge from pointing the phone by hand to the telescope: how the phone rides on it, and what the arrows do. */
+const bgScopeNext = (practice) => `<div class="card bgnext"><b>Next: the telescope</b>
+  <p>${practice ? 'Tonight' : 'Next'}, your phone rides on the telescope tube in a holder, pointing the same way as the telescope. Then the app always knows where the telescope is pointing.</p>
+  <p>It shows a sky chart with a cross where the telescope points, and an arrow saying which way to push. Push the tube gently until the cross sits on the target, and it's in the eyepiece.</p>
+  <div class="btnrow"><button id="bg-demo">Show me how it looks</button></div></div>`;
 const TUBE_SVG = `<svg class="bgtube" viewBox="0 0 240 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
   <rect x="30" y="52" width="170" height="34" rx="5" transform="rotate(-18 115 69)"/><rect x="92" y="28" width="34" height="14" rx="3" transform="rotate(-18 115 69)"/><path d="M196 27 l14 -5" transform="rotate(0)"/></g>
   <circle cx="123" cy="27" r="3.5" fill="#e2553a"/><path d="M60 18 L96 30" stroke="currentColor" stroke-width="1.5"/><text x="4" y="16" font-size="13" fill="currentColor">red-dot finder</text><text x="20" y="116" font-size="13" fill="currentColor">eyepiece end</text><circle cx="230" cy="10" r="6" fill="#ffd25a"/></svg>`;
@@ -4994,7 +4999,8 @@ function bgQuizIcon(k) {
 }
 const bgFindChip = (n) => `<div class="bgsub">${['Turn', 'Look', 'Point'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
-const bgStepChip = (n) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
+// (`practiceEnd`: the practice run is over after "Find it"; the telescope step is not highlighted as next.)
+const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n && !practiceEnd ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
@@ -5073,14 +5079,16 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'yay') {
     if (bg.at) {
-      h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>That's where ${bgName(t)} will be!</h2>
+      h = `${bgStepChip(2, true)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>That's where ${bgName(t)} will be!</h2>
         <p class="bglead">At ${hm(bg.at)}, your phone would be pointing right at it. Come back after dark and do it for real: now you know how.</p>${lookFor(t)}</div>
         ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
+        ${bgScopeNext(true)}
         <div class="btnrow col">${bg.list.length > 1 ? '<button class="primary" id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
     } else
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${bgName(t)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
       ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
+      ${bgScopeNext(false)}
       <div class="btnrow"><button class="primary big" id="bg-scope">Now with the telescope</button></div>
       <div class="btnrow">${bg.list.length > 1 ? `<button id="bg-next">Find something else</button>` : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
   } else if (bg.step === 'rdfq') {
@@ -5175,6 +5183,7 @@ function renderBeginner() {
   on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
   on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
+  on('#bg-demo', () => { bgStop(); openHelpFromStart(); });   // the live "How this app works" demo; closing it comes back here
   on('#bg-scope', () => {
     // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
