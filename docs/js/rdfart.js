@@ -106,21 +106,40 @@ export function sightSVG(kind) {
     <text x="10" y="148" class="ra-cap l">your eye here: look along the top of the tube</text></svg>`;
 }
 
-/** Build 208: the phone in the Skyward dock, looking down on the tube: the phone lies along the tube, screen up, its
- *  top edge toward the sky end (front). The dock's two jaws hold its long sides; the knob draws them together (the
- *  spring opens them: build manual page 135). `step`: 0 none, 1 open, 2 lay in, 3 close (highlights that part). */
+/** Build 209 (asked for: make it look like a Skyward 150 or 200 with the phone dock on it, "maybe a slightly
+ *  different angle"): drawn from the Skyward 200 phone-dock photo (images/gallery/skyward200-phone-dock.jpg) and the
+ *  manual's renders: four 3030 rails over the ribbed black shroud, the side bearing wheels, the mid truss band, the
+ *  white bridge dock with its two jaws and ribbed knob, the spider housing and focuser at the sky end; the tube tilted
+ *  24° as if pointing up. The phone sits screen out, its top edge toward the sky end. `step` highlights the jaws (1),
+ *  the phone (2) or the knob (3). */
 export function dockSVG(step = 0) {
-  const hl = (n) => (step === n ? ' ra-hlp' : '');
-  return `<svg class="ra ra-dock" viewBox="0 0 330 200" aria-hidden="true">
-    <defs><marker id="ra-ah3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ra-ahp"/></marker></defs>
-    <path d="M12 58H262M12 142H262" class="ra-line"/><path d="M40 58V142M232 58V142" class="ra-line thin"/>
-    <rect x="262" y="44" width="16" height="112" rx="5" class="ra-body"/>
-    <text x="270" y="186" class="ra-cap">sky end</text><text x="22" y="186" class="ra-cap l">mirror end</text>
-    <rect x="96" y="72" width="120" height="56" rx="11" class="ra-phone${hl(2)}"/>
-    <rect x="203" y="91" width="5" height="18" rx="2.5" class="ra-pill"/>
-    <path d="M126 72V62H186V72M126 128V138H186V128" class="ra-jaw${hl(1)}"/>
-    <path d="M156 138V154" class="ra-line"/><circle cx="156" cy="162" r="8" class="ra-knob2${hl(3)}"/>
-    <path d="M224 100H254" class="ra-arrow" marker-end="url(#ra-ah3)"/>
-    <text x="162" y="38" class="ra-t3">top edge toward the sky end</text>
-    <text x="152" y="105" class="ra-cap">screen up</text></svg>`;
+  let ribs = '';
+  for (let y = 46; y < 300; y += 9) ribs += `<path d="M44 ${y}Q100 ${y + 7} 156 ${y}" class="ra-rib"/>`;
+  return `<svg class="ra ra-dock" viewBox="-6 -6 336 330" aria-hidden="true">
+  <defs><marker id="ra-ah3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ra-ahp"/></marker>
+  <linearGradient id="ra-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <mask id="ra-fm"><rect x="-60" y="-40" width="320" height="380" fill="url(#ra-fade)"/></mask></defs>
+  <g transform="translate(150 166) rotate(24) translate(-100 -160)" mask="url(#ra-fm)">
+    <ellipse cx="12" cy="210" rx="14" ry="62" class="ra-wheel"/><ellipse cx="188" cy="210" rx="14" ry="62" class="ra-wheel"/>
+    <rect x="36" y="20" width="8" height="300" class="ra-rail back"/><rect x="156" y="20" width="8" height="300" class="ra-rail back"/>
+    <path d="M44 40H156V320H44Z" class="ra-shroud"/>${ribs}
+    <rect x="46" y="14" width="11" height="306" rx="1" class="ra-rail"/><path d="M51.5 14V320" class="ra-groove"/>
+    <rect x="143" y="14" width="11" height="306" rx="1" class="ra-rail"/><path d="M148.5 14V320" class="ra-groove"/>
+    <path d="M28 2H172V36Q100 46 28 36Z" class="ra-spider"/><path d="M44 10Q100 4 156 10Q100 18 44 10Z" class="ra-open"/><circle cx="36" cy="27" r="2" class="ra-star"/><circle cx="164" cy="27" r="2" class="ra-star"/>
+    <rect x="160" y="8" width="26" height="22" rx="3" class="ra-focuser"/><rect x="186" y="12" width="20" height="14" rx="2" class="ra-focuser"/>
+    <path d="M30 104Q100 92 170 104V122Q100 110 30 122Z" class="ra-truss"/>
+    <path d="M8 246L34 214H166L192 246L182 254L158 228H42L18 254Z" class="ra-bridge"/>
+    <rect x="66" y="122" width="68" height="122" rx="10" class="ra-phone${step === 2 ? ' ra-hlp' : ''}"/>
+    <rect x="70" y="126" width="60" height="114" rx="7" class="ra-screen"/>
+    <rect x="91" y="129" width="18" height="5" rx="2.5" class="ra-pill"/>
+    <path d="M80 160L94 170L112 158L120 176M86 204L100 196L116 212" class="ra-cline"/>
+    ${[[80,160],[94,170],[112,158],[120,176],[86,204],[100,196],[116,212],[104,184]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8" class="ra-star"/>`).join('')}
+    <rect x="57" y="178" width="9" height="62" rx="2" class="ra-jawp${step === 1 ? ' ra-hlp' : ''}"/>
+    <rect x="134" y="178" width="9" height="62" rx="2" class="ra-jawp${step === 1 ? ' ra-hlp' : ''}"/>
+    <path d="M143 209H152" class="ra-line"/><rect x="152" y="199" width="12" height="20" rx="4" class="ra-knobp${step === 3 ? ' ra-hlp' : ''}"/>
+    <path d="M155 201V217M158 201V217M161 201V217" class="ra-kgr"/>
+  </g>
+  <path d="M252 214L282 146" class="ra-arrow" marker-end="url(#ra-ah3)"/>
+  <text x="240" y="234" class="ra-t3 l">top edge</text><text x="240" y="251" class="ra-t3 l">toward the</text><text x="240" y="268" class="ra-t3 l">sky end</text>
+  <text x="20" y="300" class="ra-cap l">mirror end</text></svg>`;
 }

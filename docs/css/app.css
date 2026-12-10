@@ -1277,3 +1277,23 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .ra-hlp { stroke: var(--hi); stroke-width: 5; }
 .ra-t3 { fill: var(--hi); font-size: 14px; font-weight: 700; text-anchor: middle; }
 .bgmpic { width: 90px; margin: 6px auto; } .bgmpic svg { width: 100%; height: auto; display: block; }
+/* Build 209: the Skyward 200 with the phone in its dock (rdfart.js dockSVG) */
+.ra-dock { max-width: 330px; }
+.ra-wheel { fill: var(--panel); stroke: currentColor; stroke-width: 2; opacity: .55; }
+.ra-rail { fill: var(--panel); stroke: currentColor; stroke-width: 2; }
+.ra-rail.back { opacity: .5; }
+.ra-groove { stroke: currentColor; stroke-width: 1.2; opacity: .6; }
+.ra-shroud { fill: #05070f; stroke: none; }
+.ra-rib { fill: none; stroke: currentColor; stroke-width: 1; opacity: .28; }
+.ra-spider, .ra-focuser, .ra-truss { fill: var(--panel); stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.ra-bridge { fill: var(--panel); stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.ra-phone { fill: #0d0f14; stroke: currentColor; stroke-width: 2.6; }
+.ra-screen { fill: #070a1a; stroke: none; }
+.ra-pill { fill: currentColor; opacity: .7; }
+.ra-cline { fill: none; stroke: var(--dim); stroke-width: .9; opacity: .8; }
+.ra-jawp, .ra-knobp { fill: var(--hi); stroke: currentColor; stroke-width: 1.4; }
+.ra-kgr { stroke: #000; stroke-width: 1; opacity: .35; }
+.ra-hlp { stroke: var(--hi); stroke-width: 4; }
+.ra-t3 { fill: var(--hi); font-size: 14px; font-weight: 700; text-anchor: middle; }
+.ra-t3.l { text-anchor: start; }
+.ra-open { fill: #05070f; stroke: currentColor; stroke-width: 1.5; }

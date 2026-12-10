@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 209 (Dec 10): the dock drawing looks like a Skyward
+- Asked for: "Do you not know what our telescopes look like? Acquaint yourself with a Skyward 150 or a Skyward 200
+  with the phone dock on it. Make this look like that. Maybe choose a slightly different angle too."
+- `dockSVG()` redrawn from the Skyward 200 repo's phone-dock photo (images/gallery/skyward200-phone-dock.jpg) and the
+  manual's renders (pages 135, 140, 144, 167): four 3030 rails over the ribbed black shroud, the side bearing wheels,
+  the mid truss band, the white bridge dock (saddle with swept wings) holding the phone between two jaws, the ribbed
+  knob on the right jaw, the spider housing with its open end and the focuser at the sky end. Seen face-on to the
+  phone with the tube tilted 24° as if pointing up; the mirror end fades out. Arrow and label: "top edge toward the sky
+  end". Theme colours only (red at night); jaws and knob in the accent colour (red in the photo).
+- Checked in a 390-wide browser in the daylight "Put your phone on the telescope" step. Not on a phone.
+
 ## Build 208 (Dec 10): a drawing of the phone in the dock
 - Asked: "do you have illustrations for mounting the phone on the dock?" Only the small position icons; the Skyward
   200 manual shows the dock (page 135, the clamp; page 140, on the mid truss) but never with a phone in it. Bryan:
