@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 204 (Dec 10): beginner mode's card no longer looks selected
+- Asked: "Why is beginner mode highlighted? Is that an actual function or just an oversight?" It was styling carried
+  over from the old full-width beginner button (a gold border to catch a newcomer's eye); beside a plain card it read
+  as "selected". Agreed fix: `.begtile` gets the same 1px `--line` border as the phone-position card. Gold stays on its
+  ✦ and title. The phone card keeps a gold border only while no position has been chosen.
+- Checked in a 390-wide browser (computed border 1px, the line colour). Not on a phone.
+
 ## Build 203 (Dec 10): tighter start screen; the forecast bar on the first screen
 - Asked for: the "What are we up to?" tiles slightly shorter; the Observe chart zoomed in "with just a suggestion of
   the outside of the circle showing in the corners"; beginner mode and the phone position "more efficient with their

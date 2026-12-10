@@ -1253,3 +1253,6 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .lpair:not(.wide) .mntrow.plain::after { content: "›"; color: var(--dim); font-size: 20px; margin-left: auto; padding-left: 4px; }
 .lpair:not(.wide) .mntrow.unset { border-color: var(--hi); }
 .tnight { margin-top: 8px; }
+/* Build 204: beginner mode gets the same plain border as the card beside it (asked for: the gold border read as
+   "selected"). Gold stays on its ✦ and title; a gold border is kept for a phone position not chosen yet. */
+.begtile { border: 1px solid var(--line); }
