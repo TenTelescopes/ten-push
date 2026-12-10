@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 206 (Dec 10): beginner buttons pinned to the bottom, and shimmering
+- Asked for: the beginner "I see it" button "and other prompts first of all shouldn't be off the bottom of the screen
+  and secondly maybe they should scintillate a bit and prompt the user to press them".
+- `renderBeginner`: the first `.btnrow` directly in the page that holds a primary button gets `.bgdock`: sticky to the
+  bottom of the screen, over a fade of the page colour, above the home bar (`--safe-b`). Its primary button glows
+  and a sheen sweeps across it every 2.6 s, starting 1.2 s after the step opens; nothing moves with Reduce Motion.
+- Checked in a 390-wide browser, 844 and 560 tall: on "Now look up" and "Point the top edge" the buttons sit at the
+  bottom with the text scrolling under them. The beginner run through alignment still passes. Not on a phone.
+- Note: the gold-bordered Sun note in his screenshot is the Build 205 change, not yet pushed when he took it.
+
 ## Build 205 (Dec 10): no double gap at the top in the iPhone app; a quieter Sun warning
 - Asked for: "Too much room at the top" (screenshots of the set-up screen and beginner mode with a black band over
   the status bar, then a large gap) and "the warning shouldn't be highlighted with gold, it should have some sort of

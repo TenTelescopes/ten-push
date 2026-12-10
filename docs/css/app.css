@@ -1261,3 +1261,10 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
    "selected"). Gold stays on its ✦ and title; a gold border is kept for a phone position not chosen yet. */
 .begtile { border: 1px solid var(--line); }
 .sunsafe .swi { color: var(--warn); margin-right: 6px; font-weight: 700; }
+/* Build 206: a beginner step's main buttons pinned to the bottom of the screen, the main one shimmering */
+.btnrow.bgdock { position: sticky; bottom: 0; z-index: 3; margin: 8px -6px 0; padding: 14px 6px calc(10px + var(--safe-b)); background: linear-gradient(to top, var(--bg2) 72%, transparent); }
+.bgdock button.primary { position: relative; overflow: hidden; animation: bgcall 2.6s ease-in-out 1.2s infinite; }
+.bgdock button.primary::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%); transform: translateX(-120%); animation: bgsheen 2.6s ease-in-out 1.2s infinite; }
+@keyframes bgcall { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 45% { box-shadow: 0 0 16px 2px var(--hi); } }
+@keyframes bgsheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .bgdock button.primary, .bgdock button.primary::after { animation: none; } }

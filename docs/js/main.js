@@ -5250,6 +5250,10 @@ function renderBeginner() {
       <div class="btnrow col">${all ? `<button class="primary" id="bg-observe">Pick your own targets in Observe</button><button id="bg-find">Find another easy one</button>` : `<button class="primary big" id="bg-find">Find the next one</button>`}<button id="bg-home">Beginner start</button></div>${leave}`;
   }
   L.innerHTML = h;
+  // Build 206 (asked for: the "I see it" button and other prompts "shouldn't be off the bottom of the screen" and
+  // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom
+  // of the screen, and the main one shimmers now and then (not with Reduce Motion).
+  { const row = [...L.children].find((x) => x.classList.contains('btnrow') && x.querySelector('button.primary')); if (row) row.classList.add('bgdock'); }
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
   on('#bg-leave', () => { state.beginner = false; save(); bg = null; bgStop(); renderLaunch(); $('#gate').scrollTop = 0; toast('Beginner mode is off. Turn it back on from the start screen.'); });
