@@ -422,7 +422,7 @@ header#status .stbtn { max-width: 28%; padding: 4px 4px; }
 .camfloat .hzbar { margin: 8px 0; }
 .camfloat button { width: 100%; min-height: 40px; }
 /* Build 92: the light-collecting window covers the screen (replaces the floating panel) */
-.camwin { position: fixed; inset: 0; z-index: 60; background: #05070f; display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.camwin { position: fixed; inset: 0; z-index: 60; background: #05070f; display: flex; align-items: center; justify-content: center; padding: max(12px, var(--safe-t)) 12px max(12px, var(--safe-b)); }
 .camwin-box { width: 100%; max-width: 520px; max-height: 100%; display: flex; flex-direction: column; gap: 8px; }
 .camwin-title { font-size: 20px; }
 .camwin-stage .camstage video, .camwin-stage .camstage canvas#cam-v { max-height: 58vh; }
@@ -462,7 +462,7 @@ body.camwin-open { overflow: hidden; }
 .list.hl button.mini { white-space: nowrap; flex: none; }
 .gpserr { color: var(--warn, #ffb08a); margin: -4px 0 8px; }
 .list li .tap, .list li [data-goplan] { cursor: pointer; }
-.epzoom { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.97); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)); }
+.epzoom { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.97); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: max(12px, var(--safe-t)) 8px max(12px, var(--safe-b)); }
 .epzoom .epz-h { width: 100%; max-width: 640px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .epzoom canvas { border-radius: 50%; }
 #sh-eps canvas { cursor: zoom-in; }
@@ -972,8 +972,12 @@ body[data-tab="push"] #toast { top: calc(6px + var(--safe-t)); bottom: auto; }
 #tab-sim h3 { font-size: 16px; }
 
 /* Build 167: friendlier for beginners of any age. */
-.sunsafe { margin: 18px 0 4px; padding: 10px 12px; border: 1px solid var(--hi); border-radius: 12px; font-size: 15px; line-height: 1.4; }
-.sunsafe svg { vertical-align: -3px; margin-right: 4px; }
+/* Build 205 (asked for: the Sun warning "shouldn't be highlighted with gold, it should have some sort of subtle
+   warning sort of feel"): a thin warm-orange bar down the left and a faint tint, with a small warning sign; no box. */
+.sunsafe { --warn: #f0905e; margin: 14px 0 6px; padding: 8px 12px 8px 12px; border: 0; border-left: 3px solid var(--warn); border-radius: 4px 10px 10px 4px; background: rgba(240, 144, 94, .08); font-size: 14.5px; line-height: 1.4; color: var(--fg); }
+.sunsafe b { color: var(--fg); }
+.sunsafe svg { vertical-align: -3px; margin-right: 6px; color: var(--warn); }
+html[data-theme="night"] .sunsafe { --warn: var(--hi); background: rgba(255, 60, 40, .06); }
 .ontarget .lookfor { font-size: 15px; line-height: 1.35; margin: 4px 0 2px; color: var(--fg); font-style: italic; }
 .chartwrap::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; border: 4px solid var(--hi); border-radius: 50%;
   transform: translate(-50%, -50%) scale(.2); opacity: 0; pointer-events: none; z-index: 3; }
@@ -1256,3 +1260,4 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 /* Build 204: beginner mode gets the same plain border as the card beside it (asked for: the gold border read as
    "selected"). Gold stays on its ✦ and title; a gold border is kept for a phone position not chosen yet. */
 .begtile { border: 1px solid var(--line); }
+.sunsafe .swi { color: var(--warn); margin-right: 6px; font-weight: 700; }

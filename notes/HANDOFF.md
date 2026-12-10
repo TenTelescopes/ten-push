@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 205 (Dec 10): no double gap at the top in the iPhone app; a quieter Sun warning
+- Asked for: "Too much room at the top" (screenshots of the set-up screen and beginner mode with a black band over
+  the status bar, then a large gap) and "the warning shouldn't be highlighted with gold, it should have some sort of
+  subtle warning sort of feel to it".
+- The black band means the iPhone app's web view already sits below the status bar (capacitor.config contentInset
+  "always"), but iOS still reports the safe-area insets to the page, so our `--safe-t` padding was added a second
+  time. `nativeInsets()` (top of main.js): in the native app only, when the window is clearly shorter than the screen
+  (more than 40 px, portrait), `--safe-t` and `--safe-b` are set to 0 on the root element; re-checked on resize. The
+  web app is unchanged. camwin and epzoom now use the variables instead of env() directly.
+- Simulated in the browser (Capacitor stub, screen 844 tall): window 751 tall → `--safe-t` 0, the start screen's top
+  padding 8 px; window 844 tall → unchanged. Not seen in the real iPhone app: it needs a new TestFlight upload, and
+  whether iOS reports the insets as assumed is inferred from the screenshots, not measured.
+- `.sunsafe`: no gold box. A thin warm-orange bar down the left (red at night), a faint tint, and an orange ⚠
+  (`.swi`); the beginner Sun note gains the sign too.
+
 ## Build 204 (Dec 10): beginner mode's card no longer looks selected
 - Asked: "Why is beginner mode highlighted? Is that an actual function or just an oversight?" It was styling carried
   over from the old full-width beginner button (a gold border to catch a newcomer's eye); beside a plain card it read

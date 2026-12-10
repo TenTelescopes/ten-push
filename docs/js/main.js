@@ -37,6 +37,19 @@ function cap(name) {
   if (!(name in capCache)) capCache[name] = (C.Plugins && C.Plugins[name]) || (C.registerPlugin ? C.registerPlugin(name) : null);
   return capCache[name];
 }
+// Build 205 (asked for: "too much room at the top", seen on the set-up screen in the iPhone app): the iPhone app's
+// web view is set to keep clear of the status bar and home bar itself (capacitor.config: contentInset "always"), but
+// iOS still reports the safe-area insets to the page, so the app's own safe-area padding was added a second time.
+// When the page is already inset (the window is clearly shorter than the screen), the app's padding drops to zero.
+// The web app (Safari, home screen) is unchanged.
+(function nativeInsets() {
+  const C = window.Capacitor; if (!C || !(C.isNativePlatform && C.isNativePlatform())) return;
+  const fit = () => {
+    const inset = Math.max(screen.width, screen.height) - Math.max(innerWidth, innerHeight) > 40 && innerHeight > innerWidth;
+    for (const v of ['--safe-t', '--safe-b']) document.documentElement.style[inset ? 'setProperty' : 'removeProperty'](v, ...(inset ? ['0px'] : []));
+  };
+  fit(); addEventListener('resize', fit);
+})();
 async function loadState() {
   try { const P = cap('Preferences'); if (P) { const r = await P.get({ key: KEY }); if (r && r.value) return JSON.parse(r.value); } } catch (e) { /* fall through */ }
   try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -5038,7 +5051,7 @@ function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
   const t = bgT(), sun = sky.sunAlt(), leave = '<div class="bgleave"><button class="mini" id="bg-leave">Leave beginner mode</button></div>';
-  const sunNote = sun > -1 ? '<div class="sunsafe"><b>Never point a telescope, binoculars or your phone\'s camera at the Sun.</b> It can blind you in a moment.</div>' : '';
+  const sunNote = sun > -1 ? '<div class="sunsafe"><span class="swi" aria-hidden="true">' + WARN + '</span><b>Never point a telescope, binoculars or your phone\'s camera at the Sun.</b> It can blind you in a moment.</div>' : '';
   let h = '';
   if (bg.step === 'home') {
     const nt = sky.night(), times = bgPracticeTimes(), cur = bg.list[bg.i];
@@ -5798,7 +5811,7 @@ function renderOnboard() {
       <p class="muted small">A minute of set-up, and the app describes what your own telescope will show.</p>
       ${opt('ob-yes', 'Yes, I have one', 'Tell the app which one, and which eyepieces you have.')}
       ${opt('ob-no', 'Not yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}
-      <p class="sunsafe">${WARN} Never point a telescope or binoculars at the Sun, not even for a moment, unless a proper solar filter covers the front.</p>`;   // Build 167
+      <p class="sunsafe"><span class="swi" aria-hidden="true">${WARN}</span>Never point a telescope or binoculars at the Sun, not even for a moment, unless a proper solar filter covers the front.</p>`;   // Build 167
   } else if (ob.step === 'scope') {
     h = `${head('Which telescope?', '')}
       <p class="muted small">Its size sets how faint it reaches and how much it magnifies, so the app's "what you'll see" depends on it.</p>
