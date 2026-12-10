@@ -5196,6 +5196,21 @@ function renderBeginner() {
         <div class="btnrow"><button id="bg-retry">Try again</button></div></div>`
       : `<div class="btnrow"><button class="primary big" id="bg-inep">I can see it in the eyepiece</button><button id="bg-noep">I can't</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'daydock') {
+    // Build 207: in daylight, after lining up the finder on something far away: the phone goes on, and the app checks it
+    // sits the way it expects (the telescope points about level, at the far-off thing).
+    h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
+      <p class="bglead">Leave the telescope pointing at your treetop or chimney, and put the phone in its holder.</p>
+      <div class="card bgmount"><span class="muted small">The app expects</span><b>${esc(MOUNTINGS[state.mounting].label)}</b><button class="mini" id="bg-mpick">Change</button></div>
+      ${bg.pick ? `<div class="card">${mountPickerHTML()}</div>` : ''}
+      <div id="bg-live" class="bglive"></div>
+      <div class="btnrow"><button class="primary big" id="bg-daydocked">The phone is on</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'dayready') {
+    const p = bgPracticeTimes()[0];   // a Date
+    h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You're ready for tonight</h2>
+      <p class="bglead">The finder is lined up and the phone sits right. ${p ? `After ${esc(hm(p))}, come back` : 'When it gets dark, come back'}: the app helps you line up on two bright stars, then guides the telescope to targets.</p></div>
+      <div class="btnrow"><button class="primary big" id="bg-home">Done for now</button></div>${leave}`;
   } else if (bg.step === 'dock') {
     h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
       <p class="bglead">Without moving the telescope, put the phone in its holder. The app will check that it sits the right way.</p>
@@ -5274,7 +5289,7 @@ function renderBeginner() {
   on('#bg-turn', () => go('turn'));
   on('#bg-faced', () => go('eyes', { why: false, faced: true }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go({ push: 'aligned', look: 'push', notthere: 'look', aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
+  on('#bg-back', () => go({ daydock: 'home', push: 'aligned', look: 'push', notthere: 'look', aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
   on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
   on('#bg-demo', () => { bgStop(); openHelpFromStart(true); });   // the live "How this app works" demo; closing it comes back here
@@ -5290,7 +5305,7 @@ function renderBeginner() {
   on('#bg-rdf-done', () => {
     const day = sky.sunAlt() > -1, moon = !day && bgTargets().find((o) => o.id === 'Moon');
     profile().finder = { star: day || !t ? 'something far away' : (moon || t).label, t: Date.now() }; save();
-    toast('Red-dot finder lined up', 2500); if (bg.solo) go('home', { rdf: 0, solo: false }); else go('finder', { rdf: 0 });
+    toast('Red-dot finder lined up', 2500); if (bg.solo && bg.dayflow) go('daydock', { rdf: 0, solo: false, pick: false }); else if (bg.solo) go('home', { rdf: 0, solo: false }); else go('finder', { rdf: 0 });
   });
   on('#bg-inep', () => go(bg.second ? 'center' : 'dock', { why: false, done: null }));
   on('#bg-noep', () => go('finder', { why: true }));
@@ -5303,6 +5318,11 @@ function renderBeginner() {
   on('#bg-observe', () => { bgStop(); $('#gate').classList.add('hidden'); showTab('push'); });
   // Build 199: guided finds after alignment
   on('#bg-find', () => bgNextFind());
+  on('#bg-daydocked', () => {
+    const d = bgDockRead(BG_DAY_T, 10);
+    if (d && d.ok) { state.handheld = false; state.mountSet = true; state.mountOk = { mount: state.mounting, t: Date.now() }; save(); go('dayready', { dayflow: false }); }
+    else { const el = $('#bg-live'); if (el) el.innerHTML = bgDockHTML(d, BG_DAY_T); }
+  });
   on('#bg-skipt', () => { bg.skipped = [...(bg.skipped || []), bg.cur]; bgNextFind(); });
   on('#bg-seen', () => { bg.none = false; if (!(bg.finds || []).includes(bg.cur)) bg.finds = [...(bg.finds || []), bg.cur]; go('seen'); });
   on('#bg-notthere', () => go('notthere', { done: null }));
@@ -5383,6 +5403,7 @@ function bgTick() {
       <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(ph.top.az)}</b> (${Math.round(wrap360(ph.top.az))}°).</p>`;
     return;
   }
+  if (bg.step === 'daydock') { el.innerHTML = bgDockHTML(bgDockRead(BG_DAY_T, 10), BG_DAY_T); el.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); }); return; }
   if (bg.step === 'dock') { el.innerHTML = bgDockHTML(bgDockRead(), t); el.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); }); return; }
   if (bg.step !== 'aim') return;
   if (!ph) { el.innerHTML = `<p class="bgsay">${sensorsWaiting() ? 'Starting the phone\'s motion sensors…' : 'The phone\'s motion sensors are off. Go back to the start screen and tap a button there to switch them on.'}</p>`; return; }
@@ -5435,31 +5456,33 @@ function bgFound(how, ph) {
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'daydock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
 /**
  * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
  * way: each of the app's phone positions is tried, and one that fits is offered.
  */
-function bgDockRead() {
+/** Build 207: in daylight the telescope points about level at something far away (a treetop, a chimney). */
+const BG_DAY_T = { alt: 2, label: 'your treetop or chimney', id: 'day' };
+function bgDockRead(tOver, tol = 5) {
   if (!sensors || !sensors.fresh()) return null;
   // Height alone can't tell some positions apart (Build 193): at about 45° up, a phone sitting camera-forward reads
   // nearly the same as one lying flat. So the screen counts too: on a tube pointing a° up, a phone lying flat (or across
   // the tube) has its screen facing (90 − a)° up, a camera-forward phone −a° (facing back and down), one on the side
   // about level.
-  const t = bgT(), up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
+  const t = tOver || bgT(), up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
   const altV = (d) => Math.asin(Math.max(-1, Math.min(1, d[0] * up[0] + d[1] * up[1] + d[2] * up[2]))) * R2D;
   const altOf = (k) => altV(MOUNTINGS[k].d), screen = altV([0, 0, 1]);
   const screenExp = (k) => (k === 'camera' ? -t.alt : /^side/.test(k) ? 0 : 90 - t.alt);
-  const fit = (k) => Math.abs(altOf(k) - t.alt) < 5 && Math.abs(screen - screenExp(k)) < 30;
+  const fit = (k) => Math.abs(altOf(k) - t.alt) < tol && Math.abs(screen - screenExp(k)) < 30;
   const cur = altOf(state.mounting), ok = fit(state.mounting);
   const same = (a, b) => MOUNTINGS[a].d.join() === MOUNTINGS[b].d.join();
   const other = ok ? null : Object.keys(MOUNTINGS).filter(fit).find((k) => !same(k, state.mounting)) || null;
-  return { cur, ok, other, heightOk: Math.abs(cur - t.alt) < 5 };
+  return { cur, ok, other, heightOk: Math.abs(cur - t.alt) < tol };
 }
 function bgDockHTML(d, t) {
   if (!d) return `<p class="bgsay small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'The motion sensors are off: go back to the start screen and tap a button there.'}</p>`;
-  if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">It reads ${Math.round(d.cur)}° up, and ${bgName(t)} is ${Math.round(t.alt)}° up.</p></div></div>`;
+  if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">${t.id === 'day' ? `It reads ${Math.round(d.cur)}° up: about level, like the telescope.` : `It reads ${Math.round(d.cur)}° up, and ${bgName(t)} is ${Math.round(t.alt)}° up.`}</p></div></div>`;
   const deg = (a) => (Math.round(a) < 0 ? `${-Math.round(a)}° below the horizon` : `${Math.round(a)}° up`);
   if (d.heightOk && !d.other) return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">The height is right, but the phone seems to be sitting another way than the card above says. Check how it sits in the holder.</p></div></div>`;
   return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">${d.heightOk ? 'The height is right, but the phone seems to be sitting another way than the card above says.' : `The phone reads ${deg(d.cur)}, but the telescope points at ${bgName(t)}, ${Math.round(t.alt)}° up.`}${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
@@ -5918,7 +5941,7 @@ function renderHelp() {
   const way = (k, t, d) => `<li><b>${t}</b><span>${d}</span></li>`;
   el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>
     <h2>How this app works</h2>
-    <p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>
+    ${helpFromBg ? '' : `<p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>`}
     ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
     <canvas id="hd-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>
     <div class="helpmount">${mountRowHTML(true, 'help')}<p class="muted small">${state.handheld ? `Hold the phone up and aim its back camera at the sky: the chart shows what is behind the phone. When you get a telescope, tap Change. Looking for one? ${skywardLink()}.` : `${mountSet() ? 'That is how the app takes the phone to sit, on every screen. ' : ''}Not on the telescope yet? In your hand, ${handHint()}.`}</p></div>`}
@@ -5988,10 +6011,14 @@ const HELP_DEMO_GOAL = 3;
 /** Build 199 (asked for: the tour should lead on to the telescope): where the finished tour points. From beginner mode
  *  after a real find (not a daytime practice), straight on to the telescope steps; from the start screen, to Observe. */
 const helpBgScope = () => helpFromBg && state.beginner && bg && !bg.at && bg.list && bg.list[bg.i];
-function helpOnward() { return helpBgScope() ? 'Now with the telescope' : helpFromBg ? '' : 'Start observing'; }
+// Build 207 (asked for: after the practice tour, "a natural step to go to installing the phone on the dock and aligning
+// the red dot finder next"): from a daytime practice, the tour leads to the daylight finder lineup, then the dock.
+const helpBgDay = () => helpFromBg && state.beginner && bg && !helpBgScope();
+function helpOnward() { return helpBgScope() ? 'Now with the telescope' : helpBgDay() ? 'Next: line up the red-dot finder' : helpFromBg ? '' : 'Start observing'; }
 function helpGoOnward() {
-  const scope = helpBgScope(); helpFrom = null; helpFromBg = false;
+  const scope = helpBgScope(), day = helpBgDay(); helpFrom = null; helpFromBg = false;
   if (scope) { showStart(); const b = $('#bg-scope'); if (b) b.click(); }
+  else if (day) { Object.assign(bg, { step: 'rdf', rdf: 0, solo: true, dayflow: true }); showStart(); }
   else { launchStage = 'observe'; stageFrom = 'start'; showStart(true); }
   $('#gate').scrollTop = 0;
 }
@@ -6028,7 +6055,7 @@ function helpDemoTick(d) {
   if (goal && d.n >= goal) {
     clearInterval(d.timer); if (helpDemo === d) helpDemo = null;
     cap.className = 'hdcap found';
-    cap.innerHTML = `<b>✓ All ${goal === 1 ? 'done' : goal + ' found'}!</b><span>That's how it works: the arrows lead ${state.handheld ? 'the phone' : 'the telescope'} to each target, and the chime tells you you're there.</span>`
+    cap.innerHTML = `<b>✓ All ${goal === 1 ? 'done' : goal + ' found'}!</b><span>Follow the arrows. The chime says you're there.</span>`
       + (helpOnward() ? `<button id="hd-on" class="primary">${helpOnward()}</button>` : '') + '<button id="hd-again">Try it again</button>';
     $('#hd-again').onclick = () => helpDemoStart();
     if ($('#hd-on')) $('#hd-on').onclick = helpGoOnward;

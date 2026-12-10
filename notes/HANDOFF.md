@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 207 (Dec 10): from the daytime practice tour to the finder and the dock
+- Asked for: on the finished tour, "There are a lot of words on this page and shouldn't we have a natural step to go
+  to installing the phone on the dock and aligning the red dot finder next?" (the tour had been opened from a
+  daytime practice, where Build 199 only offered "Try it again").
+- Tour from beginner mode: no lead paragraph; the finished box says "Follow the arrows. The chime says you're there."
+- From a practice (`helpBgDay`), the finished box offers "Next: line up the red-dot finder": the daylight finder
+  lineup (`rdf` with `solo`, `dayflow`), then a new step `daydock` ("Put your phone on the telescope": leave it
+  pointing at the treetop or chimney; a live check that the phone sits the way the app expects, with the telescope
+  about level, `BG_DAY_T`, height within 10°), then `dayready` ("You're ready for tonight": after dark, come back for
+  two alignment stars and the guided finds). `bgDockRead(tOver, tol)` takes the stand-in target and tolerance.
+- From a real night find, "Now with the telescope" is unchanged.
+- Checked in a 390-wide browser at 8:20 AM: practice, tour to three finds, finder lineup, the dock check (25° up:
+  "Not matching yet"; level: "The phone sits right"), ready. The night beginner run and Build 199 tour checks pass.
+  Not on a phone.
+
 ## Build 206 (Dec 10): beginner buttons pinned to the bottom, and shimmering
 - Asked for: the beginner "I see it" button "and other prompts first of all shouldn't be off the bottom of the screen
   and secondly maybe they should scintillate a bit and prompt the user to press them".
