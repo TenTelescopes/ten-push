@@ -50,9 +50,10 @@ state ("Not aligned", "Synced 4 min ago").
 
 - **First-time set-up** asks four things in plain words: do you have a telescope, which one, which eyepieces, and how
   the phone sits on it. It can be run again from Setup.
-- **Start screen**: tonight at a glance (dark or not, the Moon, how dark the sky is here, the seeing, and the
-  hour-by-hour forecast when online), one line for the next thing in this week's highlights, the "Phone on the scope"
-  strip, and two tiles: **Observe** and **Plan & play**.
+- **Start screen**: this week's highlight at the top, like a newspaper headline with a byline (tap it to read the
+  story); **Tonight** as one line (the forecast's verdict, when it gets dark, the Moon, the seeing) that opens to the
+  hour-by-hour forecast, the details and your location; **Beginner mode** and "Phone on the scope" side by side; and two
+  tall tiles: **Observe** and **Plan & play**.
   Each tile is a small live preview of what it leads to. Once a plan is made, two more buttons appear:
   **Observe your plan** and **Game your plan** (race it against the stopwatch).
 - **How this app works**: a two-minute tour with a live sky chart you steer by moving the phone, and astronomy terms

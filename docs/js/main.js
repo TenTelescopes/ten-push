@@ -509,13 +509,22 @@ function hlKeysFor(from, to) {
   }
   return out;
 }
+// Build 200 (asked for: "Astronomical Highlight is like a newspaper headline at the top with a byline and expandable"):
+// the week's pick heads the start screen as a headline with a byline (when, how to see it, where); tapping it opens the
+// story, with a link to the rest of the week's highlights.
 function hlLineHTML() {
   const it = hlPick(); if (!it) return '<div id="l-hl"></div>';
-  return `<button class="hlline" id="l-hl"><span class="muted">This week</span><b>${esc(it.title)}</b><span class="hlwhen">${esc(hlWhen(it))}</span><span class="chev">›</span></button>`;
+  const id = it.id || it.title, open = state.ui && state.ui.hlNews === id;
+  const by = [hlWhen(it), HL_LOOK[it.look], highlights && highlights.region].filter(Boolean).map(esc).join(' · ');
+  return `<details class="hlnews" id="l-hl"${open ? ' open' : ''}><summary><span class="hlkick">This week in the sky</span><span class="hlhead">${esc(it.title)}</span><span class="hlby">${by}</span></summary>
+    ${it.what ? `<p class="hlbody">${esc(it.what)}</p>` : ''}${it.why ? `<p class="hlbody hlwhy">${esc(it.why)}</p>` : ''}
+    <button class="mini" id="l-hlall">All of this week's highlights ›</button></details>`;
 }
 function wireHlLine() {
-  const b = $('#l-hl'); if (!b) return;
-  const it = hlPick(); if (b.tagName === 'BUTTON' && it) b.onclick = () => { state.ui = state.ui || {}; state.ui.hlOpen = it.id || it.title; save(); launch('highlights'); };
+  const d = $('#l-hl'), it = hlPick(); if (!d || !it || d.tagName !== 'DETAILS') return;
+  const id = it.id || it.title;
+  d.ontoggle = () => { state.ui = state.ui || {}; state.ui.hlNews = d.open ? id : null; save(); };
+  $('#l-hlall').onclick = () => { state.ui = state.ui || {}; state.ui.hlOpen = id; save(); launch('highlights'); };
 }
 async function fillHlLine() {
   await loadHighlights(); const el = $('#l-hl'); if (!el) return;
@@ -2204,7 +2213,7 @@ function handHint() {
 function wireMountRow(redraw, root = document, at = 'align') {
   const ask = $('.mr-ask', root); if (ask) { ask.onclick = () => askMount(() => redraw()); return; }
   const b = $('.mr-change', root), pick = $('.mr-pick', root); if (!b || !pick) return;
-  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; if (open) mountCarInit(pick); };
+  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; const pr = b.closest('.lpair'); if (pr) pr.classList.toggle('wide', open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; if (open) mountCarInit(pick); };
   wireMountPicker(pick, (ch) => {
     if (ch) { state.mountOk = { mount: state.mounting, t: Date.now(), manual: true }; save(); toast(state.handheld ? 'No telescope: hold the phone up, back camera toward the sky.' : `Phone on the scope: ${MOUNTINGS[state.mounting].label.toLowerCase()}. Align again.`, 3500); }
     redraw();
@@ -3828,12 +3837,12 @@ async function autoLocate() {
   if (!siteKnown() && !locAsked && !state.locNever) { if (ob) { ob.locate = true; return; } askLocation(null); }   // not on top of the first-time set-up: it asks when that is done
 }
 /** Where the app thinks you are, in a few words, for the "Update location" lines. */
-function whereText() {
+function whereText(coords = true) {
   if (!siteKnown()) return 'Toronto (not set)';
   const name = placeLabel(), gps = /^GPS/.test(state.site.source || '') ? /, (.+)$/.exec(state.site.source) : null;
   const when = gps && !Number.isNaN(Date.parse(gps[1])) ? new Date(gps[1]) : null;
   const age = when ? (Date.now() - when < 864e5 && new Date().toDateString() === when.toDateString() ? `GPS today ${hm(when)}` : `GPS ${shortDate(when)}`) : 'typed in';
-  return `${name ? esc(name) + ' · ' : ''}${coordText(state.site.lat, state.site.lon)} · ${age}`;
+  return `${name ? esc(name) + ' · ' : ''}${coords ? coordText(state.site.lat, state.site.lon) + ' · ' : name ? '' : 'Your location · '}${age}`;
 }
 /** An "Update location" button: GPS now, then whatever shows the location redraws itself (see getGPS). */
 function wireUpdateLoc(btn) {
@@ -4340,6 +4349,16 @@ document.addEventListener('click', (e) => {
 }, true);
 document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest && e.target.closest('.cbar > i[data-hi]'); if (c) { e.preventDefault(); c.click(); } });
 /** Tonight at a glance: a few chips instead of paragraphs (forecast · dark · Moon · sky · steady air). */
+/** Build 200: tonight in one short line for the start screen: the forecast's verdict, when it gets dark, the Moon and the
+ *  seeing, taken from the same chips the forecast shows (so the two never disagree). */
+function tonightSum(rec, n) {
+  const box = document.createElement('div'); box.innerHTML = glanceHTML(rec, n);
+  const chips = [...box.querySelectorAll('.gchips > span')].map((x) => x.textContent.trim()).filter(Boolean);
+  const pick = (re) => chips.find((c) => re.test(c));
+  const moon = chips.find((c) => /^\d+%$/.test(c));
+  const out = [chips[0] && !/^Dark|^\d+%$|Bortle|^Seeing/.test(chips[0]) ? chips[0] : null, pick(/^Dark/), moon ? `Moon ${moon}` : null, pick(/^Seeing/)];
+  return out.filter(Boolean).map(esc).join(' · ');
+}
 function glanceHTML(rec, n, t = new Date()) {
   const chips = [], o = rec && rec.ol;
   if (rec && rec.loading) chips.push('<span class="fcbusy">Getting the forecast…</span>');
@@ -5592,15 +5611,24 @@ function renderLaunch() {
     applyTheme();
     return;
   }
+  // Build 200 (asked for: a more attractive, less busy start screen): the week's highlight as a headline at the top;
+  // tonight's sky as one line that opens to the forecast; beginner mode and the phone position side by side; taller
+  // tiles; no coordinates (the place and when it was found are inside tonight's line).
+  const tnOpen = !!(state.ui && state.ui.tnOpen);
   $('#launch').innerHTML = `<div class="lhead"><h1>Skyward <span>Push-To</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
-    <button class="begrow" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>Beginner mode</b><span>New to telescopes or the night sky? We'll go step by step, starting with your own eyes.</span></span><span class="chev">›</span></button>
-    ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
-    ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()); const el = $('#l-fc'), g = $('#l-glance'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); });
-      return glanceHTML(rec, sky.nightAt(new Date())).replace('class="glance"', 'class="glance" id="l-glance"'); })()}
-    <details class="more tdetail"><summary>Tonight in detail</summary><p class="tonight">${esc(tonightLine())}</p><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
     ${hlLineHTML()}
-    <div class="whereline"><span class="muted small">${ICON.pin}${whereText()}</span><button id="l-loc" class="mini">Update location</button></div>
-    ${mountRowHTML(true, 'start')}
+    ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
+    ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()), n = sky.nightAt(new Date()); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n); });
+      const n = sky.nightAt(new Date());
+      return `<details class="tnight" id="l-tn"${tnOpen ? ' open' : ''}><summary><b>Tonight</b><span id="l-tnsum" class="tnsum">${tonightSum(rec, n)}</span><span class="chev" aria-hidden="true">›</span></summary>
+      ${glanceHTML(rec, n).replace('class="glance"', 'class="glance" id="l-glance"')}
+      <p class="tonight small">${esc(tonightLine())}</p>
+      <details class="more tdetail"><summary>The forecast in detail</summary><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
+      <div class="whereline"><span class="muted small">${ICON.pin}${whereText(false)}</span><button id="l-loc" class="mini">Update location</button></div></details>`; })()}
+    <div class="lpair${mountRowOpen === 'start' ? ' wide' : ''}">
+      <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><b>Beginner mode</b><span>Step by step, starting with your own eyes</span></button>
+      ${mountRowHTML(true, 'start')}
+    </div>
     ${planBtns}
     ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
@@ -5608,6 +5636,7 @@ function renderLaunch() {
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
   wireHlLine(); if (highlights === undefined) fillHlLine();
+  $('#l-tn').ontoggle = () => { state.ui = state.ui || {}; state.ui.tnOpen = $('#l-tn').open; save(); };
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
   // a newcomer who then tapped a tab at the bottom was in the app without ever tapping Start, so the motion sensors
   // (which the phone only lets the app switch on from that tap) were never on.
@@ -5644,7 +5673,7 @@ function tilePreviewHTML(k) {
   let rows = [];
   try {
     const P = state.plan, mine = P && P.items ? P.items.filter((x) => !x.sync).map((x) => objByKey(x.key)).filter(Boolean) : [];
-    rows = (mine.length >= 3 ? mine : tonightPicks(5).map((x) => x.o)).slice(0, 4).map((o) => [o.label, o.name || kindLabel(o)]);
+    rows = (mine.length >= 3 ? mine : tonightPicks(7).map((x) => x.o)).slice(0, 6).map((o) => [o.label, o.name || kindLabel(o)]);   // Build 200: six rows for the taller tile
   } catch (e) { /* no sky yet */ }
   if (rows.length < 4) rows = TILE_FALLBACK;
   return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}</span>`;

@@ -723,6 +723,28 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 200 (Dec 10): a calmer start screen
+- Asked for: "more attractive and less busy"; phone position and beginner mode side by side; "What are we up to" 50%
+  taller; tonight's sky conditions as one expandable title line grouped with the forecast; no GPS coordinates on the
+  start screen; the astronomical highlight "like a newspaper headline at the top with a byline and expandable".
+- Highlight (`hlLineHTML`, `wireHlLine`): a `details.hlnews` at the top: "This week in the sky", the title as a serif
+  headline (Iowan Old Style on iPhone, then Palatino, Georgia), a byline (when · how to see it · region) ending
+  "Read more". Open, it shows the story (`what`, `why`) and "All of this week's highlights ›". Open or closed is kept
+  in `state.ui.hlNews`. It used to be a one-line button straight to the highlights list.
+- Tonight (`tonightSum`, `details#l-tn`): one line, "Tonight  Clear 9 PM–2 AM · Dark 6:27 PM · Moon 3% · Seeing:
+  fair", built from the same chips as the forecast so the two agree. Open, it holds the chips and hour bar, the
+  tonight sentence, "The forecast in detail", and the location line. Open or closed kept in `state.ui.tnOpen`.
+- `whereText(false)`: the location without coordinates ("Your location · GPS today 5:30 PM", or the place's name).
+  Coordinates still show elsewhere (Settings, Plan).
+- `.lpair`: the beginner tile and the phone-position card side by side. While the phone-position picker is open the
+  pair goes to one column (`.lpair.wide`), so the picker keeps its full width.
+- Tiles: 2:3 instead of square. The chart sits square at the top, the caption has room for two lines, and the Plan &
+  play tile lists six targets instead of four.
+- README: start-screen paragraph and media/shots/start.png (Toronto test location, simulator button hidden).
+- Checked in a 390-wide browser: closed and open, first visit and returning. The beginner, tour and plan flows from
+  Builds 198 and 199 still pass. Not on a phone. The forecast hosts can't be reached from here, so the line was only
+  seen with "Getting the forecast…" or without a verdict.
+
 ## Build 199 (Dec 9): the tour leads on; beginner mode guides three finds; plans open with two alignment stars
 - Asked for: the tour's end should lead on to the telescope; beginner mode should carry on after alignment to finding
   targets; "when we plan a session, let's do two alignment stars rather than one at the beginning of the plan".
