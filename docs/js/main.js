@@ -11,10 +11,10 @@ import { constellationAt, conName, altAzToJ2000 } from './locate.js';
 import { whereWords, pointingWords, recogniseWords, pickStars, checkAltitude, checkPair, chooseWaypoint } from './assist.js';
 import { drawEyepiece, newtonianMatrix } from './eyeview.js';
 import { theme, tint, applyShade, starTint } from './theme.js';
-import { LEVELS, planTargets, routePlan, nextDarkNight, interest, pickScore, varied, autoPlan, kindOf, openingSync } from './plan.js';
+import { LEVELS, planTargets, routePlan, nextDarkNight, interest, pickScore, varied, autoPlan, kindOf, openingSync, openingAlign } from './plan.js';
 import { seenKeys, lastEntry, logStats, MILESTONES, newlyAchieved, logCSV } from './log.js';
 import { sound, initSound, cue, tickInterval } from './sound.js';
-import { blurbFor, doubleNature, NATURE_LABEL, NATURE_NOTE, STAR_CLASS } from '../data/blurbs.js';
+import { NAMES as BLURB_NAMES, blurbFor, doubleNature, NATURE_LABEL, NATURE_NOTE, STAR_CLASS } from '../data/blurbs.js';
 import { rate, describe, DOTS, LEVEL_NAMES, DEFAULT_NELM, tooWide, moonlessNelm, setSeeing, splitLimit, moonlight, twilight, skyFromNelm, cdFromSB, sbFromCd, nelmFromSky } from './vis.js';
 import { DAYLIGHT, STYLES, PENALTY, pickTargets, routeOrder, pathLength, tokenFor, buildTokenIndex, encodeChallenge, decodeChallenge, challengeId, encodeResult, decodeResult, points, rank, fmtTime, dwell } from './game.js';
 import { submitScore, fetchBoard, flushQueue } from './wixscores.js';
@@ -445,11 +445,13 @@ function defaultStart() {
   return r;
 }
 const planList = () => (state.plan ? state.plan.items : []);
+/** Build 199: a plan's opening star is used as an alignment star (not a sync) while the telescope still needs one. */
+const planAligning = (it) => !!(it && it.align && align.obs.length < alignNeeded() && !align.obs.some((x) => x.key === it.key));
 function markDone(key, v) { if (!state.plan) return; state.plan.done = state.plan.done || {}; if (v) state.plan.done[key] = true; else delete state.plan.done[key]; save(); }
 function planBar(o) {
   const P = planList(), i = P.findIndex((x) => x.key === o.key); if (i < 0) return '';
   const it = P[i], nxt = P[i + 1] && objByKey(P[i + 1].key);
-  return `<div class="planbar">${it.sync ? `<b>Sync star.</b> Centre ${esc(o.label)}, tap <b>It’s centred — sync</b>, then the arrow. ` : ''}Plan ${i + 1} of ${P.length}${nxt ? ` · next: <b>${esc(nxt.label)}</b>` : ' · last one'}</div>`;
+  return `<div class="planbar">${it.sync && planAligning(it) ? `<b>Alignment star ${it.align} of 2.</b> Centre ${esc(o.label)} in your lowest-power eyepiece, tap <b>It’s centred — align</b>, then the arrow. ` : it.sync ? `<b>Sync star.</b> Centre ${esc(o.label)}, tap <b>It’s centred — sync</b>, then the arrow. ` : ''}Plan ${i + 1} of ${P.length}${nxt ? ` · next: <b>${esc(nxt.label)}</b>` : ' · last one'}</div>`;
 }
 function dayLabel(d) {
   const now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -717,11 +719,12 @@ function renderPlanHere() {
     if (over) { P.start = defaultStart().toISOString(); planRows = null; save(); } }   // that night is over: plan for the next one
   const start = new Date(P.start), end = new Date(start.getTime() + P.hours * 3600000), n = sky.nightAt(start);
   const moonTxt = `${Math.round(n.moonFrac * 100)}% lit${n.moonRise ? ', rises ' + hm(n.moonRise) : ''}${n.moonSet ? ', sets ' + hm(n.moonSet) : ''}`;
-  const T = P.items.filter((x) => !x.sync), nSync = P.items.length - T.length, nDone = T.filter((x) => P.done && P.done[x.key]).length;
+  const T = P.items.filter((x) => !x.sync), nAlign = P.items.filter((x) => x.align).length, nSync = P.items.length - T.length - nAlign, nDone = T.filter((x) => P.done && P.done[x.key]).length;
   const skyName = skyQ() ? skyCheckName() : skyGuessName();
   // A plan put together by hand has no sync star at the front: suggest one.
   const firstObj = P.items.length && !P.items[0].sync ? objByKey(P.items[0].key) : null;
-  let openStar = null; try { openStar = firstObj ? openingSync(sky, firstObj, start) : null; } catch (e) { /* no site yet */ }
+  // Build 199: suggest two alignment stars, as a built plan opens with
+  let openStar = null; try { if (firstObj) { const [a, b] = openingAlign(sky, firstObj, start, new Set(P.items.map((x) => objByKey(x.key)).filter(Boolean))); openStar = b ? { a, b } : null; } } catch (e) { /* no site yet */ }
   el.innerHTML = `<h2>Plan a session</h2>
     <div class="card">
       <div class="sess"><div><b>${dayLabel(start)} · ${hm(start)} – ${hm(end)}</b>${n.set && start < n.set ? '<div class="small"><b>You start before sunset</b></div>' : ''}</div>
@@ -769,15 +772,15 @@ function renderPlanHere() {
       return `
     <div class="card planhero">
       <div class="phead"><div class="grow"><div class="plabel">Your plan</div><h3 id="pl-name">${esc(planTitle(P))}</h3>
-        <div class="pcount">${T.length} target${T.length === 1 ? '' : 's'}${nSync ? ` + ${nSync} sync star${nSync === 1 ? '' : 's'}` : ''}${nDone ? ` · <b>${nDone} done</b>` : ''} · ${hm(start)} – ${hm(end)}</div></div>
+        <div class="pcount">${T.length} target${T.length === 1 ? '' : 's'}${nAlign ? ` + ${nAlign} alignment star${nAlign === 1 ? '' : 's'}` : ''}${nSync ? ` + ${nSync} sync star${nSync === 1 ? '' : 's'}` : ''}${nDone ? ` · <b>${nDone} done</b>` : ''} · ${hm(start)} – ${hm(end)}</div></div>
         <button id="pl-rename" class="mini">Rename</button></div>
       <button id="pl-go" class="primary big">${nDone && nDone < T.length ? 'Carry on observing' : 'Start observing'}</button>
-      ${openStar ? `<div class="planbar popen" id="pl-open"><span>Start with a sync star: <b>★ ${esc(openStar.o.label)}</b>, ${openStar.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Centring it first makes the arrows accurate from the start.</span><button id="pl-openadd" class="mini primary">Add it</button></div>` : ''}
+      ${openStar ? `<div class="planbar popen" id="pl-open"><span>Start with ${openStar.a ? `two alignment stars: <b>★ ${esc(openStar.a.o.label)}</b>, then <b>★ ${esc(openStar.b.o.label)}</b>` : `an alignment star: <b>★ ${esc(openStar.b.o.label)}</b>`}, ${openStar.b.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Lining up on them first makes the arrows accurate from the start.</span><button id="pl-openadd" class="mini primary">Add ${openStar.a ? 'them' : 'it'}</button></div>` : ''}
       <div class="sech plsech"><span class="muted small">In this order</span><button id="pl-reorder" class="mini">${planReorder ? 'Done' : 'Edit'}</button></div>
       <ul class="list" id="pl-list">${P.items.map((it, i) => planItemHTML(it, i)).join('')}</ul>
       <div class="btnrow"><button id="pl-route">Best order + sync stars</button><button id="pl-prev">▶ Preview the route</button></div>
       <div class="btnrow"><button id="pl-race">Race this plan with friends</button></div>
-      <div class="chips wrap"><button id="pl-bytime">Order by time</button><button id="pl-nosync" ${nSync ? '' : 'disabled'}>Remove sync stars</button><button id="pl-auto">Rebuild for me</button><button id="pl-clear">Clear</button></div>
+      <div class="chips wrap"><button id="pl-bytime">Order by time</button><button id="pl-nosync" ${nSync + nAlign ? '' : 'disabled'}>Remove sync stars</button><button id="pl-auto">Rebuild for me</button><button id="pl-clear">Clear</button></div>
       <div class="pfoot">${notes}
         <div class="btnrow"><button id="pl-new" class="mini">New plan</button>${mineBtn}</div>
         ${saved}</div>
@@ -825,18 +828,18 @@ function renderPlanHere() {
   el.querySelectorAll('#pl-sort [data-s]').forEach((b) => b.onclick = () => keepScroll(() => { planSort = b.dataset.s; renderPlan(); }));
   const applyRoute = (rows) => {
     const { steps, notUp } = routePlan(sky, rows, { start, hours: P.hours, minAlt: 20 });
-    P.items = steps.map((x) => (x.kind === 'sync' ? { key: x.o.key, sync: true } : { key: x.o.key })).concat(notUp.map((r) => ({ key: r.key })));
-    save(); return { nSync: steps.filter((x) => x.kind === 'sync').length, notUp: notUp.length };
+    P.items = steps.map((x) => (x.kind === 'sync' ? { key: x.o.key, sync: true, ...(x.align ? { align: x.align } : {}) } : { key: x.o.key })).concat(notUp.map((r) => ({ key: r.key })));
+    save(); return { nSync: steps.filter((x) => x.kind === 'sync' && !x.align).length, nAlign: steps.filter((x) => x.align).length, notUp: notUp.length };
   };
   $('#pl-auto').onclick = () => {
     if (P.items.length && !confirmTwice('pl-auto')) return;
     const pick = autoPlan(computePlanRows(), { hours: +P.hours, seen: seenSet(), featured: hlKeysFor(start, end) });
     if (!pick.length) return toast('Nothing suitable in that session. Try a later start, or a longer stay.', 4000);
     P.done = {}; const r = applyRoute(pick); renderPlan(); $('main').scrollTop = 0;
-    toast(`Plan built: ${pick.length} targets${r.nSync ? ` and ${r.nSync} sync star${r.nSync === 1 ? '' : 's'}` : ''}. Reorder or remove anything you like.`, 4500);
+    toast(`Plan built: ${r.nAlign ? `${r.nAlign} alignment star${r.nAlign === 1 ? '' : 's'} to start, then ` : ''}${pick.length} targets${r.nSync ? ` and ${r.nSync} sync star${r.nSync === 1 ? '' : 's'}` : ''}. Reorder or remove anything you like.`, 4500);
   };
   bindPlanList();
-  if ($('#pl-openadd')) $('#pl-openadd').onclick = () => keepScroll(() => { P.items.unshift({ key: openStar.o.key, sync: true }); save(); renderPlan(); toast(`${openStar.o.label} added as your opening sync star`, 2500); });
+  if ($('#pl-openadd')) $('#pl-openadd').onclick = () => keepScroll(() => { P.items.unshift(...(openStar.a ? [{ key: openStar.a.o.key, sync: true, align: 1 }, { key: openStar.b.o.key, sync: true, align: 2 }] : [{ key: openStar.b.o.key, sync: true, align: 1 }])); save(); renderPlan(); toast(`${openStar.a ? `${openStar.a.o.label} and ${openStar.b.o.label} added as your alignment stars` : `${openStar.b.o.label} added as your alignment star`}`, 2500); });
   if ($('#pl-reorder')) $('#pl-reorder').onclick = () => keepScroll(() => { planReorder = !planReorder; renderPlan(); });
   if ($('#pl-route')) {
     $('#pl-prev').onclick = () => { route = null; showTab('route'); };
@@ -855,7 +858,7 @@ function renderPlanHere() {
       const rows = P.items.filter((x) => !x.sync).map((x) => rowFor(x.key)).filter(Boolean);
       const missing = P.items.filter((x) => !x.sync && !rowFor(x.key));
       const r = applyRoute(rows); P.items = P.items.concat(missing); save(); renderPlan();
-      toast(`${r.nSync} sync star${r.nSync === 1 ? '' : 's'} added${r.notUp + missing.length ? ` · ${r.notUp + missing.length} not well placed in this session (left at the end)` : ''}`, 3500);
+      toast(`${r.nAlign ? `${r.nAlign} alignment star${r.nAlign === 1 ? '' : 's'} and ` : ''}${r.nSync} sync star${r.nSync === 1 ? '' : 's'} added${r.notUp + missing.length ? ` · ${r.notUp + missing.length} not well placed in this session (left at the end)` : ''}`, 3500);
     });
     $('#pl-bytime').onclick = () => keepScroll(() => { P.items = P.items.filter((x) => !x.sync).sort((a, b) => ((rowFor(a.key) || {}).best || 0) - ((rowFor(b.key) || {}).best || 0)); save(); renderPlan(); });
     $('#pl-nosync').onclick = () => keepScroll(() => { P.items = P.items.filter((x) => !x.sync); save(); renderPlan(); });
@@ -948,7 +951,7 @@ function planItemHTML(it, i) {
   if (i === 0 || !planWhen) planWhen = planSchedule();
   const tAt = planWhen.get(it.key + (it.sync ? '|s' : '')) || new Date(state.plan.start), pAt = sky.altAz(o, tAt);
   const r = it.sync ? null : rowFor(it.key), done = state.plan.done && state.plan.done[it.key], last = i === state.plan.items.length - 1;
-  const info = it.sync ? '<div class="t2">Sync star: centre it, tap Sync, carry on</div>'
+  const info = it.sync ? (it.align ? `<div class="t2">Alignment star ${it.align} of 2: centre it, tap Align</div>` : '<div class="t2">Sync star: centre it, tap Sync, carry on</div>')
     : r ? `<div class="t2"><span class="dots lv${r.level}">${DOTS[r.level]}</span> about ${hm(tAt)} · ${pAt.alt.toFixed(0)}° ${compassName(pAt.az)}${r.ep ? ' · ' + esc(r.ep.name) : ''}</div>${planReorder ? '' : `<div class="t2">${esc(r.desc)}</div>`}`
     : '<div class="t2">Not well placed in this session</div>';
   return `<li class="${done ? 'done' : ''}"><span class="muted small" style="width:16px;text-align:right">${i + 1}</span>
@@ -1304,8 +1307,12 @@ function renderPush() {
   const bar = $('#p-actions');
   const mainBar = () => {
     const seen = seenSet().has(o.key);
-    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: centred, sync"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">It’s centred — sync</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
-    $('#b-sync').onclick = () => doSync(o);
+    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: centred, sync"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">It’s centred — ${planAligning(planList().find((x) => x.key === o.key && x.sync)) ? 'align' : 'sync'}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
+    $('#b-sync').onclick = () => {
+      if (planAligning(planList().find((x) => x.key === o.key && x.sync))) {   // Build 199: the plan's opening stars align
+        addAlignStar(o, false, { stay: true });   // a doubtful star opens the Align screen with its warning, as everywhere
+      } else doSync(o);
+    };
     $('#b-prev').onclick = () => step(-1); $('#b-next').onclick = () => step(1);
     if ($('#b-log')) $('#b-log').onclick = () => {
       bar.innerHTML = `<button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button><button class="ibtn" id="b-logx" aria-label="Cancel">✕</button>`;
@@ -2758,7 +2765,7 @@ function routeStops() {
   const P = planState(), start = new Date(P.start), end = new Date(start.getTime() + P.hours * 3600000), HZ = horizonNow(), stops = [];
   const at = (o, t, kind, extra = {}) => { const p = sky.altAz(o, t); stops.push({ o, kind, t, alt: p.alt, az: p.az, blocked: p.alt <= 0 || blocked(HZ, p.alt, p.az), ...extra }); };
   // the stars the Align screen would offer at the start of the session (not shown once you are aligned)
-  if (!alignedNow()) try {
+  if (!alignedNow() && !P.items.some((x) => x.align)) try {   // Build 199: a plan that opens with its own alignment stars shows those
     const cands = sky.objects.filter((o) => (o.key.startsWith('st:') || (o.planet && o.id !== 'Moon')) && (o.mag ?? 9) < 2.6)
       .map((o) => { const p = sky.altAz(o, start); return { ...o, alt: p.alt, az: p.az, src: o }; }).filter((s) => !blocked(HZ, s.alt, s.az, 2));
     const a1 = pickStars(cands)[0], a2 = a1 && alignNeeded() > 1 ? pickStars(cands, a1)[0] : null;
@@ -2767,7 +2774,7 @@ function routeStops() {
   const when = planSchedule();
   for (const it of P.items) {
     const o = objByKey(it.key); if (!o) continue; const t = when.get(it.key + (it.sync ? '|s' : '')) || start;
-    if (it.sync) at(o, t, 'sync'); else { const r = rowFor(it.key); at(o, t, 'target', { ep: r && r.ep ? r.ep : null, row: r }); }
+    if (it.sync) at(o, t, it.align && !alignedNow() ? 'align' : 'sync'); else { const r = rowFor(it.key); at(o, t, 'target', { ep: r && r.ep ? r.ep : null, row: r }); }
   }
   stops.forEach((s, i) => { s.hop = i ? sepDeg(stops[i - 1].alt, stops[i - 1].az, s.alt, s.az) : null; });
   return stops;
@@ -4896,7 +4903,9 @@ function openPlay() { launch('play'); }
 let hubStepsOpen = false;  // Plan & play: the optional checks stay unfolded while someone is ticking them (each tick redraws)
 /** Back to the start screen. Its fade-in (timed to follow the splash) only belongs to the first showing: without this,
  *  every return left the screen blank for over two seconds (Build 125). */
-function openHelpFromStart() { if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; renderHelp(); }
+/** Build 199: true while the tour was opened from beginner mode ("Show me how it looks"), so its end leads back there. */
+let helpFromBg = false;
+function openHelpFromStart(fromBg) { helpFromBg = fromBg === true; if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; renderHelp(); }
 function showStart(keepStage = false) { if (!keepStage) launchStage = null; $('#launch').style.animation = 'none'; renderLaunch(); $('#gate').classList.remove('hidden'); }
 // The start screen has two stages (Build 127): the main one (tonight's sky, where you are, how the phone sits, and the
 // four things to do), and, once one of the four is tapped, that activity's start-up screen: its optional start-up steps
@@ -4968,8 +4977,10 @@ function bgWhat(o) {
   const kind = o.planet ? `a planet. It looks like a ${['Venus', 'Jupiter'].includes(o.id) ? 'very bright' : 'bright'} dot that shines steadily: stars twinkle, planets mostly don't` : `a star. It looks like a bright dot that twinkles`;
   return `${o.label} is ${kind}${col ? `, and it is a little ${col}` : ''}. It is ${['Venus', 'Jupiter'].includes(o.id) ? 'the brightest dot in that part of the sky' : 'one of the brightest dots in that part of the sky'}.`;
 }
-const bgName = (o) => (o.id === 'Moon' ? 'the Moon' : esc(o.label));
-const bgNameC = (o) => (o.id === 'Moon' ? 'The Moon' : esc(o.label));
+// Build 199: showpieces by the names people use ("the Pleiades (M45)"), not just catalogue numbers
+const bgNick = (o) => !o.planet && !String(o.key).startsWith('st:') && (BLURB_NAMES[o.label] || o.name);
+const bgName = (o) => (o.id === 'Moon' ? 'the Moon' : bgNick(o) ? `the ${esc(bgNick(o))} (${esc(o.label)})` : esc(o.label));
+const bgNameC = (o) => (o.id === 'Moon' ? 'The Moon' : bgNick(o) ? `The ${esc(bgNick(o))} (${esc(o.label)})` : esc(o.label));
 const bgT = () => (!bg ? null : bg.cur ? sky.objects.find((x) => x.key === bg.cur) || null : bg.list[bg.i] || null);
 /** The eyepiece to start with: the biggest number (lowest power, widest view). */
 function bgWideEp() { const E = profile().eyepieces; let k = 0; E.forEach((e, i) => { if (e.fl > E[k].fl) k = i; }); return { k, e: E[k] }; }
@@ -4985,7 +4996,7 @@ const bgScopeNext = (practice) => `<div class="card bgnext"><b>Next: the telesco
   <div class="btnrow"><button id="bg-demo">Show me how it looks</button></div></div>`;
 /** Build 196: what the drawings show for a target: the Moon, Saturn and Jupiter get their own shapes in the eyepiece. */
 const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o && o.id] || 'star';
-const BG_STEPS = ['Get ready', 'Find it', 'The telescope'];   // Build 182: the phone lesson comes first
+const BG_STEPS = ['Get ready', 'Find it', 'The telescope', 'Push to it'];   // Build 182: the phone lesson comes first; Build 199: guided finds
 const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // Build 194: from the horizon up to the zenith (pointing at the ground makes no sense for a telescope), with fists
 // to tie in with "about 4 fists up" later on.
@@ -5172,8 +5183,39 @@ function renderBeginner() {
   } else if (bg.step === 'aligned') {
     h = `${bgStepChip(3)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>Your telescope is lined up!</h2>
       <p class="bglead">The app now knows where your telescope points${align.obs.length > 1 ? `, from ${esc(align.obs[0].label)} and ${esc(align.obs[1].label)}` : ''}. From here it can show you which way to push to find more.</p></div>
-      <div class="card"><b>Coming next in beginner mode</b><p>Focusing, and being guided to the next easy target. Those steps are in the next update. For now, the normal Observe screen can guide you: pick a bright target there.</p></div>
-      <div class="btnrow"><button class="primary" id="bg-observe">Open Observe</button><button id="bg-home">Beginner start</button></div>${leave}`;
+      <div class="card"><b>Now the fun part</b><p>The app picks something easy, and the screen shows which way to push the tube. When it chimes, look in the eyepiece. Let's find three.</p></div>
+      <div class="btnrow"><button class="primary big" id="bg-find">Find something with the arrows</button></div>
+      <div class="btnrow"><button id="bg-observe">Open Observe</button><button id="bg-home">Beginner start</button></div>${leave}`;
+  } else if (bg.step === 'push') {
+    const nF = (bg.finds || []).length;
+    h = `${bgStepChip(3)}<h2>Push the telescope to ${bgName(t)}</h2>
+      <p class="bglead">Watch the screen, not the eyepiece. Push the tube gently until the cross sits on ${bgName(t)}. It chimes when you're there.</p>
+      <p class="muted small">Find ${nF + 1} of ${BG_FIND_GOAL}${{ GX: ': a galaxy looks like a faint misty smudge, not a bright dot', NB: ': a nebula looks like a faint glowing cloud', OC: ': a cluster is a group of stars close together', GC: ': it looks like a small fuzzy ball' }[t.t] || ''}</p>
+      <div id="bg-live" class="bgpushcap"><b>Getting ready…</b></div>
+      <canvas id="bg-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>
+      <div class="btnrow"><button id="bg-skipt">Pick something else</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'look') {
+    h = `${bgStepChip(3)}<div class="bgyay"><h2>Look in the eyepiece</h2>
+      <p class="bglead">Can you see ${bgName(t)}? It may be off to one side, or blurry.</p>${lookFor(t)}</div>
+      <div class="card bgone"><div class="bgnum">✦</div><div><b>Focus first</b><p>If it's a blur, turn the focus knob slowly one way. If it gets worse, go the other way, until it's sharp.</p></div></div>
+      <div class="btnrow"><button class="primary big" id="bg-seen">Yes, I can see it!</button><button id="bg-notthere">It's not there</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'notthere') {
+    h = `${bgStepChip(3)}<h2>Let's find it by hand</h2>
+      <p class="bglead">The arrows got you close. Now finish with the red-dot finder, and the app learns from it.</p>
+      <ol class="bgsteps-list"><li>Look through the red-dot finder and put the red dot on ${bgName(t)}.</li>
+        <li>Look in the eyepiece and nudge the telescope until ${bgName(t)} sits in the middle. Focus if it's blurry.</li>
+        <li>Tap the button. The app corrects itself, so the next one lands closer.</li></ol>
+      ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
+      <div class="btnrow"><button class="primary big" id="bg-fixed">${bgNameC(t)} is in the middle now</button></div>
+      <div class="btnrow"><button id="bg-skipt">I can't find it: try something else</button></div>
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'seen') {
+    const nF = (bg.finds || []).length, all = nF >= BG_FIND_GOAL;
+    h = `${bgStepChip(all ? 4 : 3)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>${bg.none ? 'Nothing else easy is up right now' : all && nF === BG_FIND_GOAL ? `That's ${BG_FIND_GOAL}! You found them with the arrows` : `You found ${bgName(t)}!`}</h2>
+      <p class="bglead">${all ? `You pushed the telescope to ${nF} things yourself. That's all there is to it: pick a target, follow the arrows, look.` : `That's ${nF} of ${BG_FIND_GOAL}. ${nF === 1 ? 'Nice and easy, right?' : 'One more to go.'}`}</p>${all || bg.none ? '' : lookFor(t)}</div>${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
+      <div class="btnrow col">${all ? `<button class="primary" id="bg-observe">Pick your own targets in Observe</button><button id="bg-find">Find another easy one</button>` : `<button class="primary big" id="bg-find">Find the next one</button>`}<button id="bg-home">Beginner start</button></div>${leave}`;
   }
   L.innerHTML = h;
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
@@ -5196,10 +5238,10 @@ function renderBeginner() {
   on('#bg-turn', () => go('turn'));
   on('#bg-faced', () => go('eyes', { why: false, faced: true }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go({ aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
+  on('#bg-back', () => go({ push: 'aligned', look: 'push', notthere: 'look', aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
   on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
-  on('#bg-demo', () => { bgStop(); openHelpFromStart(); });   // the live "How this app works" demo; closing it comes back here
+  on('#bg-demo', () => { bgStop(); openHelpFromStart(true); });   // the live "How this app works" demo; closing it comes back here
   on('#bg-scope', () => {
     // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
@@ -5223,6 +5265,16 @@ function renderBeginner() {
   L.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); });
   on('#bg-align', bgAlign);
   on('#bg-observe', () => { bgStop(); $('#gate').classList.add('hidden'); showTab('push'); });
+  // Build 199: guided finds after alignment
+  on('#bg-find', () => bgNextFind());
+  on('#bg-skipt', () => { bg.skipped = [...(bg.skipped || []), bg.cur]; bgNextFind(); });
+  on('#bg-seen', () => { bg.none = false; if (!(bg.finds || []).includes(bg.cur)) bg.finds = [...(bg.finds || []), bg.cur]; go('seen'); });
+  on('#bg-notthere', () => go('notthere', { done: null }));
+  on('#bg-fixed', () => {
+    const r = doSync(t);
+    if (r) { if (!(bg.finds || []).includes(bg.cur)) bg.finds = [...(bg.finds || []), bg.cur]; go('seen', { done: null }); }
+    else { bg.done = `The app couldn't use that. Check that ${bgName(t)} really is in the middle of the eyepiece and the phone hasn't slipped, then tap again.`; renderBeginner(); }
+  });
   applyTheme();
   bgStart();
 }
@@ -5248,6 +5300,7 @@ function bgLevelSVG(ph, cls = '') {
 function bgTick() {
   const el = $('#bg-live'), t = bgT();
   if (!el || !t || !state.beginner || $('#gate').classList.contains('hidden')) return;
+  if (bg.step === 'push') { bgPushTick(t, el); return; }
   const ph = bgPhone();
   if (bg.step === 'tray') {
     if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : ''}</p>`; return; }
@@ -5346,7 +5399,7 @@ function bgFound(how, ph) {
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock'].includes(bg.step)) { bgTimer = setInterval(bgTick, 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
 /**
  * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
@@ -5398,6 +5451,49 @@ function bgAlign() {
   const s2 = bgSecond(t);
   if (!s2) { bg.done = `Lined up on ${bgName(t)}. The app needs one more bright thing far from it, and none is up right now: try again a little later.`; renderBeginner(); return; }
   Object.assign(bg, { step: 'finder', cur: s2.key, second: true, why: false, done: null }); renderBeginner(); $('#gate').scrollTop = 0;
+}
+// Build 199 (asked for: after alignment, guide the beginner to targets, and finish after three, like the tour).
+const BG_FIND_GOAL = 3;
+/** Easy things to push to: the Moon, bright planets, a few showpieces a small telescope does well, then bright stars.
+ *  Not the alignment stars, nothing already found or skipped, and well up. */
+function bgFindPool() {
+  refreshSky(true);
+  const used = new Set([...(bg.finds || []), ...(bg.skipped || []), ...align.obs.map((o) => o.key)]);
+  const show = ['M45', 'M42', 'Albireo', 'M44', 'Mizar', 'M31', 'M13', 'M8', 'M22'];
+  const ok = (o) => o && o.alt != null && o.alt >= 20 && o.alt <= 72 && !used.has(o.key);   // not near the zenith: awkward to push a Dobsonian there, and a poor place to sync
+  const sunUp = sky.sunAlt() > -6;
+  const first = bgTargets().filter(ok).filter((o) => o.planet);
+  const mid = sunUp ? [] : show.map((id) => sky.objects.find((o) => o.id === id || (o.cats || []).includes(id) || o.label === id)).filter(ok);
+  const stars = sky.objects.filter((o) => ok(o) && o.key.startsWith('st:') && !o.twin && o.mag != null && o.mag <= (sunUp ? -1 : 1.6)).sort((a, b) => a.mag - b.mag);
+  return [...first, ...mid, ...stars];
+}
+function bgNextFind() {
+  const pool = bgFindPool(), last = sky.objects.find((o) => o.key === bg.cur);
+  // the next one not too close to the last (a real push) and not too far (a beginner's arm), else the easiest left
+  const pick = (last && pool.find((o) => { const d = sepDeg(o.alt, o.az, last.alt, last.az); return d > 10 && d < 90; })) || pool[0];
+  if (!pick) { Object.assign(bg, { step: 'seen', none: true, done: 'Try again a little later, or pick your own targets in Observe.' }); renderBeginner(); return; }
+  Object.assign(bg, { step: 'push', cur: pick.key, okN: 0, view: 32, done: null, none: false }); renderBeginner(); $('#gate').scrollTop = 0;
+}
+/** The live push screen: the same chart and cross as the tour, following the telescope. Chimes when the target sits in
+ *  the middle of the eyepiece (well inside the widest eyepiece's view) for about a second. */
+function bgPushTick(t, el) {
+  const cv = $('#bg-chart'); if (!cv) return;
+  const cur = pointing(), say = (big, small = '', st = '') => { const k = big + '|' + small + '|' + st; if (el._k !== k) { el._k = k; el.className = 'bgpushcap ' + st; el.innerHTML = `<b>${big}</b>${small ? `<span>${small}</span>` : ''}`; } };
+  if (!cur || !cur.ready) { say(sensorsWaiting() ? 'Starting the motion sensors…' : 'The app has lost track of the telescope', sensorsWaiting() ? '' : 'Go back and line up again.'); return; }
+  const tgt = { alt: t.alt, az: t.az }, sep = sepDeg(cur.alt, cur.az, tgt.alt, tgt.az), name = bgName(t);
+  bg.view = (bg.view || 32) + (Math.max(3, Math.min(32, sep * 1.5)) - (bg.view || 32)) * 0.15;
+  const cc = chartCentre; chartCentre = 'scope';
+  try { drawReticle(cur, tgt, t, { canvas: cv, view: bg.view, noBanner: true }); } finally { chartCentre = cc; }
+  const c = cv.getContext('2d'), x = cv.width / 2, y = cv.height / 2;
+  c.strokeStyle = tint(230, 50, 25, 1, vis()); c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, 30, 0, 7);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + dx * 16, y + dy * 16); c.lineTo(x + dx * 52, y + dy * 52); }
+  c.stroke(); c.lineCap = 'butt';
+  const inEp = Math.max(0.4, tfov() * 0.35), off = tangentOffset(cur, tgt);
+  const dir = off ? [Math.abs(off.y) > Math.abs(off.x) / 3 ? (off.y > 0 ? 'up' : 'down') : '', Math.abs(off.x) > Math.abs(off.y) / 3 ? (off.x > 0 ? 'right' : 'left') : ''].filter(Boolean).join(' and ') : '';
+  bg.okN = sep < inEp ? (bg.okN || 0) + 1 : 0;
+  if (bg.okN >= 12) { cue.onTarget(); tick(); bgStop(); Object.assign(bg, { step: 'look', okN: 0 }); renderBeginner(); $('#gate').scrollTop = 0; return; }
+  say(sep < inEp ? 'Hold it there…' : sep < 5 ? `Nearly there: a little ${dir || 'more'}` : off ? `Push ${dir || 'a little'}` : `Turn around: ${name} is behind you`,
+    sep < inEp ? 'Keep the telescope still for a moment.' : `${sep < 10 ? sep.toFixed(1) : Math.round(sep)}° to go`, sep < 5 ? 'near' : '');
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
@@ -5769,9 +5865,9 @@ function renderHelp() {
   // the start screen and its Start button, which is what turns the sensors on. From More it is an ordinary page.
   const fromStart = helpFrom === 'start', el = fromStart ? $('#launch') : $('#tab-help');
   if (fromStart) $('#tab-help').innerHTML = ''; else if ($('#launch #h-back')) renderLaunch();   // one copy at a time (shared ids)
-  const toStart = () => { helpFrom = null; showStart(); $('#gate').scrollTop = 0; };
+  const toStart = () => { helpFrom = null; helpFromBg = false; showStart(); $('#gate').scrollTop = 0; };
   const way = (k, t, d) => `<li><b>${t}</b><span>${d}</span></li>`;
-  el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? 'Start screen' : 'Back'}</button>
+  el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>
     <h2>How this app works</h2>
     <p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>
     ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
@@ -5817,7 +5913,7 @@ function renderHelp() {
         <li><b>A target says “not tonight”.</b> It is too low, too faint for tonight's sky, or behind something you marked as blocked. Its page says which.</li>
       </ul></details>
     <p class="muted small" style="margin-top:14px">It works without a signal once it has loaded. Your log, plans and settings stay on this phone.</p>
-    ${fromStart ? '<div class="actionbar gatebar"><button id="h-start" class="primary wide">Back to the start screen</button></div>' : ''}`;
+    ${fromStart ? `<div class="actionbar gatebar"><button id="h-start" class="primary wide">${helpFromBg && state.beginner ? 'Back to beginner mode' : 'Back to the start screen'}</button></div>` : ''}`;
   if (fromStart) { el.classList.add('gatehelp'); $('#gate').scrollTop = 0; el.scrollIntoView({ block: 'start' }); }
   $('#h-back').onclick = () => (fromStart ? toStart() : showTab(backTo));
   if ($('#h-start')) $('#h-start').onclick = toStart;
@@ -5840,6 +5936,16 @@ function renderHelp() {
  */
 let helpDemo = null;
 const HELP_DEMO_GOAL = 3;
+/** Build 199 (asked for: the tour should lead on to the telescope): where the finished tour points. From beginner mode
+ *  after a real find (not a daytime practice), straight on to the telescope steps; from the start screen, to Observe. */
+const helpBgScope = () => helpFromBg && state.beginner && bg && !bg.at && bg.list && bg.list[bg.i];
+function helpOnward() { return helpBgScope() ? 'Now with the telescope' : helpFromBg ? '' : 'Start observing'; }
+function helpGoOnward() {
+  const scope = helpBgScope(); helpFrom = null; helpFromBg = false;
+  if (scope) { showStart(); const b = $('#bg-scope'); if (b) b.click(); }
+  else { launchStage = 'observe'; stageFrom = 'start'; showStart(true); }
+  $('#gate').scrollTop = 0;
+}
 
 /** Things to steer to in the tour: the Moon, bright planets, then the brightest stars. Well up, apart from each other, and never near the Sun. */
 function helpTargets() {
@@ -5874,8 +5980,9 @@ function helpDemoTick(d) {
     clearInterval(d.timer); if (helpDemo === d) helpDemo = null;
     cap.className = 'hdcap found';
     cap.innerHTML = `<b>✓ All ${goal === 1 ? 'done' : goal + ' found'}!</b><span>That's how it works: the arrows lead ${state.handheld ? 'the phone' : 'the telescope'} to each target, and the chime tells you you're there.</span>`
-      + '<button id="hd-again" class="ghost">Try it again</button>';
+      + (helpOnward() ? `<button id="hd-on" class="primary">${helpOnward()}</button>` : '') + '<button id="hd-again">Try it again</button>';
     $('#hd-again').onclick = () => helpDemoStart();
+    if ($('#hd-on')) $('#hd-on').onclick = helpGoOnward;
     return;
   }
   refreshSky();
@@ -6729,7 +6836,7 @@ const simGoto = (k, dAlt = 0, dAz = 0) => { const o = typeof k === 'string' ? sk
 function warmSensors() {
   if (warming || (sensors && sensors.started)) return;
   const s = SIM_URL ? new SimSensors() : new Sensors();
-  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; window.bgTarget = () => bgT(); } return true; })
+  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; window.bgTarget = () => bgT(); window.simTarget = () => { refreshSky(true); const o = objByKey(state.target); return o && { alt: o.alt, az: o.az, label: o.label }; }; } return true; })
     .catch(() => false).finally(() => { warming = null; });
 }
 async function startSensors(sim) {

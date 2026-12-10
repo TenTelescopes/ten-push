@@ -723,6 +723,33 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 199 (Dec 9): the tour leads on; beginner mode guides three finds; plans open with two alignment stars
+- Asked for: the tour's end should lead on to the telescope; beginner mode should carry on after alignment to finding
+  targets; "when we plan a session, let's do two alignment stars rather than one at the beginning of the plan".
+- Tour (`helpOnward`, `helpGoOnward`, `helpFromBg`): opened from beginner mode ("Show me how it looks"), the finished
+  box offers "Now with the telescope" (straight to the red-dot finder step, as the "Now with the telescope" button
+  does) and the bottom button says "Back to beginner mode". Opened from the start screen, it offers "Start observing"
+  (the Observe start-up screen). After a daytime practice it only offers "Try it again".
+- Beginner stage 3: a fourth chip, "Push to it". After "Your telescope is lined up!", "Find something with the
+  arrows" picks an easy target (`bgFindPool`: the Moon and bright planets, then M45, M42, Albireo, M44, Mizar, M31,
+  M13, M8, M22 at night, then bright stars; 20°–72° up, not the alignment stars, not found or skipped), 10°–90° from
+  the last one when it can. `push` shows the tour's chart and cross following the telescope with "Push up and left,
+  12° to go"; held within 35% of the widest eyepiece's view for about a second, it chimes and goes to `look` ("Look
+  in the eyepiece", focus first). "It's not there" goes to `notthere` (red dot, centre, tap): a Sync, so the next lands
+  closer. After three finds, "That's 3!", with Observe, "Find another easy one" and Beginner start.
+  Showpieces are named as people know them, "the Pleiades (M45)" (`bgNick`, from data/blurbs.js NAMES).
+- Plans (`openingAlign` in plan.js): `routePlan` now opens every plan with two alignment stars that are not targets:
+  the second is the bright star nearest the first target, the first 50°–130° from it (near 90° best). Plan items carry
+  `align: 1|2`. In Observe, their button reads "It's centred — align" and adds an alignment star (`addAlignStar`)
+  while the telescope still needs one, else it is a Sync as before. The plan list says "Alignment star 1 of 2", the
+  count line "+ 2 alignment stars", the route preview uses them instead of its own pair, and the hand-built plan
+  suggestion offers both stars. Plans saved before this build keep their one sync star until rebuilt.
+- Tests: plan.test.mjs now checks every routed plan opens with two alignment stars 50°–130° apart (5 dates, 2 scopes,
+  3 kinds of plan). Browser, simulated sensors: beginner alignment on Saturn and Capella, then M45, Betelgeuse (via
+  "It's not there" and a sync) and Aldebaran; the tour's onward buttons from both places; a built plan aligned on
+  Capella then Enif, then M15 with a Sync button. Not on a phone.
+- A test hook for the simulator: `window.simTarget()` (where the current target is).
+
 ## Build 198 (Dec 9): the "How this app works" tour finishes after three targets
 - Asked for: "Complete after three targets" (the tour kept cycling through its targets for ever).
 - `helpDemoTick` stops after `HELP_DEMO_GOAL` (3) finds, or after every target if fewer than three are up, and shows a

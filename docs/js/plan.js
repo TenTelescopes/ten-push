@@ -64,7 +64,8 @@ export const SYNC_NEAR = 20;     // a sync star must be within this of the targe
  * (mag ≤ 2.6) opens the plan and is inserted again whenever the next target is more than SYNC_DIST from the last sync — the star
  * nearest that target, so you align there and make only a short push. Each target you find and Sync on becomes
  * the new reference, so a sync star is only added before a long jump.
- * Returns { steps: [{ kind: 'sync'|'target', o, at: Date, alt, az, dist }], notUp: [rows] }.
+ * Returns { steps: [{ kind: 'sync'|'target', o, at: Date, alt, az, dist, align?: 1|2 }], notUp: [rows] }. The plan opens
+ * with two alignment stars (align 1 and 2, Build 199).
  */
 /**
  * The star to sync on before the first target of a session: bright (mag ≤ 2.6), comfortably placed (20°–75° up) and as
@@ -79,6 +80,22 @@ export function openingSync(sky, first, at) {
     .map((s) => ({ s, q: sky.altAz(s, at) })).filter((x) => x.q.alt > 20 && x.q.alt < 75)
     .map((x) => ({ ...x, d: sep_(x.q, p) })).sort((a, b) => (a.d + 3 * a.s.mag) - (b.d + 3 * b.s.mag))[0];
   return best ? { o: best.s, alt: best.q.alt, az: best.q.az, dist: best.d } : null;
+}
+/**
+ * Build 199: the two alignment stars a plan opens with, [first, second] (either may be null). The second is the bright
+ * star (mag ≤ 2.6, 20°–75° up) nearest the first target, so the first push is short; the first is 50°–130° from it,
+ * near 90° best, the spread a two-star alignment needs. `exclude`: objects that are targets in the plan.
+ */
+export function openingAlign(sky, first, at, exclude = new Set()) {
+  if (!first) return [null, null];
+  const p = sky.altAz(first, at);
+  const cand = sky.objects.filter((o) => o.key.startsWith('st:') && o.mag != null && o.mag <= 2.6 && !exclude.has(o) && o !== first)
+    .map((o) => ({ o, q: sky.altAz(o, at) })).filter((x) => x.q.alt > 20 && x.q.alt < 75);
+  const near = cand.map((x) => ({ ...x, d: sep_(x.q, p) })).sort((a, b) => (a.d + 3 * a.o.mag) - (b.d + 3 * b.o.mag))[0];
+  const far = near && cand.filter((x) => x.o !== near.o).map((x) => ({ ...x, s: sep_(x.q, near.q) })).filter((x) => x.s >= 50 && x.s <= 130)
+    .sort((a, b) => (Math.abs(a.s - 90) / 10 + a.o.mag) - (Math.abs(b.s - 90) / 10 + b.o.mag))[0];
+  const out = (x, dist) => (x ? { o: x.o, alt: x.q.alt, az: x.q.az, dist } : null);
+  return [out(far, near ? far && far.s : null), out(near, near && near.d)];
 }
 /**
  * The order to visit `rows` in: slot i is at start + i × each.
@@ -146,10 +163,14 @@ export function routePlan(sky, rows, { start, hours, minAlt = 25, perTarget = nu
     const at = new Date(start.getTime() + i * each), p = sky.altAz(r.o, at);
     if (p.alt < minAlt - 3) { notUp.push(r); continue; }                // never gets high enough in its slot: listed at the end, unrouted
     const isStar = r.o.key.startsWith('st:');
-    if (!steps.length && !(isStar && r.o.mag != null && r.o.mag <= 2.6)) {
-      const open = openingSync(sky, r.o, at), usable = open && !listed.has(open.o) ? open : null;
-      const alt2 = usable || stars.map((s) => ({ s, q: sky.altAz(s, at) })).filter((x) => x.q.alt > 20 && x.q.alt < 75).map((x) => ({ o: x.s, alt: x.q.alt, az: x.q.az, dist: sep_(x.q, p), w: sep_(x.q, p) + 3 * x.s.mag })).sort((a, b) => a.w - b.w)[0];
-      if (alt2) { steps.push({ kind: 'sync', o: alt2.o, at, alt: alt2.alt, az: alt2.az, dist: alt2.dist, first: true }); sync = alt2.o; }
+    if (!steps.length) {
+      // Build 199 (asked for: "when we plan a session, let's do two alignment stars rather than one at the beginning"):
+      // every plan opens with a two-star alignment. The second star is the bright one nearest the first target, so the
+      // first push is short; the first is 50°–130° from it (near 90° is best), the spread a two-star alignment needs.
+      // Neither is also a target.
+      const [far, near] = openingAlign(sky, r.o, at, listed);
+      if (far) steps.push({ kind: 'sync', align: 1, o: far.o, at, alt: far.alt, az: far.az, dist: null, first: true });
+      if (near) { steps.push({ kind: 'sync', align: far ? 2 : 1, o: near.o, at, alt: near.alt, az: near.az, dist: near.dist, first: !far }); sync = near.o; }
     } else if (!isStar) {
       // Distance from the last thing you centred and synced on: the previous target, or a sync star.
       const syncPos = sync ? sky.altAz(sync, at) : null, dSync = syncPos ? sep_(syncPos, p) : Infinity;

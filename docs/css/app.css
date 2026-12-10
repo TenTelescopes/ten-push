@@ -1160,3 +1160,8 @@ html[data-theme="day"] .ra-t, html[data-theme="day"] .ra-t2 { stroke: #0b1433; }
 .ra-ringp { fill: none; stroke: currentColor; stroke-width: 2.2; } .ra-band { stroke: var(--panel); stroke-width: 1.6; }
 .ra-line .ra-chim { stroke-width: 3.2; }
 #hd-cap button { margin-top: 10px; }
+#hd-cap button + button { margin-left: 8px; }
+/* Build 199: beginner push-to caption, like the tour's */
+.bgpushcap { text-align: center; margin: 12px auto 0; max-width: 360px; min-height: 4.6em; border: 2px solid var(--hi); border-radius: 14px; padding: 10px 14px; }
+.bgpushcap b { display: block; font-size: 22px; line-height: 1.25; font-weight: 800; color: var(--hi); }
+.bgpushcap span { display: block; font-size: 15px; line-height: 1.4; color: var(--fg); margin-top: 4px; }

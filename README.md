@@ -27,7 +27,7 @@ how far, to reach the target you picked. It is made for Ten Telescopes' **Skywar
 With no telescope at all, hold the phone up to the sky and it shows what is there.
 New to all of it? **Beginner mode** (a button on the start screen) picks the brightest, easiest things up tonight and goes
 step by step: find it with your eyes, point the phone at it, then the red-dot finder, putting the phone on the telescope
-and lining up. Focusing and guided next targets are being added next.
+and lining up. Then the arrows guide you to three easy targets, with a focus check at the eyepiece.
 
 **Status: beta.** The [web app](https://tentelescopes.github.io/skyward-pushto/) is the version to test (GitHub Pages, served from `docs/`). An iPhone app (the same code in a Capacitor shell) is in
 TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
@@ -106,7 +106,8 @@ time and the best eyepiece.
 
 Pick when you are going out and for how long. **Build a plan for me** chooses a varied tour (a planet, a double star,
 clusters, a nebula, a galaxy; mostly Obvious and Visible; about four an hour) and orders it so pushes are short, things
-about to set come first, and a bright sync star comes before each long jump. Or build your own. **Start observing**
+about to set come first. It opens with two bright alignment stars, the second near the first target, and a bright sync star
+comes before each long jump. Or build your own. **Start observing**
 runs the plan target by target.
 
 **This week's highlights** lists what is worth a look in the coming week for Southern Ontario (a planet at its best, a

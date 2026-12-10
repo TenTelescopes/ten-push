@@ -79,7 +79,7 @@ import { autoPlan, interest, kindOf } from '../docs/js/plan.js';
   const { steps, notUp } = routePlan(sky, pick, { start: n.astro, hours: 2, minAlt: 20 });
   const tg = steps.filter((x) => x.kind === 'target'), sy = steps.filter((x) => x.kind === 'sync');
   ok('route visits every target once', () => { assert.equal(tg.length + notUp.length, pick.length); assert.equal(new Set(tg.map((x) => x.o.key)).size, tg.length); });
-  ok('route adds only a few sync stars', () => assert.ok(sy.length <= Math.ceil(tg.length / 2), `${sy.length} sync stars for ${tg.length} targets`));
+  ok('route adds only a few sync stars after the two alignment stars', () => { const more = sy.filter((x) => !x.align); assert.ok(more.length <= Math.ceil(tg.length / 2), `${more.length} sync stars for ${tg.length} targets`); });
   ok('a sync star is never also a later target', () => { for (const x of sy) assert.ok(!tg.some((t) => t.o.key === x.o.key)); });
   ok('things about to set come first', () => {
     const urgent = pick.filter((r) => r.to - n.astro < 45 * 60000).map((r) => r.key);
@@ -94,7 +94,8 @@ ok('showpiece stars are targets; alignment stars are not', () => {
   assert.ok(find('Albireo').pairs && find('Mizar').pairs, 'famous doubles carry pair data');
 });
 ok('corrected star names keep their ids', () => { const m = sky.objects.find((o) => o.key === 'st:Merck'); assert.equal(m.label, 'Merak'); });
-ok('every routed plan opens with a sync star (or a bright star that serves as one)', () => {
+const sepOf = (a, b) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a.alt * Math.PI / 180) * Math.sin(b.alt * Math.PI / 180) + Math.cos(a.alt * Math.PI / 180) * Math.cos(b.alt * Math.PI / 180) * Math.cos((a.az - b.az) * Math.PI / 180)))) * 180 / Math.PI;
+ok('every routed plan opens with two alignment stars, well apart (Build 199)', () => {
   for (const date of ['2026-01-15', '2026-04-15', '2026-07-15', '2026-10-15', '2026-11-16']) {
     const day = new Date(date + 'T12:00:00-05:00'), n = sky.night(day), start = n.astro || n.naut;
     for (const scope of [S150, S200]) {
@@ -103,8 +104,10 @@ ok('every routed plan opens with a sync star (or a bright star that serves as on
         if (!pick.length) continue;
         const { steps } = routePlan(sky, pick, { start, hours: 2, minAlt: 20 });
         if (!steps.length) continue;
-        const f = steps[0], bright = f.o.key.startsWith('st:') && f.o.mag <= 2.6;
-        assert.ok(f.kind === 'sync' || bright, `${date}: plan opens with ${f.o.label} (${f.kind})`);
+        const [a, b] = steps;
+        assert.ok(a.kind === 'sync' && a.align === 1 && b.kind === 'sync' && b.align === 2, `${date}: plan opens with ${a.o.label} (${a.kind}) and ${b.o.label} (${b.kind})`);
+        const d = sepOf(a, b); assert.ok(d >= 50 && d <= 130, `${date}: alignment stars ${a.o.label} and ${b.o.label} are ${d.toFixed(0)}° apart`);
+        assert.ok(a.o.mag <= 2.6 && b.o.mag <= 2.6 && a.alt > 20 && a.alt < 75 && b.alt > 20 && b.alt < 75);
       }
     }
   }
@@ -115,7 +118,6 @@ ok('the opening sync star is bright, well placed, and not needed when the first 
   assert.ok(s && s.o.mag <= 2.6 && s.alt > 20 && s.alt < 75, 'a bright star at a comfortable height');
   assert.equal(openingSync(sky, vega, at), null);
 });
-const sepOf = (a, b) => Math.acos(Math.max(-1, Math.min(1, Math.sin(a.alt * Math.PI / 180) * Math.sin(b.alt * Math.PI / 180) + Math.cos(a.alt * Math.PI / 180) * Math.cos(b.alt * Math.PI / 180) * Math.cos((a.az - b.az) * Math.PI / 180)))) * 180 / Math.PI;
 ok('close neighbours are visited together and the route beats nearest-next', () => {
   const want = ['M81', 'M82', 'M31', 'M32', 'M110', 'M13', 'M57', 'M27', 'M15', 'M2', 'M45', 'M33', 'M103', 'M52', 'Albireo', 'Saturn', 'M11', 'M34'];
   for (const [when, hours] of [['2026-11-17T18:33:00-05:00', 2], ['2026-11-17T20:00:00-05:00', 3], ['2027-03-10T20:30:00-05:00', 3], ['2027-07-10T22:30:00-04:00', 2]]) {
