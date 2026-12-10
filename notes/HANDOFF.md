@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 203 (Dec 10): tighter start screen; the forecast bar on the first screen
+- Asked for: the "What are we up to?" tiles slightly shorter; the Observe chart zoomed in "with just a suggestion of
+  the outside of the circle showing in the corners"; beginner mode and the phone position "more efficient with their
+  use of space", the phone one "fewer words and a little bit more graphical"; "the forecast more visible at the bottom".
+- Tiles 3:4 (were 2:3). The Observe chart canvas is 600 px (was 440) and scaled 1.32 in CSS, so its circle shows only
+  as arcs in the corners. Plan & play lists five targets (six ran into the caption).
+- Beginner tile: one row, ✦ beside "Beginner mode" / "Step by step".
+- Phone position beside it: the picture and the position's name only ("Camera forward") with a ›; the whole card is
+  the Change button (the real button is stretched over it, transparent). Not set yet: "Phone position" / "Not chosen
+  yet". Opened, the pair goes full width and the card shows in full with its picker, as before.
+- On a 390 × 844 screen the Tonight line and the whole hour-by-hour bar now show without scrolling.
+- media/shots/start.png updated. Checked in a 390-wide browser with a 59 px safe area. Not on a phone.
+
 ## Build 202 (Dec 10): nothing under the front camera; the start screen tucked up
 - Asked for: "Push to is obscured by the front camera. Make that a no-go zone", then "you've created too much room at
   the top. You can squeeze things up a bit more". His screenshot (Build 201, phone) showed the start screen's

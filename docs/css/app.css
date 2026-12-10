@@ -1225,3 +1225,31 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 #gate > .card { padding-top: 0; }
 /* The phone-position card beside beginner mode: just its name; the picker explains each one */
 .lpair:not(.wide) .mntrow:not(.unset) .mnttxt .small:last-child { display: none; }
+/* Build 203 (asked for: tiles slightly shorter; the Observe chart zoomed in, the circle's edge just showing in the
+   corners; beginner mode and the phone position more compact, the phone one with fewer words and more picture; the
+   forecast more visible at the bottom). */
+.lgrid.two button.act.tile { aspect-ratio: 3 / 4; }
+.tile canvas.tsky { transform: scale(1.32); transform-origin: 50% 50%; }
+.lgrid.two button.act.tile .tcap { padding: 26px 12px 10px; }
+.tlist { padding-top: 10px; } .tlist .trow { height: 25px; }
+.lpair { margin: 8px 0 4px; }
+.begtile { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; min-height: 64px; }
+.begtile .begstar { font-size: 20px; }
+.begtile { gap: 8px; } .begtile b { white-space: nowrap; }
+.begtile > span:last-child { display: flex; flex-direction: column; gap: 1px; }
+.begtile b { font-size: 16px; }
+.begtile > span:last-child > span { font-size: 13px; color: var(--dim); }
+.lpair:not(.wide) .mntrow.plain { position: relative; padding: 6px 10px; min-height: 64px; display: flex; align-items: center; }
+.lpair:not(.wide) .mnthead { display: flex; align-items: center; gap: 8px; width: 100%; }
+.lpair:not(.wide) .mntpic { width: 30px; flex: none; }
+.lpair:not(.wide) .mntpic svg { max-height: 54px; width: auto; margin: 0 auto; }
+.lpair:not(.wide) .mnttxt { display: flex; flex-direction: column; min-width: 0; }
+.lpair:not(.wide) .mnttxt .mntlbl { font-size: 12px; white-space: nowrap; }
+.lpair:not(.wide) .mntrow:not(.unset) .mntlbl { display: none; }
+.lpair:not(.wide) .mnttxt b { font-size: 15px; line-height: 1.2; }
+.lpair:not(.wide) .mnttxt .small:not(.mntlbl) { display: none; }
+/* the whole card is the Change / Choose button */
+.lpair:not(.wide) .mnthead > button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.lpair:not(.wide) .mntrow.plain::after { content: "›"; color: var(--dim); font-size: 20px; margin-left: auto; padding-left: 4px; }
+.lpair:not(.wide) .mntrow.unset { border-color: var(--hi); }
+.tnight { margin-top: 8px; }

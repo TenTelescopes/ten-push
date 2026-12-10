@@ -2199,9 +2199,9 @@ let mountRowOpen = null;    // which screen's row has its pictures open ('align'
 // so the app says how it thinks the phone is mounted before anything else happens. `plain` is that compact form: no
 // card border and the short wording ("On top, top edge to the sky end"). The row is found inside `root`, since the start screen, Align and Setup can each hold one.
 function mountRowHTML(plain = false, at = 'align') {
-  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small">Phone on the scope</span><b>Not chosen yet</b><span class="muted small">${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].where : 'Flat on top')} is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
+  if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small mntlbl">Phone position</span><b>Not chosen yet</b><span class="muted small">${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].where : 'Flat on top')} is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
-  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
+  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small mntlbl">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
     <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on it.' : 'Tap the picture that matches how the phone sits on the telescope.'}</p>${mountPickerHTML()}</div></div>`;
 }
 /** In the hand, the phone points the way it would on the tube: which edge (or the back) to aim at the sky for the position that is set. */
@@ -5624,7 +5624,7 @@ function renderLaunch() {
     <h3 class="lq">What are we up to?</h3>
     <div class="lgrid two">${ACTIVITIES.map(([k, t, sub]) => `<button class="act tile" data-act="${k}" aria-label="${t}: ${sub}">${tilePreviewHTML(k)}<span class="tcap"><b>${t}</b><span class="muted">${TILE_SUB[k]}</span></span></button>`).join('')}</div>
     <div class="lpair${mountRowOpen === 'start' ? ' wide' : ''}">
-      <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><b>Beginner mode</b><span>Step by step, starting with your own eyes</span></button>
+      <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>Beginner mode</b><span>Step by step</span></span></button>
       ${mountRowHTML(true, 'start')}
     </div>
     ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()), n = sky.nightAt(new Date()); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n); });
@@ -5672,11 +5672,11 @@ function renderLaunch() {
 const TILE_SUB = { observe: 'Wander, or find targets', plan: 'A night’s list, or a game' };
 const TILE_FALLBACK = [['M31', 'Andromeda Galaxy'], ['M42', 'Orion Nebula'], ['Albireo', 'Double star'], ['M45', 'Pleiades']];
 function tilePreviewHTML(k) {
-  if (k === 'observe') return '<span class="tprev" aria-hidden="true"><canvas id="l-sky" class="tsky" width="440" height="440"></canvas></span>';
+  if (k === 'observe') return '<span class="tprev" aria-hidden="true"><canvas id="l-sky" class="tsky" width="600" height="600"></canvas></span>';
   let rows = [];
   try {
     const P = state.plan, mine = P && P.items ? P.items.filter((x) => !x.sync).map((x) => objByKey(x.key)).filter(Boolean) : [];
-    rows = (mine.length >= 3 ? mine : tonightPicks(7).map((x) => x.o)).slice(0, 6).map((o) => [o.label, o.name || kindLabel(o)]);   // Build 200: six rows for the taller tile
+    rows = (mine.length >= 3 ? mine : tonightPicks(6).map((x) => x.o)).slice(0, 5).map((o) => [o.label, o.name || kindLabel(o)]);   // Build 203: five rows (the tile is a little shorter again)
   } catch (e) { /* no sky yet */ }
   if (rows.length < 4) rows = TILE_FALLBACK;
   return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}</span>`;
