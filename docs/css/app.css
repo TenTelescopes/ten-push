@@ -1216,3 +1216,12 @@ html[data-theme="day"] .ra-t, html[data-theme="day"] .ra-t2 { stroke: #0b1433; }
 .lgrid.two button.act.tile .tcap .muted { white-space: normal; font-size: 13.5px; }
 .tlist { padding-top: 14px; }
 .tlist .trow { height: 27px; }
+/* Build 202 (asked for: nothing under the front camera, a "no-go zone"; then "squeeze things up a bit more"):
+   a solid strip in the page colour over the status-bar area, so scrolled content never shows behind the clock and
+   the camera; the start screens start just below it. The strip stops 6px short of the safe area (the camera cut-out
+   ends well above it), and the screens tuck up the same 6px. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: max(0px, calc(var(--safe-t) - 6px)); background: var(--bg); z-index: 70; pointer-events: none; }
+#gate { padding-top: max(8px, calc(var(--safe-t) - 2px)); }
+#gate > .card { padding-top: 0; }
+/* The phone-position card beside beginner mode: just its name; the picker explains each one */
+.lpair:not(.wide) .mntrow:not(.unset) .mnttxt .small:last-child { display: none; }

@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 202 (Dec 10): nothing under the front camera; the start screen tucked up
+- Asked for: "Push to is obscured by the front camera. Make that a no-go zone", then "you've created too much room at
+  the top. You can squeeze things up a bit more". His screenshot (Build 201, phone) showed the start screen's
+  background running up behind the clock and camera, so scrolled content passed under them.
+- `body::before`: a fixed strip in the page colour (`--bg`), z-index 70, over the status-bar area (`--safe-t` less
+  6px; the camera cut-out ends well above the safe area). Nothing scrolls into it on any screen.
+- `#gate` padding-top is now `--safe-t` less 2px (was 12px plus `--safe-t`), and the start card's 6px top padding is
+  gone, so the title sits just under the strip: about 20px higher than Build 201.
+- The phone-position card beside beginner mode shows only its name ("Camera forward"); the long description made the
+  pair tall. The picker (Change) still explains each position.
+- Checked in a 390-wide browser with a 59px safe area and a drawn camera cut-out, at the top and scrolled. Not on a
+  phone.
+
 ## Build 201 (Dec 10): start screen order; the hourly bar back in view
 - Asked for: "Move the beginner and orientation buttons below the activity tiles. Put the hourly sky conditions below
   those (bring them back)."
