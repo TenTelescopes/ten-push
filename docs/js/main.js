@@ -5611,6 +5611,7 @@ function renderLaunch() {
     applyTheme();
     return;
   }
+  // Build 201 order (asked for): headline, the two tiles, beginner mode and the phone position, then tonight's sky.
   // Build 200 (asked for: a more attractive, less busy start screen): the week's highlight as a headline at the top;
   // tonight's sky as one line that opens to the forecast; beginner mode and the phone position side by side; taller
   // tiles; no coordinates (the place and when it was found are inside tonight's line).
@@ -5618,25 +5619,27 @@ function renderLaunch() {
   $('#launch').innerHTML = `<div class="lhead"><h1>Skyward <span>Push-To</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
     ${hlLineHTML()}
     ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
-    ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()), n = sky.nightAt(new Date()); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n); });
-      const n = sky.nightAt(new Date());
-      return `<details class="tnight" id="l-tn"${tnOpen ? ' open' : ''}><summary><b>Tonight</b><span id="l-tnsum" class="tnsum">${tonightSum(rec, n)}</span><span class="chev" aria-hidden="true">›</span></summary>
-      ${glanceHTML(rec, n).replace('class="glance"', 'class="glance" id="l-glance"')}
-      <p class="tonight small">${esc(tonightLine())}</p>
-      <details class="more tdetail"><summary>The forecast in detail</summary><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
-      <div class="whereline"><span class="muted small">${ICON.pin}${whereText(false)}</span><button id="l-loc" class="mini">Update location</button></div></details>`; })()}
-    <div class="lpair${mountRowOpen === 'start' ? ' wide' : ''}">
-      <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><b>Beginner mode</b><span>Step by step, starting with your own eyes</span></button>
-      ${mountRowHTML(true, 'start')}
-    </div>
     ${planBtns}
     ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
     <div class="lgrid two">${ACTIVITIES.map(([k, t, sub]) => `<button class="act tile" data-act="${k}" aria-label="${t}: ${sub}">${tilePreviewHTML(k)}<span class="tcap"><b>${t}</b><span class="muted">${TILE_SUB[k]}</span></span></button>`).join('')}</div>
+    <div class="lpair${mountRowOpen === 'start' ? ' wide' : ''}">
+      <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><b>Beginner mode</b><span>Step by step, starting with your own eyes</span></button>
+      ${mountRowHTML(true, 'start')}
+    </div>
+    ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()), n = sky.nightAt(new Date()); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n); });
+      const n = sky.nightAt(new Date());
+      // Build 201 (asked for: "bring back" the hourly sky conditions): the hour-by-hour bar always shows; the title line
+      // opens the chips, the tonight sentence, the forecast in detail and the location.
+      return `<div class="tnight${tnOpen ? ' open' : ''}" id="l-tn"><button class="tnhead" id="l-tnh" aria-expanded="${tnOpen}"><b>Tonight</b><span id="l-tnsum" class="tnsum">${tonightSum(rec, n)}</span><span class="chev" aria-hidden="true">›</span></button>
+      ${glanceHTML(rec, n).replace('class="glance"', 'class="glance" id="l-glance"')}
+      <div class="tnmore"><p class="tonight small">${esc(tonightLine())}</p>
+      <details class="more tdetail"><summary>The forecast in detail</summary><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
+      <div class="whereline"><span class="muted small">${ICON.pin}${whereText(false)}</span><button id="l-loc" class="mini">Update location</button></div></div></div>`; })()}
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
   wireHlLine(); if (highlights === undefined) fillHlLine();
-  $('#l-tn').ontoggle = () => { state.ui = state.ui || {}; state.ui.tnOpen = $('#l-tn').open; save(); };
+  $('#l-tnh').onclick = () => { const on = $('#l-tn').classList.toggle('open'); $('#l-tnh').setAttribute('aria-expanded', on); state.ui = state.ui || {}; state.ui.tnOpen = on; save(); };
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
   // a newcomer who then tapped a tab at the bottom was in the app without ever tapping Start, so the motion sensors
   // (which the phone only lets the app switch on from that tap) were never on.

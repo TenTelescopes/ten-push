@@ -1178,23 +1178,22 @@ html[data-theme="day"] .ra-t, html[data-theme="day"] .ra-t2 { stroke: #0b1433; }
 .hlbody { font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-size: 16px; line-height: 1.5; margin: 10px 0 6px; color: var(--fg); }
 .hlbody.hlwhy { color: var(--dim); font-size: 15px; }
 .hlnews #l-hlall { margin-top: 4px; }
-/* Tonight: one line that opens to the forecast, its hours, the details and where you are */
-.tnight { margin: 4px 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 0 12px; }
-.tnight > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 46px; cursor: pointer; }
-.tnight > summary::-webkit-details-marker { display: none; }
-.tnight > summary > b { flex: none; font-family: var(--round); font-size: 16px; color: var(--hi); }
+/* Tonight (Build 201): a title line with the hour-by-hour bar always under it; the line opens the rest */
+.tnight { margin: 10px 0 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 0 12px 8px; }
+.tnhead { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; margin: 0; padding: 0; border: 0; background: none; text-align: left; }
+.tnhead > b { flex: none; font-family: var(--round); font-size: 16px; color: var(--hi); }
 .tnight .tnsum { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--fg); }
-.tnight .chev { flex: none; color: var(--dim); font-size: 20px; transition: transform .2s; }
-.tnight[open] .chev { transform: rotate(90deg); }
-.tnight[open] { padding-bottom: 8px; }
-.tnight .glance { margin-top: 0; }
 .tnight .tnsum svg { display: none; }
+.tnight .chev { flex: none; color: var(--dim); font-size: 20px; transition: transform .2s; }
+.tnight.open .chev { transform: rotate(90deg); }
+.tnight .glance { margin-top: 0; }
+.tnight:not(.open) .gchips, .tnight:not(.open) .tnmore { display: none; }
 .tnight .tonight { margin: 6px 0 2px; color: var(--dim); }
 .tnight .tdetail { margin: 4px 0; }
 .tnight .whereline { margin: 6px 0 2px; }
 @media (prefers-reduced-motion: reduce) { .tnight .chev { transition: none; } }
 /* Beginner mode and the phone position, side by side */
-.lpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 6px; align-items: stretch; }
+.lpair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 6px; align-items: stretch; }
 .lpair.wide { grid-template-columns: 1fr; }
 .begtile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 10px 12px; text-align: left; border: 2px solid var(--hi); border-radius: 14px; background: var(--panel); }
 .begtile .begstar { font-size: 22px; color: var(--hi); line-height: 1; }

@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 201 (Dec 10): start screen order; the hourly bar back in view
+- Asked for: "Move the beginner and orientation buttons below the activity tiles. Put the hourly sky conditions below
+  those (bring them back)."
+- Order now: headline, (first visit: First time here?), plan/play buttons when there is a plan, What are we up to? and
+  its tiles, beginner mode beside the phone position, Tonight, How this app works.
+- Tonight is a `div.tnight` instead of `details`: the title line (`#l-tnh`, a button) and the hour-by-hour bar always
+  show; the line opens the chips, the tonight sentence, the forecast in detail and the location (`.open`, kept in
+  `state.ui.tnOpen`).
+- Also asked for: "Push to is obscured by the front camera. Make that a no-go zone." Not changed yet: the app is
+  portrait only, and both the iPhone app (contentInset "always") and the home-screen web app (status bar style
+  "black") start the page below the status bar. Waiting for a screenshot to see which screen and which app put it there.
+- README paragraph and media/shots/start.png updated. Checked in a 390-wide browser, closed and open. Not on a phone.
+
 ## Build 200 (Dec 10): a calmer start screen
 - Asked for: "more attractive and less busy"; phone position and beginner mode side by side; "What are we up to" 50%
   taller; tonight's sky conditions as one expandable title line grouped with the forecast; no GPS coordinates on the
