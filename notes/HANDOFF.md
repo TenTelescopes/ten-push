@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 208 (Dec 10): a drawing of the phone in the dock
+- Asked: "do you have illustrations for mounting the phone on the dock?" Only the small position icons; the Skyward
+  200 manual shows the dock (page 135, the clamp; page 140, on the mid truss) but never with a phone in it. Bryan:
+  "Top edge forward in a standard dock" (the app's 'top-sky', "Flat on top", already the default).
+- `dockSVG()` in rdfart.js: looking down on the tube: the phone lies along it, screen up, its top edge (camera pill)
+  toward the sky end, an arrow and "top edge toward the sky end"; the dock's two jaws on its long sides and the knob.
+  Drawn, not traced: no photo of a phone in the dock yet.
+- `bgDockArt()` puts it above "The app expects" in both "Put your phone on the telescope" steps (night `dock`,
+  daylight `daydock`), with three steps worded from manual page 135 ("The spring opens the jaws; the single screw
+  draws them together"): loosen the knob, lay the phone in screen up with the top edge toward the sky end, tighten
+  until snug. Any other chosen position shows that position's picture instead.
+- Checked in a 390-wide browser (daylight flow) and the night beginner run. Not on a phone.
+
 ## Build 207 (Dec 10): from the daytime practice tour to the finder and the dock
 - Asked for: on the finished tour, "There are a lot of words on this page and shouldn't we have a natural step to go
   to installing the phone on the dock and aligning the red dot finder next?" (the tour had been opened from a

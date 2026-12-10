@@ -105,3 +105,22 @@ export function sightSVG(kind) {
     <g transform="translate(298 12)">${nightObj(kind, false)}</g>
     <text x="10" y="148" class="ra-cap l">your eye here: look along the top of the tube</text></svg>`;
 }
+
+/** Build 208: the phone in the Skyward dock, looking down on the tube: the phone lies along the tube, screen up, its
+ *  top edge toward the sky end (front). The dock's two jaws hold its long sides; the knob draws them together (the
+ *  spring opens them: build manual page 135). `step`: 0 none, 1 open, 2 lay in, 3 close (highlights that part). */
+export function dockSVG(step = 0) {
+  const hl = (n) => (step === n ? ' ra-hlp' : '');
+  return `<svg class="ra ra-dock" viewBox="0 0 330 200" aria-hidden="true">
+    <defs><marker id="ra-ah3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ra-ahp"/></marker></defs>
+    <path d="M12 58H262M12 142H262" class="ra-line"/><path d="M40 58V142M232 58V142" class="ra-line thin"/>
+    <rect x="262" y="44" width="16" height="112" rx="5" class="ra-body"/>
+    <text x="270" y="186" class="ra-cap">sky end</text><text x="22" y="186" class="ra-cap l">mirror end</text>
+    <rect x="96" y="72" width="120" height="56" rx="11" class="ra-phone${hl(2)}"/>
+    <rect x="203" y="91" width="5" height="18" rx="2.5" class="ra-pill"/>
+    <path d="M126 72V62H186V72M126 128V138H186V128" class="ra-jaw${hl(1)}"/>
+    <path d="M156 138V154" class="ra-line"/><circle cx="156" cy="162" r="8" class="ra-knob2${hl(3)}"/>
+    <path d="M224 100H254" class="ra-arrow" marker-end="url(#ra-ah3)"/>
+    <text x="162" y="38" class="ra-t3">top edge toward the sky end</text>
+    <text x="152" y="105" class="ra-cap">screen up</text></svg>`;
+}

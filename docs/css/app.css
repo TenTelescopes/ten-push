@@ -1268,3 +1268,12 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 @keyframes bgcall { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 45% { box-shadow: 0 0 16px 2px var(--hi); } }
 @keyframes bgsheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) { .bgdock button.primary, .bgdock button.primary::after { animation: none; } }
+/* Build 208: the phone in the dock */
+.ra-dock { max-width: 340px; }
+.ra-phone { fill: var(--panel); stroke: currentColor; stroke-width: 3; }
+.ra-pill { fill: currentColor; opacity: .7; }
+.ra-jaw { fill: none; stroke: var(--hi); stroke-width: 4; stroke-linejoin: round; }
+.ra-knob2 { fill: var(--panel); stroke: var(--hi); stroke-width: 3; }
+.ra-hlp { stroke: var(--hi); stroke-width: 5; }
+.ra-t3 { fill: var(--hi); font-size: 14px; font-weight: 700; text-anchor: middle; }
+.bgmpic { width: 90px; margin: 6px auto; } .bgmpic svg { width: 100%; height: auto; display: block; }

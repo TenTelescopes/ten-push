@@ -26,7 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG } from './rdfart.js';
+import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
@@ -5201,6 +5201,7 @@ function renderBeginner() {
     // sits the way it expects (the telescope points about level, at the far-off thing).
     h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
       <p class="bglead">Leave the telescope pointing at your treetop or chimney, and put the phone in its holder.</p>
+      ${bgDockArt()}
       <div class="card bgmount"><span class="muted small">The app expects</span><b>${esc(MOUNTINGS[state.mounting].label)}</b><button class="mini" id="bg-mpick">Change</button></div>
       ${bg.pick ? `<div class="card">${mountPickerHTML()}</div>` : ''}
       <div id="bg-live" class="bglive"></div>
@@ -5214,6 +5215,7 @@ function renderBeginner() {
   } else if (bg.step === 'dock') {
     h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
       <p class="bglead">Without moving the telescope, put the phone in its holder. The app will check that it sits the right way.</p>
+      ${bgDockArt()}
       <div class="card bgmount"><span class="muted small">The app expects</span><b>${esc(MOUNTINGS[state.mounting].label)}</b><button class="mini" id="bg-mpick">Change</button></div>
       ${bg.pick ? `<div class="card">${mountPickerHTML()}</div>` : ''}
       <div id="bg-live" class="bglive"></div>
@@ -5462,6 +5464,13 @@ function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
  * way: each of the app's phone positions is tried, and one that fits is offered.
  */
+/** Build 208 (asked for: illustrations for mounting the phone on the dock; "top edge forward in a standard dock"): the
+ *  Skyward dock holds the phone flat, screen up, top edge toward the sky end. The clamp wording follows the build
+ *  manual (page 135): the spring opens the jaws, the knob's screw draws them together. Other positions: their picture. */
+function bgDockArt() {
+  if (state.mounting !== 'top-sky') return `<div class="bgmpic" aria-hidden="true">${mountSVG(state.mounting)}</div>`;
+  return `${dockSVG()}<ol class="bgsteps-list"><li>Loosen the knob: the spring opens the jaws.</li><li>Lay the phone in, screen up, with its top edge toward the sky end of the tube.</li><li>Tighten the knob until the jaws hold the phone snugly. Don't over-tighten.</li></ol>`;
+}
 /** Build 207: in daylight the telescope points about level at something far away (a treetop, a chimney). */
 const BG_DAY_T = { alt: 2, label: 'your treetop or chimney', id: 'day' };
 function bgDockRead(tOver, tol = 5) {
