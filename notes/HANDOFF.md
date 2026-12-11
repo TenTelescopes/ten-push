@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 211 (Dec 10): Bryan's second dock drawing
+- Bryan sent an improved drawing (spider vanes at the sky end, the three collimation knobs on the mirror cell):
+  "Even better". `dockSVG()` re-traced from it the same way as Build 210 (700 px wide). The phone's screen is now
+  picked as the filled area at the phone's centre after a 15 px opening, because in this drawing bright rail lines
+  touch the screen and were being tinted with it.
+- media/art/skyward-phone-dock-drawing.png replaced with this second drawing.
+- Checked in a 390-wide browser in the daylight dock step. Not on a phone.
+
 ## Build 210 (Dec 10): Bryan's own drawing of the phone in the dock
 - Bryan sent a line drawing of a Skyward with the phone in its dock: "This is much more representative of a phone in
   a phone dock of a skyward telescope". The original is kept at media/art/skyward-phone-dock-drawing.png.
