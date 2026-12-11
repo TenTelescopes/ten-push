@@ -5034,7 +5034,7 @@ const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o
 
 /** A panorama of the sky: the ground and the compass points along the bottom, the targets as labelled dots at their
  *  height. Centred on the targets (a 240° view). `pick`: the index of the chosen one, which can be tapped to change. */
-function bgSkyPano(list, pick = -1, tappable = false, face = null) {
+function bgSkyPano(list, pick = -1, tappable = false, face = null, aim = null) {
   if (!list.length) return '';
   const W = 340, H = 150, HOR = 122, span = face == null ? 240 : 200;
   const R = Math.PI / 180, sx = list.reduce((a, o) => a + Math.sin(o.az * R), 0), cx = list.reduce((a, o) => a + Math.cos(o.az * R), 0);
@@ -5062,7 +5062,11 @@ function bgSkyPano(list, pick = -1, tappable = false, face = null) {
   let stars = '', z = 11; const rnd = () => ((z = (z * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < 45; i++) stars += `<circle cx="${(rnd() * W).toFixed(1)}" cy="${(6 + rnd() * (HOR - 14)).toFixed(1)}" r="${(0.35 + rnd() * 0.7).toFixed(2)}" class="bgp-bg"/>`;
   return `<svg class="bgpano" viewBox="0 0 ${W} ${H}" aria-hidden="${tappable ? 'false' : 'true'}">${stars}${dots}
-    <path d="${ground}" class="bgp-ground"/>${face != null ? `<path d="M${W / 2 - 5} ${HOR + 9}L${W / 2} ${HOR + 1}L${W / 2 + 5} ${HOR + 9}Z" class="bgp-you"/>` : ''}${dirs.map(([n, x]) => `<text x="${x}" y="${HOR + 19}" class="bgp-dir">${n}</text>`).join('')}</svg>`;
+    <path d="${ground}" class="bgp-ground"/>${face != null ? `<path d="M${W / 2 - 5} ${HOR + 9}L${W / 2} ${HOR + 1}L${W / 2 + 5} ${HOR + 9}Z" class="bgp-you"/>` : ''}${face != null && aim != null ? (() => {
+      // Build 218 (asked for: "a little target symbol on the sky that shows where the phone is currently pointed")
+      const ay = Math.max(10, Math.min(HOR + 4, Y(aim))), x = W / 2;
+      return `<g class="bgp-aim"><circle cx="${x}" cy="${ay}" r="8"/><path d="M${x - 14} ${ay}h8M${x + 6} ${ay}h8M${x} ${ay - 14}v8M${x} ${ay + 6}v8"/></g>`;
+    })() : ''}${dirs.map(([n, x]) => `<text x="${x}" y="${HOR + 19}" class="bgp-dir">${n}</text>`).join('')}</svg>`;
 }
 
 /** The beginner journey as four pictures joined by a path; each gets a ✓ once done (kept in state.bgProg). */
@@ -5160,7 +5164,8 @@ function renderBeginner() {
     bg.pano = bg.list.length ? { list: bg.list.slice(0, 5), pick: bg.i, tap: true } : preview.length ? { list: preview, pick: -1, tap: false } : null;
     const panoHint = bg.list.length ? 'Tap a star or planet to choose it.' : 'These will be up tonight.';
     const panoHTML = !bg.pano ? '' : `<div class="bgsky"><div class="bgsky-h"><span>${bg.list.length ? (bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now') : `Tonight when it's dark (${esc(hm(times[0]))})`}</span><span id="bg-facing" class="bgsky-f"></span></div>
-      <div id="bg-pano">${bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap)}</div><div class="bgsky-hint">${panoHint} <span id="bg-panohint"></span></div></div>`;
+      <div id="bg-pano">${bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap)}</div><div class="bgsky-hint">${panoHint} <span id="bg-panohint"></span></div>
+      <div class="bgsky-note">A beginner's view: just the brightest few. Observe has the full sky chart.</div></div>`;
     const listHTML = !bg.list.length ? '' : `<div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
       <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
     const emptyLine = bg.list.length ? '' : bg.at ? `<p class="bgline">Nothing easy to practice with at ${hm(bg.at)}. Try another time.</p>`
@@ -5679,6 +5684,7 @@ function bgPushTick(t, el) {
 function bgPanoTick() {
   const box = $('#bg-pano'); if (!box || !bg || bg.step !== 'home' || !bg.pano) return;
   const ph = bgPhone(), az = ph && ph.compass ? (ph.tilt < 50 ? ph.top.az : ph.back.az) : null;
+  const alt = ph ? (ph.tilt < 50 ? ph.top.alt : ph.back.alt) : null;
   // Build 217 (the picture didn't turn on Bryan's phone): start the motion sensors from here too (opening the app
   // straight into beginner mode skips the tap that started them); if the phone wants a tap to allow them, say so.
   if (az == null) {
@@ -5690,11 +5696,11 @@ function bgPanoTick() {
     return;
   }
   const prev = bg.face == null ? az : bg.face, d = ((((az - prev) % 360) + 540) % 360) - 180;
-  bg.face = wrap360(prev + d * 0.35);
-  if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5) return;
-  box._f = bg.face; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face);
+  bg.face = wrap360(prev + d * 0.35); bg.aim = bg.aim == null ? alt : bg.aim + (alt - bg.aim) * 0.35;
+  if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5 && Math.abs(bg.aim - box._a) < 1.5) return;
+  box._f = bg.face; box._a = bg.aim; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face, bg.aim);
   const f = $('#bg-facing'); if (f) f.textContent = `Facing ${bgDir(bg.face)}`;
-  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'Turn around: the picture turns with you.';
+  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'The ⊕ is where your phone points: turn and tip it to look around.';
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 

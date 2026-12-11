@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 218 (Dec 11): where the phone points, on the beginner sky picture
+- Asked for: "a little target symbol on the sky that shows where the phone is currently pointed", and labelling it
+  "a beginner's view of the sky", implying a more detailed and correct view in the normal mode.
+- `bgSkyPano(..., face, aim)`: a crosshair at the centre (the picture is centred on where you face) at the phone's
+  height (the top edge when flat, the camera when held up; smoothed in `bgPanoTick`). Pointed at Saturn in the
+  simulator, the crosshair sits on Saturn's dot. Hint: "The ⊕ is where your phone points: turn and tip it to look
+  around."
+- Under the picture: "A beginner's view: just the brightest few. Observe has the full sky chart."
+- Checked in a 390-wide browser. Not on a phone.
+
 ## Build 217 (Dec 11): the sky picture's sensors, the focuser side, the practice-finished screen
 - "For a Skyward telescope the eyepiece and focuser are on the side facing the user": the journey's telescope icon
   now shows the focuser end-on (a ring with the eyepiece) on the side of the top box, facing the viewer.
