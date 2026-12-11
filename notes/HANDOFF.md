@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 229 · Dec 11
+
+- "Wake up the compass" tip: a negative `webkitCompassAccuracy` no longer shows "The compass needs this now" or the outline.
+  - On Bryan's iPhone it stayed negative even after a figure 8, so the line never went away.
+  - Negative now means "not known": the tip shows without a reading line. Only a real ±N° shows "looks good" or "unsure".
+- Browser-checked with simulated accuracy −1, 5 and 25.
+
 ## Build 228 · Dec 11
 
 - **Fist ladder art, from Bryan's animation** (`media/art/fist-raising-reference.gif`, 8 frames: a kid in a hoodie raising a fist one position per frame, with ghost fists left behind).

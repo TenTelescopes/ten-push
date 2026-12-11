@@ -5767,8 +5767,11 @@ setInterval(() => { if (document.querySelector('.fig8')) fig8Tick(); }, 1000);
 function fig8Tick() {
   const acc = sensors && sensors.compassAccuracy;
   document.querySelectorAll('.fig8 .f8acc').forEach((e) => {
-    e.textContent = acc == null ? '' : acc < 0 ? 'The compass needs this now.' : acc <= 10 ? `Compass looks good (±${Math.round(acc)}°).` : `Compass is unsure (±${Math.round(acc)}°): try the figure 8.`;
-    e.closest('.fig8').classList.toggle('warn', acc != null && (acc < 0 || acc > 15));
+    // Build 229: iOS can report a negative accuracy and keep it there even after a figure 8 (seen on Bryan's iPhone),
+    // so a negative number means "not known" and shows nothing; only a real ±degrees figure is shown.
+    const ok = acc != null && acc >= 0;
+    e.textContent = !ok ? '' : acc <= 10 ? `Compass looks good (±${Math.round(acc)}°).` : `Compass is unsure (±${Math.round(acc)}°): try the figure 8.`;
+    e.closest('.fig8').classList.toggle('warn', ok && acc > 15);
   });
 }
 function bgPanoTick() {
