@@ -4964,6 +4964,38 @@ let bg = null;                                     // { step, list, i, quiz, why
 const BG_DIR = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' };
 const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
 /** "about 3 fists up": a fist held at arm's length covers about 10° of sky. */
+// Build 224 (asked for: something more visual and interactive on the Look step): a side view of you with your arm
+// out. Each tap stacks one more fist up the sky; at the right count the star appears where it will be. No sensors
+// needed, so it works the same in daylight.
+function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 * 2) / 2)); }
+function bgFistSVG(t, n) {
+  const E = [52, 176], R = 150, f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, half = f !== need;
+  const pt = (a, r) => [E[0] + r * Math.cos(a * D2R), E[1] - r * Math.sin(a * D2R)];
+  const fist = (k, ghost, fresh) => { const a = k * 10 + 5, [x, y] = pt(a, R), h = half && k === need - 1, y0 = h ? -1 : -12, hh = h ? 13 : 24;
+    return `<g class="fist${ghost ? ' ghost' : ''}${fresh ? ' fresh' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-a).toFixed(1)})"><rect x="-14" y="${y0}" width="28" height="${hh}" rx="${h ? 4 : 6}"/>${ghost ? '' : `<path d="M-6 ${y0}v${hh}M1 ${y0}v${hh}M8 ${y0}v${hh}"/>`}</g>`; };
+  const top = n ? Math.min(n, need) * 10 : 0, [ax, ay] = pt(Math.max(5, top - 5), R - 16), [sx, sy] = pt(t.alt, R + 34);
+  const y0 = Math.floor(Math.min(E[1] - (R + 34) * Math.sin(Math.min(90, t.alt) * D2R) - 22, E[1] - 70));
+  let g = '';
+  for (let k = 0; k < need; k++) g += fist(k, k >= n, k === n - 1);
+  return `<svg viewBox="0 ${y0} 300 ${200 - y0}" class="bgfistsvg" role="img" aria-label="${n} of ${need} fists stacked">
+    <path d="M${pt(0, R + 30).join(' ')}A${R + 30} ${R + 30} 0 0 0 ${pt(90, R + 30).join(' ')}" class="fsky"/>
+    <line x1="0" y1="${E[1]}" x2="300" y2="${E[1]}" class="fhor"/><text x="292" y="${E[1] + 16}" text-anchor="end" class="flab">horizon</text>
+    <circle cx="${E[0] - 10}" cy="${E[1] - 4}" r="11" class="fbody"/><path d="M${E[0] - 26} 200c2-10 8-14 16-14s14 4 16 14" class="fbody"/>
+    <line x1="${E[0] - 2}" y1="${E[1] + 6}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" class="farm"/>
+    ${g}
+    ${done ? `<g class="fstar" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="13" class="fglow"/><path d="M0-8 2.4-2.4 8 0 2.4 2.4 0 8-2.4 2.4-8 0-2.4-2.4Z"/><text x="${sx > 230 ? -14 : 14}" y="5" text-anchor="${sx > 230 ? 'end' : 'start'}">${esc(bgNameC(t))}</text></g>` : ''}
+  </svg>`;
+}
+function bgFistCard(t) {
+  if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; }
+  const f = bgFistCount(t.alt), need = Math.ceil(f), n = bg.fists || 0, done = n >= need, half = f !== need;
+  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} right there.`
+    : n === 0 ? 'Stretch your arm out straight and put your fist on the horizon. Then tap the button.'
+    : `Now stack another fist on top of that one${half && n === need - 1 ? ' (only half of this one)' : ''}.`;
+  return `<div class="card bglookup bgfist" id="bg-fistcard"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b>
+    ${bgFistSVG(t, n)}<p class="small" aria-live="polite">${say}</p>
+    <div class="btnrow">${done ? '<button class="mini" id="bg-fist0">Count again</button>' : `<button class="primary" id="bg-fist">${n === 0 ? 'My fist is on the horizon' : `Fist ${n + 1}${half && n === need - 1 ? ' (half)' : ''}`}</button>`}</div></div>`;
+}
 function bgFists(alt) {
   if (alt >= 75) return 'almost straight up, over your head';
   if (alt < 8) return 'very low, just above the ground (less than one fist up)';
@@ -5190,7 +5222,7 @@ function renderBeginner() {
     h = `${bgStepChip(1)}${bgFindChip(1)}${bg.faced ? `<div class="bgfaced">✓ You're facing ${bgName(t)} (${bgDir(t.az)})</div>` : ''}
       <h2>${bg.at ? `Look up to where ${bgName(t)} will be at ${hm(bg.at)}` : bg.faced ? 'Now look up' : `Find ${bgName(t)} with your eyes`}</h2>
       ${sunNote}
-      ${bg.faced ? `<div class="card bglookup"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b><p class="small">Stretch your arm out straight and make a fist: its height is about 10° of sky. Stack fists from the horizon up.</p></div>`
+      ${bg.faced ? `${t.alt >= 8 && t.alt < 75 ? bgFistCard(t) : `<div class="card bglookup"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b></div>`}<p class="muted small">A fist held at arm's length covers about 10° of sky.</p>`
       : `<div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
       <div id="bg-live" class="bglive"></div>
       <p class="muted small">Measuring with your fist: stretch your arm out straight and make a fist. Its height is about 10° of sky. Stack fists from the horizon up.</p>`}
@@ -5400,6 +5432,11 @@ function renderBeginner() {
   on('#bg-rdfsolo', () => go('rdf', { rdf: 0, solo: true }));
   on('#bg-home', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
+  const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); } };
+  const bindFist = () => { const a = $('#bg-fist'), z = $('#bg-fist0');
+    if (a) a.onclick = () => { bg.fists = (bg.fists || 0) + 1; if (state.sound !== false && bg.fists >= Math.ceil(bgFistCount(bgT().alt))) cue.onTarget(); fistRedraw(); };
+    if (z) z.onclick = () => { bg.fists = 0; fistRedraw(); }; };
+  bindFist();
   on('#bg-cant', () => go('eyes', { why: true }));
   on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('turn', { why: false }); });
   on('#bg-help', () => { warmSensors(); go('aim', { done: null, hold: 0, why: false }); });

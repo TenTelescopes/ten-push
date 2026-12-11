@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 224 · Dec 11
+
+- Beginner "Look" step (after turning to face the target): the plain "About 2½ fists up" card is now a fist ladder you can tap (`bgFistCard`, `bgFistSVG`).
+  - It's a side view of you with your arm out, and dotted outlines show where the fists go.
+  - "My fist is on the horizon", then "Fist 2", "Fist 3 (half)" each stack one fist, and a half fist is drawn half size.
+  - At the right count, the star appears just past the fists with its name, plus the on-target sound. "Count again" resets it.
+- It needs no sensors, so it works the same in daylight. It's used for targets 8° to 75° up; outside that the plain card stays.
+- Browser-checked only (Capella at 26°: 3 taps, 2½ fists).
+
 ## Build 223 · Dec 11
 
 - New "Wake up the compass" tip (`fig8HTML`, `fig8Tick`): a small looping drawing of a phone sweeping a figure 8 around a head (a still picture with Reduce Motion), and the words "Hold the phone out and sweep it in a big, slow figure 8 around your head, two or three times."

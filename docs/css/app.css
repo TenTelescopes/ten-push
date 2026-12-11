@@ -1376,3 +1376,23 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .fig8 .f8ph { fill: var(--panel); stroke: var(--hi); stroke-width: 1.8; }
 .fig8.warn { border-color: var(--hi); }
 .fig8.warn .f8acc { color: var(--hi); }
+
+/* Build 224: fist ladder on the Look step */
+.bgfistsvg { display: block; width: 100%; max-width: 360px; margin: 8px auto 2px; }
+.bgfistsvg .fsky { fill: none; stroke: var(--line); stroke-dasharray: 2 5; }
+.bgfistsvg .fhor { stroke: var(--dim); stroke-width: 1.5; }
+.bgfistsvg .flab { fill: var(--dim); font-size: 11px; }
+.bgfistsvg .fbody { fill: none; stroke: var(--dim); stroke-width: 2; }
+.bgfistsvg .farm { stroke: var(--dim); stroke-width: 3; stroke-linecap: round; }
+.bgfistsvg .fist rect { fill: var(--panel); stroke: var(--hi); stroke-width: 2; }
+.bgfistsvg .fist path { stroke: var(--hi); stroke-width: 1.2; opacity: .6; }
+.bgfistsvg .fist.ghost rect { stroke: var(--line); stroke-dasharray: 3 3; }
+.bgfistsvg .fstar path { fill: var(--hi); }
+.bgfistsvg .fstar .fglow { fill: var(--glow); }
+.bgfistsvg .fstar text { fill: var(--hi); font-size: 14px; font-weight: 700; }
+.bgfist .btnrow { margin-top: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .bgfistsvg .fist.fresh { animation: fistpop .35s ease-out; transform-box: fill-box; }
+  .bgfistsvg .fstar { animation: fistpop .5s ease-out; transform-box: fill-box; transform-origin: center; }
+}
+@keyframes fistpop { from { opacity: 0; } to { opacity: 1; } }
