@@ -5165,7 +5165,7 @@ function renderBeginner() {
     const panoHint = bg.list.length ? 'Tap a star or planet to choose it.' : 'These will be up tonight.';
     const panoHTML = !bg.pano ? '' : `<div class="bgsky"><div class="bgsky-h"><span>${bg.list.length ? (bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now') : `Tonight when it's dark (${esc(hm(times[0]))})`}</span><span id="bg-facing" class="bgsky-f"></span></div>
       <div id="bg-pano">${bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap)}</div><div class="bgsky-hint">${panoHint} <span id="bg-panohint"></span></div>
-      <div class="bgsky-note">A beginner's view: just the brightest few. Observe has the full sky chart.</div></div>`;
+      <div class="bgsky-note">A rough guide to the sky. For aiming the telescope, use Observe.</div></div>`;
     const listHTML = !bg.list.length ? '' : `<div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
       <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
     const emptyLine = bg.list.length ? '' : bg.at ? `<p class="bgline">Nothing easy to practice with at ${hm(bg.at)}. Try another time.</p>`

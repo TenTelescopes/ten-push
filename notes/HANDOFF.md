@@ -723,6 +723,10 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 219 (Dec 11): the beginner sky picture's note
+- Asked for a line saying this is beginner mode, for general orientation, not precise pointing; Bryan chose: "A rough
+  guide to the sky. For aiming the telescope, use Observe." (replaces Build 218's "A beginner's view...").
+
 ## Build 218 (Dec 11): where the phone points, on the beginner sky picture
 - Asked for: "a little target symbol on the sky that shows where the phone is currently pointed", and labelling it
   "a beginner's view of the sky", implying a more detailed and correct view in the normal mode.
