@@ -5310,7 +5310,7 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'daydock') {
     // Build 207: in daylight, after lining up the finder on something far away: the phone goes on, and the app checks it
-    // sits the way it expects (the telescope points about level, at the far-off thing).
+    // sits the way it expects (Build 221: at whatever height the far-off thing is).
     h = `${bgStepChip(2)}${bgSubChip(1)}<h2>Put your phone on the telescope</h2>
       <p class="bglead">Leave the telescope pointing at your treetop or chimney, and put the phone in its holder.</p>
       ${bgDockArt()}
@@ -5318,6 +5318,7 @@ function renderBeginner() {
       ${bg.pick ? `<div class="card">${mountPickerHTML()}</div>` : ''}
       <div id="bg-live" class="bglive"></div>
       <div class="btnrow"><button class="primary big" id="bg-daydocked">The phone is on</button></div>
+      <div class="bgback" id="bg-dayany" hidden><button class="mini">Go on anyway</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'dayready') {
     const p = bgPracticeTimes()[0];   // a Date
@@ -5439,8 +5440,10 @@ function renderBeginner() {
   on('#bg-daydocked', () => {
     const d = bgDockRead(BG_DAY_T, 10);
     if (d && d.ok) { state.handheld = false; state.mountSet = true; state.mountOk = { mount: state.mounting, t: Date.now() }; save(); go('dayready', { dayflow: false }); }
-    else { const el = $('#bg-live'); if (el) el.innerHTML = bgDockHTML(d, BG_DAY_T); }
+    else { const el = $('#bg-live'); if (el) el.innerHTML = bgDockHTML(d, BG_DAY_T); const r = $('#bg-dayany'); if (r) r.hidden = false; }
   });
+  // Build 221: never trap someone here: after a tap that doesn't match, they can go on anyway.
+  on('#bg-dayany', () => { state.handheld = false; state.mountSet = true; save(); go('dayready', { dayflow: false }); });
   on('#bg-skipt', () => { bg.skipped = [...(bg.skipped || []), bg.cur]; bgNextFind(); });
   on('#bg-seen', () => { bg.none = false; if (!(bg.finds || []).includes(bg.cur)) bg.finds = [...(bg.finds || []), bg.cur]; go('seen'); });
   on('#bg-notthere', () => go('notthere', { done: null }));
@@ -5595,9 +5598,12 @@ function bgDockRead(tOver, tol = 5) {
   // nearly the same as one lying flat. So the screen counts too: on a tube pointing a° up, a phone lying flat (or across
   // the tube) has its screen facing (90 − a)° up, a camera-forward phone −a° (facing back and down), one on the side
   // about level.
-  const t = tOver || bgT(), up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
+  let t = tOver || bgT(); const up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
   const altV = (d) => Math.asin(Math.max(-1, Math.min(1, d[0] * up[0] + d[1] * up[1] + d[2] * up[2]))) * R2D;
   const altOf = (k) => altV(MOUNTINGS[k].d), screen = altV([0, 0, 1]);
+  // Build 221: in daylight the far-off thing's height is unknown (a tall tree close by can be 40° up), so the phone's
+  // own reading stands in for it and only the way the phone lies is checked.
+  if (t.id === 'day') { const a = altOf(state.mounting); if (a > -10 && a < 65) t = { ...t, alt: a }; }
   const screenExp = (k) => (k === 'camera' ? -t.alt : /^side/.test(k) ? 0 : 90 - t.alt);
   const fit = (k) => Math.abs(altOf(k) - t.alt) < tol && Math.abs(screen - screenExp(k)) < 30;
   const cur = altOf(state.mounting), ok = fit(state.mounting);
@@ -5607,10 +5613,10 @@ function bgDockRead(tOver, tol = 5) {
 }
 function bgDockHTML(d, t) {
   if (!d) return `<p class="bgsay small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'The motion sensors are off: go back to the start screen and tap a button there.'}</p>`;
-  if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">${t.id === 'day' ? `It reads ${Math.round(d.cur)}° up: about level, like the telescope.` : `It reads ${Math.round(d.cur)}° up, and ${bgName(t)} is ${Math.round(t.alt)}° up.`}</p></div></div>`;
+  if (d.ok) return `<div class="bgaim good"><div class="bgtick" aria-hidden="true">✓</div><div><p class="bgsay">The phone sits right</p><p class="small">${t.id === 'day' ? `It reads ${Math.round(d.cur)}° up, so the telescope points ${Math.round(d.cur)}° above the horizon.` : `It reads ${Math.round(d.cur)}° up, and ${bgName(t)} is ${Math.round(t.alt)}° up.`}</p></div></div>`;
   const deg = (a) => (Math.round(a) < 0 ? `${-Math.round(a)}° below the horizon` : `${Math.round(a)}° up`);
   if (d.heightOk && !d.other) return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">The height is right, but the phone seems to be sitting another way than the card above says. Check how it sits in the holder.</p></div></div>`;
-  return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">${d.heightOk ? 'The height is right, but the phone seems to be sitting another way than the card above says.' : `The phone reads ${deg(d.cur)}, but the telescope points at ${bgName(t)}, ${Math.round(t.alt)}° up.`}${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
+  return `<div class="bgaim"><div class="bgtick warn" aria-hidden="true">!</div><div><p class="bgsay">Not matching yet</p><p class="small">${d.heightOk ? 'The height is right, but the phone seems to be sitting another way than the card above says.' : (t.id === 'day' ? `The phone reads ${deg(d.cur)}: steeper than a treetop or chimney usually is.` : `The phone reads ${deg(d.cur)}, but the telescope points at ${bgName(t)}, ${Math.round(t.alt)}° up.`)}${d.other ? '' : ' Is the phone in the holder the way the card above says? Did the telescope move?'}</p></div></div>
     ${d.other ? `<div class="card"><b>It looks like the phone sits this way:</b><p>${esc(MOUNTINGS[d.other].label)}</p><div class="btnrow"><button class="primary" data-bgmount="${d.other}">Yes, that's how it sits</button></div></div>` : ''}`;
 }
 function bgCheckDock() {

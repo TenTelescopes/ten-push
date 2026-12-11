@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 221 · Dec 11
+
+- Daylight "Put your phone on the telescope" no longer traps you. It used to assume the far-off thing was 2° up, so a phone reading 38° (a tall tree nearby) was refused with no way on. In daylight the phone's own reading now stands in for the height, and only the way the phone lies in the holder is checked.
+- After a tap that doesn't match, a "Go on anyway" button appears.
+- Browser-checked only (sim: 38° in holder passes; camera-forward at 80° is caught and offers the other mounting).
+
 ## Build 220 (Dec 11): the widest eyepiece is the 23 mm
 - Bryan: "Typically 23 mm for us" (the finder walkthrough's step 1 said "for example 25 mm" when no telescope is set
   up). Now "(on a Skyward, the 23 mm)", in the step text, its drawing and the finder-steps list. With a telescope set
