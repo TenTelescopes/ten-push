@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 227 · Dec 11
+
+- **Fist ladder figure, third try** (the arm was far too long, with no elbow).
+  - The arm is now about three head-lengths (R = 100 from the eye), and the fist is scaled to match (0.66×, so its height ≈ R·tan 10°).
+  - The upper arm and forearm meet at a slight bend with an elbow bump, the wrist is narrower, and there's a T-shirt sleeve at the shoulder.
+  - Filled shapes sit on a solid `--bg` backing, because the day theme's `--panel` is 78% opaque and lines showed through.
+  - The star's name is now above the star, so it no longer runs off the right edge.
+- Browser-checked only.
+
 ## Build 226 · Dec 11
 
 - **Beginner steps, slimmer top.** Back, the four stages and the sub-steps (Turn › Look › Point) now share one slim bar (`.bgbar`) that stays at the top while the page scrolls.

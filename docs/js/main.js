@@ -4974,14 +4974,23 @@ function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 *
 const FIST_D = 'M-12 -9Q-12 -13 -7 -13L6 -13Q11 -13 11 -9.5Q14.5 -6.7 11 -3.9Q14.5 -1.1 11 1.7Q14.5 4.5 11 7.3Q14.5 10.1 11 12.6Q9.5 13.6 5 13.6L-7 13.6Q-12 13.6 -12 9Z';
 const FIST_IN = '<path d="M4.5 -3.9H11M4.5 1.7H11M4.5 7.3H11" class="fcrease"/><path d="M-7 -5.5Q1 -9.5 9.5 -8.2" class="fthumb"/>';
 function bgFistAng(k, need, half) { return half && k === need - 1 ? k * 10 : k * 10 + 5; }
-const FIST_E = [60, 161], FIST_SH = [47, 193], FIST_R = 150;
-/** Arm from the shoulder to a fist held `a` degrees up, measured from the eye (fist rotated to face along the ray). */
+// Build 227 (the arm was far too long, with no elbow): about three heads long, an upper arm and a forearm with a
+// slight bend and an elbow, a T-shirt sleeve at the shoulder, and the fist scaled to match (a fist at arm's length
+// covers about 10°, so its height is R × tan 10°).
+const FIST_E = [60, 161], FIST_SH = [49, 192], FIST_R = 100, FIST_K = 0.66;
+const fistAt = (x, y, a, cls) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-a).toFixed(1)}) scale(${FIST_K})">${cls === 'ffist' ? `<path d="${FIST_D}" class="fsolid"/>` : ''}<path d="${FIST_D}" class="${cls}"/>${cls === 'ffist' ? FIST_IN : ''}</g>`;
+/** Arm from the shoulder to a fist held `a` degrees up, measured from the eye (the fist faces along that line). */
 function bgArmSVG(a) {
   const c = Math.cos(a * D2R), s = Math.sin(a * D2R), F = [FIST_E[0] + FIST_R * c, FIST_E[1] - FIST_R * s];
-  const W = [F[0] - 11 * c, F[1] + 11 * s], dx = W[0] - FIST_SH[0], dy = W[1] - FIST_SH[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
-  const P = (o, r) => `${(o[0] + nx * r).toFixed(1)} ${(o[1] + ny * r).toFixed(1)}`, M = [FIST_SH[0] + dx * 0.55, FIST_SH[1] + dy * 0.55];
-  return `<path d="M${P(FIST_SH, -8.5)}Q${P(M, -6.4)} ${P(W, -5.4)}L${P(W, 5.6)}Q${P(M, 7)} ${P(FIST_SH, 9)}Z" class="farm"/><circle cx="${FIST_SH[0]}" cy="${FIST_SH[1]}" r="8" class="fshoulder"/>
-    <g transform="translate(${F[0].toFixed(1)} ${F[1].toFixed(1)}) rotate(${(-a).toFixed(1)})"><path d="${FIST_D}" class="ffist"/>${FIST_IN}</g>`;
+  const W = [F[0] - 7.5 * c, F[1] + 7.5 * s], v = [W[0] - FIST_SH[0], W[1] - FIST_SH[1]], L = Math.hypot(v[0], v[1]);
+  const u = [v[0] / L, v[1] / L], n = [-u[1], u[0]];                         // n points to the underside of the arm
+  const at = (o, along, side) => [o[0] + u[0] * along + n[0] * side, o[1] + u[1] * along + n[1] * side];
+  const El = at(FIST_SH, L * 0.5, 3.2), f = (q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  const arm = `M${f(at(FIST_SH, 0, -8.6))}Q${f(at(FIST_SH, L * 0.3, -8.4))} ${f(at(El, 0, -6.6))}L${f(at(W, 0, -4.6))}Q${f(at(W, 1.6, 0))} ${f(at(W, 0, 4.8))}`
+    + `L${f(at(El, 5, 6.6))}Q${f(at(El, 0, 10))} ${f(at(El, -5, 7.4))}Q${f(at(FIST_SH, L * 0.25, 9.6))} ${f(at(FIST_SH, 0, 9.4))}Z`;
+  // The sleeve: from the top of the shoulder, along the upper arm to a hem, and back to the armpit.
+  const sl = `M${f(at(FIST_SH, -8, -10))}Q${f(at(FIST_SH, 4, -11.5))} ${f(at(FIST_SH, 17, -10))}Q${f(at(FIST_SH, 19.5, 0))} ${f(at(FIST_SH, 16, 11))}L${f(at(FIST_SH, -3, 11))}Q${f(at(FIST_SH, -14, 2))} ${f(at(FIST_SH, -8, -10))}Z`;
+  return `<path d="${arm}" class="fsolid"/><path d="${arm}" class="farm"/><path d="${sl}" class="fsolid"/><path d="${sl}" class="fsleeve"/>${fistAt(F[0], F[1], a, 'ffist')}`;
 }
 function bgFistSVG(t, n) {
   const E = FIST_E, R = FIST_R, f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, half = f !== need;
@@ -4989,17 +4998,17 @@ function bgFistSVG(t, n) {
   const prev = bg.fistAng == null ? ang : bg.fistAng; bg.fistAng = ang;
   let ghosts = '';
   for (let k = 0; k < p; k++) { const a = bgFistAng(k, need, half), c = Math.cos(a * D2R), s = Math.sin(a * D2R);
-    ghosts += `<path d="${FIST_D}" transform="translate(${(E[0] + R * c).toFixed(1)} ${(E[1] - R * s).toFixed(1)}) rotate(${(-a).toFixed(1)})" class="fghost"/>`; }
+    ghosts += fistAt(E[0] + R * c, E[1] - R * s, a, 'fghost'); }
   const pt = (a, r) => [E[0] + r * Math.cos(a * D2R), E[1] - r * Math.sin(a * D2R)];
-  const [sx, sy] = pt(t.alt, R + 36), y0 = Math.floor(Math.min(E[1] - (R + 36) * Math.sin(Math.min(90, t.alt) * D2R) - 22, E[1] - 70));
-  return `<svg viewBox="0 ${y0} 300 ${226 - y0}" class="bgfistsvg" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
-    <path d="M${pt(0, R + 26).join(' ')}A${R + 26} ${R + 26} 0 0 0 ${pt(90, R + 26).join(' ')}" class="fsky"/>
-    <line x1="0" y1="${E[1]}" x2="300" y2="${E[1]}" class="fhor"/><text x="294" y="${E[1] + 16}" text-anchor="end" class="flab">horizon (eye level)</text>
-    <path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fbody"/>
-    <path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fbody"/><circle cx="58.5" cy="160.5" r="1.4" class="feye"/>
+  const [sx, sy] = pt(t.alt, R + 30), y0 = Math.floor(Math.min(E[1] - (R + 30) * Math.sin(Math.min(90, t.alt) * D2R) - 38, E[1] - 62));
+  return `<svg viewBox="4 ${y0} 236 ${226 - y0}" class="bgfistsvg" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
+    <path d="M${pt(0, R + 18).join(' ')}A${R + 18} ${R + 18} 0 0 0 ${pt(90, R + 18).join(' ')}" class="fsky"/>
+    <line x1="4" y1="${E[1]}" x2="240" y2="${E[1]}" class="fhor"/><text x="236" y="${E[1] + 15}" text-anchor="end" class="flab">horizon (eye level)</text>
+    <path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fsolid"/><path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fbody"/>
+    <path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fsolid"/><path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fbody"/><circle cx="58.5" cy="160.5" r="1.4" class="feye"/>
     ${ghosts}
     <g class="farmg" data-a="${ang}" data-from="${prev}">${bgArmSVG(ang)}</g>
-    ${done ? `<g class="fstar" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="13" class="fglow"/><path d="M0-8 2.4-2.4 8 0 2.4 2.4 0 8-2.4 2.4-8 0-2.4-2.4Z"/><text x="${sx > 230 ? -14 : 14}" y="5" text-anchor="${sx > 230 ? 'end' : 'start'}">${esc(bgNameC(t))}</text></g>` : ''}
+    ${done ? `<g class="fstar" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="13" class="fglow"/><path d="M0-8 2.4-2.4 8 0 2.4 2.4 0 8-2.4 2.4-8 0-2.4-2.4Z"/><text x="0" y="-17" text-anchor="middle">${esc(bgNameC(t))}</text></g>` : ''}
   </svg>`;
 }
 /** Swing the arm from its last angle to the new one (skipped with Reduce Motion). */
