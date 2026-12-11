@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 212 (Dec 11): the dock drawing zooms out to the stars
+- Asked: "Is there a way to animate and zoom out of the telescope to show it pointing at the stars?"
+- `dockSVG()` now sits in a night sky and `playDock()` (called from `renderBeginner`) animates its viewBox: about 1.8 s
+  close on the phone with "top edge toward the sky end", 2.4 s pulling back to the whole telescope, the stars fading
+  in, then a dotted line drawing from the sky end to a bright star along the tube's axis (done at about 5 s). Every
+  view is 11:19, so the picture never changes size on the page. Tap the drawing to play it again. Reduce Motion: the
+  close-up only. 70 fixed stars (seeded), drawn behind the telescope's silhouette.
+- Checked in a 390-wide browser (frames captured through the daylight dock step). Not on a phone.
+
 ## Build 211 (Dec 10): Bryan's second dock drawing
 - Bryan sent an improved drawing (spider vanes at the sky end, the three collimation knobs on the mirror cell):
   "Even better". `dockSVG()` re-traced from it the same way as Build 210 (700 px wide). The phone's screen is now

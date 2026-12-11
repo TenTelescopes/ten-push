@@ -1303,3 +1303,11 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .ra-arrowb { stroke-width: 6; stroke-dasharray: 12 9; }
 .ra-t4 { fill: var(--hi); font-size: 32px; font-weight: 700; }
 .ra-sil { fill: #05070f; } html[data-theme="night"] .ra-sil { fill: #000; }
+/* Build 212: the dock drawing zooms out to the night sky */
+.ra-dock { max-width: 260px; aspect-ratio: 300 / 518; }
+.ra-t5 { fill: var(--hi); font-size: 17px; font-weight: 700; }
+.ra-arrowc { stroke-width: 3; stroke-dasharray: 7 5; }
+.ra-dstars, .ra-dtarget { opacity: 0; }
+.ra-dline { fill: none; stroke: var(--hi); stroke-width: 6; stroke-dasharray: 16 13; stroke-linecap: round; }
+.ra-dtarget .ra-star { fill: var(--fg); } .ra-dglow { color: var(--hi); }
+@media (prefers-reduced-motion: reduce) { .ra-dline { display: none; } }

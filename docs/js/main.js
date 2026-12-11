@@ -26,7 +26,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG } from './rdfart.js';
+import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
 // ---------------------------------------------------------------- persistence
@@ -5271,6 +5271,7 @@ function renderBeginner() {
   // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom
   // of the screen, and the main one shimmers now and then (not with Reduce Motion).
   { const row = [...L.children].find((x) => x.classList.contains('btnrow') && x.querySelector('button.primary')); if (row) row.classList.add('bgdock'); }
+  playDock($('.ra-dock', L));   // Build 212: the dock drawing zooms out to the stars
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
   on('#bg-leave', () => { state.beginner = false; save(); bg = null; bgStop(); renderLaunch(); $('#gate').scrollTop = 0; toast('Beginner mode is off. Turn it back on from the start screen.'); });
