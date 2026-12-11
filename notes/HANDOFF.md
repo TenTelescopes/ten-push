@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 226 · Dec 11
+
+- **Beginner steps, slimmer top.** Back, the four stages and the sub-steps (Turn › Look › Point) now share one slim bar (`.bgbar`) that stays at the top while the page scrolls.
+  - Back is ‹ and Home is a house icon.
+  - The stage names are shortened to Ready, Find it, Scope and Push, and the practice time ("Practice for 5:53 PM") sits on the bar's second line.
+  - The "You're facing" banner is smaller, and the Sun warning on the Look step uses the compact style.
+  - "Got it" isn't pinned over the fist picture while counting.
+- **Fist ladder redrawn.**
+  - A person in profile, eye on the horizon line, with a tapered arm from the shoulder and a closed fist (curled fingers and thumb).
+  - Each tap swings the arm up one fist over 0.6 s (`bgFistSwing`, none with Reduce Motion), and a faint ghost fist stays at each earlier place.
+  - The last half fist moves up half a fist, and the star appears just above the top fist.
+  - Button wording: "My fist is on the horizon", "Fist 2 is on top", "Moved it up half a fist".
+- **Telescope journey icon.** Solid tapered tripod legs with feet, a tripod head, and a fainter back leg for depth. The altitude bearing is filled, so the tube lines no longer show through it.
+- Browser-checked only.
+
 ## Build 225 · Dec 11 — navigation audit
 
 Every screen was checked in both modes for a way back, a way forward and a way home.

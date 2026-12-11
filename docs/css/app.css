@@ -1377,31 +1377,45 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .fig8.warn { border-color: var(--hi); }
 .fig8.warn .f8acc { color: var(--hi); }
 
-/* Build 224: fist ladder on the Look step */
+/* Build 224/226: fist ladder on the Look step */
 .bgfistsvg { display: block; width: 100%; max-width: 360px; margin: 8px auto 2px; }
 .bgfistsvg .fsky { fill: none; stroke: var(--line); stroke-dasharray: 2 5; }
 .bgfistsvg .fhor { stroke: var(--dim); stroke-width: 1.5; }
 .bgfistsvg .flab { fill: var(--dim); font-size: 11px; }
-.bgfistsvg .fbody { fill: none; stroke: var(--dim); stroke-width: 2; }
-.bgfistsvg .farm { stroke: var(--dim); stroke-width: 3; stroke-linecap: round; }
-.bgfistsvg .fist rect { fill: var(--panel); stroke: var(--hi); stroke-width: 2; }
-.bgfistsvg .fist path { stroke: var(--hi); stroke-width: 1.2; opacity: .6; }
-.bgfistsvg .fist.ghost rect { stroke: var(--line); stroke-dasharray: 3 3; }
+.bgfistsvg .fbody { fill: var(--panel); stroke: var(--dim); stroke-width: 1.6; stroke-linejoin: round; }
+.bgfistsvg .farm { fill: var(--panel); stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; }
+.bgfistsvg .ffist { fill: var(--panel); stroke: var(--hi); stroke-width: 2; stroke-linejoin: round; }
+.bgfistsvg .fcrease, .bgfistsvg .fthumb { fill: none; stroke: var(--hi); stroke-width: 1.3; stroke-linecap: round; }
+.bgfistsvg .feye { fill: var(--dim); }
+.bgfistsvg .fshoulder { fill: var(--panel); }
+.bgfistsvg .fghost { fill: none; stroke: var(--hi); stroke-width: 1.4; opacity: .38; stroke-linejoin: round; }
 .bgfistsvg .fstar path { fill: var(--hi); }
 .bgfistsvg .fstar .fglow { fill: var(--glow); }
 .bgfistsvg .fstar text { fill: var(--hi); font-size: 14px; font-weight: 700; }
 .bgfist .btnrow { margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {
-  .bgfistsvg .fist.fresh { animation: fistpop .35s ease-out; transform-box: fill-box; }
-  .bgfistsvg .fstar { animation: fistpop .5s ease-out; transform-box: fill-box; transform-origin: center; }
+  .bgfistsvg .fghost { animation: fistpop .6s ease-out; }
+  .bgfistsvg .fstar { animation: fistpop .5s ease-out .5s both; }
 }
 @keyframes fistpop { from { opacity: 0; } to { opacity: 1; } }
 
 /* Build 225: beginner top bar and tappable stage chips */
-.bgtop { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
 .bgsteps span, .bgsteps button { display: inline-flex; align-items: center; min-height: 32px; }
 .bgsteps button { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); background: none; min-height: 32px; width: auto; }
 .bgsteps button.done { color: var(--fg); }
 /* Build 225: the guided-flow bar stays tappable above a step's overlay */
 body.flowing #flowbar { position: relative; z-index: 11; }
 body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 10px); }
+/* Build 226: one slim bar at the top of each beginner step */
+.bgbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -4px -12px 8px; padding: 6px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bgbarbtn { flex: none; width: 40px; height: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; border-radius: 10px; font-size: 26px; line-height: 1; }
+.bgbarmid { flex: 1; min-width: 0; }
+.bgbar .bgsteps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0; }
+.bgbar .bgsteps span, .bgbar .bgsteps button { min-height: 26px; padding: 2px 4px; font-size: 12px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgbarlab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 3px; }
+.bgbar .bgsub { margin: 0; font-size: 12.5px; gap: 4px; }
+.bgbarprac { font-size: 12px; font-weight: 700; color: var(--hi); white-space: nowrap; }
+.bgfaced { font-size: 14px; padding: 3px 10px; }
+.bgfist > b { font-size: 20px; }
+.bgj svg .tpb { fill: var(--dim); opacity: .5; }
+.bgj svg .solid { fill: var(--panel); }

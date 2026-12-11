@@ -4968,33 +4968,58 @@ const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
 // out. Each tap stacks one more fist up the sky; at the right count the star appears where it will be. No sensors
 // needed, so it works the same in daylight.
 function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 * 2) / 2)); }
+// Build 226 (the first drawing was too crude): a person in profile with a straight arm and a closed fist (knuckles,
+// curled fingers, thumb). Each tap swings the arm up one fist, and a faint ghost fist stays where it was. The swing
+// is an SVG animation from the previous angle (none with Reduce Motion).
+const FIST_D = 'M-12 -9Q-12 -13 -7 -13L6 -13Q11 -13 11 -9.5Q14.5 -6.7 11 -3.9Q14.5 -1.1 11 1.7Q14.5 4.5 11 7.3Q14.5 10.1 11 12.6Q9.5 13.6 5 13.6L-7 13.6Q-12 13.6 -12 9Z';
+const FIST_IN = '<path d="M4.5 -3.9H11M4.5 1.7H11M4.5 7.3H11" class="fcrease"/><path d="M-7 -5.5Q1 -9.5 9.5 -8.2" class="fthumb"/>';
+function bgFistAng(k, need, half) { return half && k === need - 1 ? k * 10 : k * 10 + 5; }
+const FIST_E = [60, 161], FIST_SH = [47, 193], FIST_R = 150;
+/** Arm from the shoulder to a fist held `a` degrees up, measured from the eye (fist rotated to face along the ray). */
+function bgArmSVG(a) {
+  const c = Math.cos(a * D2R), s = Math.sin(a * D2R), F = [FIST_E[0] + FIST_R * c, FIST_E[1] - FIST_R * s];
+  const W = [F[0] - 11 * c, F[1] + 11 * s], dx = W[0] - FIST_SH[0], dy = W[1] - FIST_SH[1], L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+  const P = (o, r) => `${(o[0] + nx * r).toFixed(1)} ${(o[1] + ny * r).toFixed(1)}`, M = [FIST_SH[0] + dx * 0.55, FIST_SH[1] + dy * 0.55];
+  return `<path d="M${P(FIST_SH, -8.5)}Q${P(M, -6.4)} ${P(W, -5.4)}L${P(W, 5.6)}Q${P(M, 7)} ${P(FIST_SH, 9)}Z" class="farm"/><circle cx="${FIST_SH[0]}" cy="${FIST_SH[1]}" r="8" class="fshoulder"/>
+    <g transform="translate(${F[0].toFixed(1)} ${F[1].toFixed(1)}) rotate(${(-a).toFixed(1)})"><path d="${FIST_D}" class="ffist"/>${FIST_IN}</g>`;
+}
 function bgFistSVG(t, n) {
-  const E = [52, 176], R = 150, f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, half = f !== need;
+  const E = FIST_E, R = FIST_R, f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, half = f !== need;
+  const p = Math.min(n, need - 1), ang = bgFistAng(p, need, half);
+  const prev = bg.fistAng == null ? ang : bg.fistAng; bg.fistAng = ang;
+  let ghosts = '';
+  for (let k = 0; k < p; k++) { const a = bgFistAng(k, need, half), c = Math.cos(a * D2R), s = Math.sin(a * D2R);
+    ghosts += `<path d="${FIST_D}" transform="translate(${(E[0] + R * c).toFixed(1)} ${(E[1] - R * s).toFixed(1)}) rotate(${(-a).toFixed(1)})" class="fghost"/>`; }
   const pt = (a, r) => [E[0] + r * Math.cos(a * D2R), E[1] - r * Math.sin(a * D2R)];
-  const fist = (k, ghost, fresh) => { const a = k * 10 + 5, [x, y] = pt(a, R), h = half && k === need - 1, y0 = h ? -1 : -12, hh = h ? 13 : 24;
-    return `<g class="fist${ghost ? ' ghost' : ''}${fresh ? ' fresh' : ''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-a).toFixed(1)})"><rect x="-14" y="${y0}" width="28" height="${hh}" rx="${h ? 4 : 6}"/>${ghost ? '' : `<path d="M-6 ${y0}v${hh}M1 ${y0}v${hh}M8 ${y0}v${hh}"/>`}</g>`; };
-  const top = n ? Math.min(n, need) * 10 : 0, [ax, ay] = pt(Math.max(5, top - 5), R - 16), [sx, sy] = pt(t.alt, R + 34);
-  const y0 = Math.floor(Math.min(E[1] - (R + 34) * Math.sin(Math.min(90, t.alt) * D2R) - 22, E[1] - 70));
-  let g = '';
-  for (let k = 0; k < need; k++) g += fist(k, k >= n, k === n - 1);
-  return `<svg viewBox="0 ${y0} 300 ${200 - y0}" class="bgfistsvg" role="img" aria-label="${n} of ${need} fists stacked">
-    <path d="M${pt(0, R + 30).join(' ')}A${R + 30} ${R + 30} 0 0 0 ${pt(90, R + 30).join(' ')}" class="fsky"/>
-    <line x1="0" y1="${E[1]}" x2="300" y2="${E[1]}" class="fhor"/><text x="292" y="${E[1] + 16}" text-anchor="end" class="flab">horizon</text>
-    <circle cx="${E[0] - 10}" cy="${E[1] - 4}" r="11" class="fbody"/><path d="M${E[0] - 26} 200c2-10 8-14 16-14s14 4 16 14" class="fbody"/>
-    <line x1="${E[0] - 2}" y1="${E[1] + 6}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" class="farm"/>
-    ${g}
+  const [sx, sy] = pt(t.alt, R + 36), y0 = Math.floor(Math.min(E[1] - (R + 36) * Math.sin(Math.min(90, t.alt) * D2R) - 22, E[1] - 70));
+  return `<svg viewBox="0 ${y0} 300 ${226 - y0}" class="bgfistsvg" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
+    <path d="M${pt(0, R + 26).join(' ')}A${R + 26} ${R + 26} 0 0 0 ${pt(90, R + 26).join(' ')}" class="fsky"/>
+    <line x1="0" y1="${E[1]}" x2="300" y2="${E[1]}" class="fhor"/><text x="294" y="${E[1] + 16}" text-anchor="end" class="flab">horizon (eye level)</text>
+    <path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fbody"/>
+    <path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fbody"/><circle cx="58.5" cy="160.5" r="1.4" class="feye"/>
+    ${ghosts}
+    <g class="farmg" data-a="${ang}" data-from="${prev}">${bgArmSVG(ang)}</g>
     ${done ? `<g class="fstar" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="13" class="fglow"/><path d="M0-8 2.4-2.4 8 0 2.4 2.4 0 8-2.4 2.4-8 0-2.4-2.4Z"/><text x="${sx > 230 ? -14 : 14}" y="5" text-anchor="${sx > 230 ? 'end' : 'start'}">${esc(bgNameC(t))}</text></g>` : ''}
   </svg>`;
 }
+/** Swing the arm from its last angle to the new one (skipped with Reduce Motion). */
+function bgFistSwing(root) {
+  const g = root && root.querySelector('.farmg'); if (!g) return;
+  const a1 = +g.dataset.a, a0 = +g.dataset.from; if (a0 === a1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), D = 600;
+  const step = (now) => { const u = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - u, 3); g.innerHTML = bgArmSVG(a0 + (a1 - a0) * e); if (u < 1 && g.isConnected) requestAnimationFrame(step); };
+  g.innerHTML = bgArmSVG(a0); requestAnimationFrame(step);
+}
 function bgFistCard(t) {
-  if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; }
-  const f = bgFistCount(t.alt), need = Math.ceil(f), n = bg.fists || 0, done = n >= need, half = f !== need;
-  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} right there.`
-    : n === 0 ? 'Stretch your arm out straight and put your fist on the horizon. Then tap the button.'
-    : `Now stack another fist on top of that one${half && n === need - 1 ? ' (only half of this one)' : ''}.`;
+  if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; bg.fistAng = null; }
+  const f = bgFistCount(t.alt), need = Math.ceil(f), n = bg.fists || 0, done = n >= need, half = f !== need, lastHalf = half && n === need - 1;
+  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} just above your top fist.`
+    : n === 0 ? 'Stretch your arm out straight and rest the bottom of your fist on the horizon.'
+    : lastHalf ? 'Now move your fist up just half its height.' : `Move your fist up so it sits just on top of where it was (the faint one). That's fist ${n + 1}.`;
+  const btn = n === 0 ? 'My fist is on the horizon' : lastHalf ? 'Moved it up half a fist' : `Fist ${n + 1} is on top`;
   return `<div class="card bglookup bgfist" id="bg-fistcard"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b>
     ${bgFistSVG(t, n)}<p class="small" aria-live="polite">${say}</p>
-    <div class="btnrow">${done ? '<button class="mini" id="bg-fist0">Count again</button>' : `<button class="primary" id="bg-fist">${n === 0 ? 'My fist is on the horizon' : `Fist ${n + 1}${half && n === need - 1 ? ' (half)' : ''}`}</button>`}</div></div>`;
+    <div class="btnrow">${done ? '<button class="mini" id="bg-fist0">Count again</button>' : `<button class="primary" id="bg-fist">${btn}</button>`}</div></div>`;
 }
 function bgFists(alt) {
   if (alt >= 75) return 'almost straight up, over your head';
@@ -5109,7 +5134,7 @@ const BG_JICON = {
   // Build 215 (asked for: the telescope icon "really sucks"; "try to make it look like a Skyward telescope"): an open
   // truss: two rails between the top box (with the focuser) and the mirror cell, the side bearing wheel, on a tripod.
   // Build 217: the focuser and eyepiece face the viewer, as on a Skyward (an end-on eyepiece on the top box).
-  scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><circle cx="31.5" cy="19" r="2.6"/><circle cx="31.5" cy="19" r=".9" class="f"/><circle cx="18.5" cy="19" r="5"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><path d="M18.5 26.5L12.5 39.5M18.5 26.5L24.5 39.5M18.5 26.5V39.5"/></g>',
+  scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><circle cx="31.5" cy="19" r="2.6"/><circle cx="31.5" cy="19" r=".9" class="f"/><circle cx="18.5" cy="19" r="5" class="solid"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><g class="tpod" stroke="none"><path d="M17.6 28.4h1.8l.1 8.6h-2z" class="tpb"/><path d="M16.1 28h3l-7.3 11.4h-2.5z" class="f"/><path d="M17.9 28h3l7.2 11.4h-2.5z" class="f"/><rect x="8.3" y="39" width="4.6" height="1.9" rx=".95" class="f"/><rect x="24.6" y="39" width="4.6" height="1.9" rx=".95" class="f"/><rect x="15.3" y="25.2" width="6.4" height="3.4" rx="1" class="f"/></g></g>',
   push: '<path d="M22 5l3.5 9.5L35 15l-7.5 6 2.5 10-8-5.5-8 5.5 2.5-10L9 15l9.5-.5Z"/>',
 };
 // Build 216 (asked: "What are they supposed to do with this region?"): the steps say what they are, each can be
@@ -5180,9 +5205,9 @@ const bgFindChip = (n) => `<div class="bgsub">${['Turn', 'Look', 'Point'].map((t
 const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // (`practiceEnd`: the practice run is over after "Find it"; the telescope step is not highlighted as next.)
 // Build 225 (navigation audit): the four stage chips are buttons: tap one to start that stage (the current one stays put).
-const BG_CHIPK = ['phone', 'find', 'scope', 'push'];
-const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, lab = `${i < n ? '✓' : i + 1} ${t}`;
-  return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${i < n ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}">${lab}</button>`; }).join('')}</div>`;
+const BG_CHIPK = ['phone', 'find', 'scope', 'push'], BG_STEPS_SHORT = ['Ready', 'Find it', 'Scope', 'Push'];
+const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, lab = `${i < n ? '✓ ' : ''}${BG_STEPS_SHORT[i]}`;
+  return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${i < n ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}" aria-label="Step ${i + 1}: ${t}">${lab}</button>`; }).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
@@ -5224,7 +5249,7 @@ function renderBeginner() {
     // didn't come here by turning to face it.
     h = `${bgStepChip(1)}${bgFindChip(1)}${bg.faced ? `<div class="bgfaced">✓ You're facing ${bgName(t)} (${bgDir(t.az)})</div>` : ''}
       <h2>${bg.at ? `Look up to where ${bgName(t)} will be at ${hm(bg.at)}` : bg.faced ? 'Now look up' : `Find ${bgName(t)} with your eyes`}</h2>
-      ${sunNote}
+      ${sunNote.replace('class="sunsafe"', 'class="sunsafe one"')}
       ${bg.faced ? `${t.alt >= 8 && t.alt < 75 ? bgFistCard(t) : `<div class="card bglookup"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b></div>`}<p class="muted small">A fist held at arm's length covers about 10° of sky.</p>`
       : `<div class="bgbig"><div class="bgdir"><span class="muted">Face</span><b>${bgDir(t.az)}</b></div><div class="bgdir"><span class="muted">Look</span><b>${bgFists(t.alt)}</b></div></div>
       <div id="bg-live" class="bglive"></div>
@@ -5418,12 +5443,21 @@ function renderBeginner() {
   bgMarkProgress(bg.step);
   // Build 225 (navigation audit): every step but the beginner home starts with Back and Home, so nobody has to tap
   // Back over and over, or scroll to the bottom, to get out.
-  if (bg.step !== 'home') h = `<div class="bgtop"><button class="mini" id="bg-topback">‹ Back</button><button class="mini" id="bg-tohome">⌂ Beginner home</button></div>${h}`;
+  // Build 226 (too much at the top, pushing the picture down): Back, the four stages, the sub-steps and the practice
+  // time share one slim bar that stays at the top while the page scrolls.
+  if (bg.step !== 'home') {
+    const take = (re) => { const m = h.match(re); if (!m) return ''; h = h.replace(m[0], ''); return m[0]; };
+    const prac = take(/<div class="bgprac">[^<]*<\/div>/), steps = take(/<div class="bgsteps">[\s\S]*?<\/div>/), sub = take(/<div class="bgsub">[\s\S]*?<\/div>/);
+    const pracT = prac.replace(/<[^>]+>/g, '').replace(/^Practice for tonight at /, 'Practice for ');
+    h = `<div class="bgbar"><button class="bgbarbtn" id="bg-topback" aria-label="Back">‹</button>
+      <div class="bgbarmid">${steps}<div class="bgbarlab">${sub || '<span></span>'}${pracT ? `<span class="bgbarprac">${esc(pracT)}</span>` : ''}</div></div>
+      <button class="bgbarbtn" id="bg-tohome" aria-label="Beginner home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3.5 21 11"/><path d="M5.5 9.5V20h13V9.5"/></svg></button></div>${h}`;
+  }
   L.innerHTML = h;
   // Build 206 (asked for: the "I see it" button and other prompts "shouldn't be off the bottom of the screen" and
   // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom
   // of the screen, and the main one shimmers now and then (not with Reduce Motion).
-  { const row = [...L.children].find((x) => x.classList.contains('btnrow') && !x.classList.contains('col') && x.querySelector('button.primary')); if (row) row.classList.add('bgdock'); }   // Build 217: never a whole column
+  { const row = [...L.children].find((x) => x.classList.contains('btnrow') && !x.classList.contains('col') && x.querySelector('button.primary')); if (row && !L.querySelector('#bg-fist')) row.classList.add('bgdock'); }   // Build 217: never a whole column
   playDock($('.ra-dock', L));   // Build 212: the dock drawing zooms out to the stars
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
@@ -5444,10 +5478,10 @@ function renderBeginner() {
     go(prev, { done: null, hold: 0, why: false }); });
   document.querySelectorAll('#launch [data-bgchip]').forEach((b) => b.onclick = () => bgJump(b.dataset.bgchip));
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); } };
+  const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); bgFistSwing($('#bg-fistcard')); } };
   const bindFist = () => { const a = $('#bg-fist'), z = $('#bg-fist0');
     if (a) a.onclick = () => { bg.fists = (bg.fists || 0) + 1; if (state.sound !== false && bg.fists >= Math.ceil(bgFistCount(bgT().alt))) cue.onTarget(); fistRedraw(); };
-    if (z) z.onclick = () => { bg.fists = 0; fistRedraw(); }; };
+    if (z) z.onclick = () => { bg.fists = 0; bg.fistAng = null; fistRedraw(); }; };
   bindFist();
   on('#bg-cant', () => go('eyes', { why: true }));
   on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('turn', { why: false }); });
