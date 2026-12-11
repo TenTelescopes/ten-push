@@ -5062,7 +5062,9 @@ const BG_JOURNEY = [['phone', 'Phone'], ['find', 'Find it'], ['scope', 'Telescop
 const BG_JICON = {
   phone: '<rect x="13" y="6" width="18" height="32" rx="4"/><path d="M19 10h6"/>',
   find: '<path d="M5 22Q22 6 39 22Q22 38 5 22Z"/><circle cx="22" cy="22" r="6"/><circle cx="22" cy="22" r="2" class="f"/>',
-  scope: '<path d="M8 30L30 12l4 5-22 18Z"/><path d="M19 27l-5 12M21 26l6 13"/><path d="M33 11l4-3"/>',
+  // Build 215 (asked for: the telescope icon "really sucks"; "try to make it look like a Skyward telescope"): an open
+  // truss: two rails between the top box (with the focuser) and the mirror cell, the side bearing wheel, on a tripod.
+  scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><path d="M29.5 13V9.5h4V13"/><circle cx="18.5" cy="19" r="5"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><path d="M18.5 26.5L12.5 39.5M18.5 26.5L24.5 39.5M18.5 26.5V39.5"/></g>',
   push: '<path d="M22 5l3.5 9.5L35 15l-7.5 6 2.5 10-8-5.5-8 5.5 2.5-10L9 15l9.5-.5Z"/>',
 };
 function bgJourney() {

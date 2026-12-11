@@ -1346,3 +1346,4 @@ html[data-theme="night"] .bgd-bar, html[data-theme="night"] .bgsky { filter: gra
 .bgrdf-pic { flex: none; width: 110px; } .bgrdf-pic .ra { margin: 0; }
 .bgrdfcard p { margin: 4px 0 8px; }
 .sunsafe.one { font-size: 13px; padding: 6px 10px; margin: 10px 0 6px; }
+.bgj svg { padding: 4px; stroke-width: 1.9; }   /* Build 215: icons a little larger in their circles */

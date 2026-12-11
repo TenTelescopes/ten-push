@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 215 (Dec 11): a telescope icon that suggests a Skyward
+- Asked: "Your telescope graphic really sucks", then "try to make it look like a Skyward telescope", "It can just be
+  suggestive of a Skyward." The beginner journey's "Telescope" icon (`BG_JICON.scope`) is now an open truss: two
+  rails between the top box (with the focuser) and the mirror cell, the side bearing wheel, on a tripod; tilted up.
+- All four journey icons sit a little larger in their circles (padding 4 px, stroke 1.9).
+- Checked in a 390-wide browser. Not on a phone.
+
 ## Build 214 (Dec 11): a more visual beginner home
 - Asked: "How can we make the beginner mode home screen look more interesting and attractive? It's all words right
   now." Bryan agreed to all five proposals.
