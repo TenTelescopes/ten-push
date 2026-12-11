@@ -723,6 +723,20 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 225 · Dec 11 — navigation audit
+
+Every screen was checked in both modes for a way back, a way forward and a way home.
+
+- **Beginner mode**
+  - Every step except the beginner home now starts with a row with "‹ Back" and "⌂ Beginner home". Before, the only way home mid-flow was tapping Back up to eight times, or leaving beginner mode.
+  - The top Back does what the step's own Back does. The four end screens without one now have one: Yay → Point, Aligned → Centre, Seen → Look, Ready for tonight → Phone on the telescope.
+  - The four stage chips (Get ready, Find it, The telescope, Push to it) are now buttons that start that stage, through the same `bgJump` the home journey uses. The current stage stays a plain label.
+- **Normal mode**
+  - All nine More screens return to More, the two overlays (sky check, backup) close, and the house button is visible on every tab and opens the start screen. All of that already worked.
+  - The guided-flow bar gets a "‹" to step back. It used to sit under the step's own overlay (sky and seeing checks), so Skip and ✕ couldn't be tapped. It now stays above it (`body.flowing`), and overlays start below it.
+- Test-only hooks `window.bgSet` and `window.bgStep` exist only with `?sim`.
+- Browser-checked only.
+
 ## Build 224 · Dec 11
 
 - Beginner "Look" step (after turning to face the target): the plain "About 2½ fists up" card is now a fist ladder you can tap (`bgFistCard`, `bgFistSVG`).

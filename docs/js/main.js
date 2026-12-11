@@ -5179,7 +5179,10 @@ function bgQuizIcon(k) {
 const bgFindChip = (n) => `<div class="bgsub">${['Turn', 'Look', 'Point'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // (`practiceEnd`: the practice run is over after "Find it"; the telescope step is not highlighted as next.)
-const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => `<span class="${i < n ? 'done' : i === n && !practiceEnd ? 'on' : ''}">${i < n ? '✓' : i + 1} ${t}</span>`).join('')}</div>`;
+// Build 225 (navigation audit): the four stage chips are buttons: tap one to start that stage (the current one stays put).
+const BG_CHIPK = ['phone', 'find', 'scope', 'push'];
+const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, lab = `${i < n ? '✓' : i + 1} ${t}`;
+  return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${i < n ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}">${lab}</button>`; }).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
@@ -5413,6 +5416,9 @@ function renderBeginner() {
       <div class="btnrow col">${all ? `<button class="primary" id="bg-observe">Pick your own targets in Observe</button><button id="bg-find">Find another easy one</button>` : `<button class="primary big" id="bg-find">Find the next one</button>`}<button id="bg-home">Beginner start</button></div>${leave}`;
   }
   bgMarkProgress(bg.step);
+  // Build 225 (navigation audit): every step but the beginner home starts with Back and Home, so nobody has to tap
+  // Back over and over, or scroll to the bottom, to get out.
+  if (bg.step !== 'home') h = `<div class="bgtop"><button class="mini" id="bg-topback">‹ Back</button><button class="mini" id="bg-tohome">⌂ Beginner home</button></div>${h}`;
   L.innerHTML = h;
   // Build 206 (asked for: the "I see it" button and other prompts "shouldn't be off the bottom of the screen" and
   // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom
@@ -5431,6 +5437,12 @@ function renderBeginner() {
   on('#bg-now', () => { bg.at = null; bg.list = bgList(); bg.i = 0; renderBeginner(); });
   on('#bg-rdfsolo', () => go('rdf', { rdf: 0, solo: true }));
   on('#bg-home', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
+  on('#bg-tohome', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, Math.max(0, bg.list.length - 1))); go('home', { done: null, why: false, pick: false, rdf: 0, solo: false, dayflow: false }); });
+  // The top Back does what the step's own Back does; the four end screens without one go to the step before them.
+  on('#bg-topback', () => { const b = $('#bg-back') || $('#bg-rdf-prev'); if (b) { b.click(); return; }
+    const prev = { yay: 'aim', aligned: 'center', seen: 'look', dayready: 'daydock' }[bg.step] || 'home';
+    go(prev, { done: null, hold: 0, why: false }); });
+  document.querySelectorAll('#launch [data-bgchip]').forEach((b) => b.onclick = () => bgJump(b.dataset.bgchip));
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
   const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); } };
   const bindFist = () => { const a = $('#bg-fist'), z = $('#bg-fist0');
@@ -6995,10 +7007,15 @@ function goActivity(d) {
 function flowStepDone(k) { if (flow && flow.steps[flow.i] === k) { if (k === 'check') { state.launch.check = false; save(); } flowNext(); return true; } return false; }
 function renderFlowBar() {
   const bar = $('#flowbar');
-  if (!flow || flow.i < 0 || flow.i >= flow.steps.length) { bar.classList.add('hidden'); return; }
+  if (!flow || flow.i < 0 || flow.i >= flow.steps.length) { bar.classList.add('hidden'); document.body.classList.remove('flowing'); return; }
   const k = flow.steps[flow.i], nextName = flow.i + 1 < flow.steps.length ? STEP_INFO[flow.steps[flow.i + 1]][0] : DEST_NAME[flow.dest] || 'Start';
-  bar.innerHTML = `<span>Step ${flow.i + 1} of ${flow.steps.length}: <b>${STEP_INFO[k][0]}</b></span><button id="fb-next" class="mini">Skip → ${esc(nextName)}</button><button id="fb-stop" class="mini" aria-label="Skip the rest">✕</button>`;
+  bar.innerHTML = `${flow.i > 0 ? '<button id="fb-prev" class="mini" aria-label="Back one step">‹</button>' : ''}<span>Step ${flow.i + 1} of ${flow.steps.length}: <b>${STEP_INFO[k][0]}</b></span><button id="fb-next" class="mini">Skip → ${esc(nextName)}</button><button id="fb-stop" class="mini" aria-label="Skip the rest">✕</button>`;
   bar.classList.remove('hidden');
+  // Build 225 (navigation audit): the bar stays above a step's own overlay (the sky and seeing checks used to cover it,
+  // so its buttons couldn't be tapped), and overlays start below it.
+  document.body.classList.add('flowing'); requestAnimationFrame(() => document.documentElement.style.setProperty('--fb-bottom', `${Math.round(bar.getBoundingClientRect().bottom)}px`));
+  // Build 225 (navigation audit): the guided set-up can step back as well as skip on.
+  if ($('#fb-prev')) $('#fb-prev').onclick = () => { closeDlg(); flow.i -= 2; flowNext(); };
   $('#fb-next').onclick = () => { if (k === 'check') { state.launch.check = false; save(); } flowNext(); };
   $('#fb-stop').onclick = () => { flow = null; renderFlowBar(); };
 }
@@ -7128,7 +7145,7 @@ const simGoto = (k, dAlt = 0, dAz = 0) => { const o = typeof k === 'string' ? sk
 function warmSensors() {
   if (warming || (sensors && sensors.started)) return;
   const s = SIM_URL ? new SimSensors() : new Sensors();
-  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; window.bgTarget = () => bgT(); window.simTarget = () => { refreshSky(true); const o = objByKey(state.target); return o && { alt: o.alt, az: o.az, label: o.label }; }; } return true; })
+  warming = s.start().then(() => { sensors = s; s.on(onSensor); sensorT0 = performance.now(); if (SIM_URL) { window.sim = s; window.simGoto = simGoto; window.bgTarget = () => bgT(); window.bgSet = (o) => { if (bg) { Object.assign(bg, o); renderBeginner(); } }; window.bgStep = () => bg && bg.step; window.simTarget = () => { refreshSky(true); const o = objByKey(state.target); return o && { alt: o.alt, az: o.az, label: o.label }; }; } return true; })
     .catch(() => false).finally(() => { warming = null; });
 }
 async function startSensors(sim) {

@@ -1396,3 +1396,12 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
   .bgfistsvg .fstar { animation: fistpop .5s ease-out; transform-box: fill-box; transform-origin: center; }
 }
 @keyframes fistpop { from { opacity: 0; } to { opacity: 1; } }
+
+/* Build 225: beginner top bar and tappable stage chips */
+.bgtop { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.bgsteps span, .bgsteps button { display: inline-flex; align-items: center; min-height: 32px; }
+.bgsteps button { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); background: none; min-height: 32px; width: auto; }
+.bgsteps button.done { color: var(--fg); }
+/* Build 225: the guided-flow bar stays tappable above a step's overlay */
+body.flowing #flowbar { position: relative; z-index: 11; }
+body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 10px); }
