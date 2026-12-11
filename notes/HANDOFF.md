@@ -723,6 +723,24 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 216 (Dec 11): the beginner home says what to do; the sky turns with you
+- Asked: "Should this image of the sky spin with the user? What is the pattern in the background? ... make sure the
+  user knows what they should be clicking on or doing with this screen", then, of the four step icons, "What are
+  they supposed to do with the information from this region?"
+- Panorama: with a working compass it is centred on where you face (the top edge when the phone is flat, the camera
+  when held up; smoothed, `bgPanoTick` every 200 ms) with a marker and "Facing north-east"; targets off to the side
+  show as "‹ Vega" / "Saturn ›" at the edges, stacked, and can be tapped. No compass: as before. Background stars
+  scattered at random and fainter (on a grid they read as a pattern). Labels kept inside the picture. Hints under it:
+  "Tap a star or planet to choose it." or "These will be up tonight." plus "Turn around: the picture turns with you."
+- With nothing up: a main button "Practice now for 5:53 PM", then "Or pick another time" over the dusk strip.
+  "Look again" is now "Check the sky again".
+- The four steps: "Four steps to your first find. Tap one to start there."; each is a button (`bgJump`): Phone (the
+  tray lesson), Find it (turn to face it), Telescope (in daylight the finder lineup and dock; at night the finder
+  question), Push to it (guided finds when aligned; otherwise a note, and at night the telescope steps). The first
+  step not done yet is ringed in gold with "Next". With nothing up, these practice for tonight's first time.
+- Checked in a 390-wide browser: morning and night, turning to NE and S, tapping each step. The night beginner run
+  and the daylight flow pass. Not on a phone.
+
 ## Build 215 (Dec 11): a telescope icon that suggests a Skyward
 - Asked: "Your telescope graphic really sucks", then "try to make it look like a Skyward telescope", "It can just be
   suggestive of a Skyward." The beginner journey's "Telescope" icon (`BG_JICON.scope`) is now an open truss: two

@@ -5034,27 +5034,35 @@ const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o
 
 /** A panorama of the sky: the ground and the compass points along the bottom, the targets as labelled dots at their
  *  height. Centred on the targets (a 240° view). `pick`: the index of the chosen one, which can be tapped to change. */
-function bgSkyPano(list, pick = -1, tappable = false) {
+function bgSkyPano(list, pick = -1, tappable = false, face = null) {
   if (!list.length) return '';
-  const W = 340, H = 150, HOR = 122, span = 240;
+  const W = 340, H = 150, HOR = 122, span = face == null ? 240 : 200;
   const R = Math.PI / 180, sx = list.reduce((a, o) => a + Math.sin(o.az * R), 0), cx = list.reduce((a, o) => a + Math.cos(o.az * R), 0);
-  const mid = ((Math.atan2(sx, cx) / R) + 360) % 360;
+  const mid = face != null ? face : ((Math.atan2(sx, cx) / R) + 360) % 360;   // Build 216: centred on where you face
   const X = (az) => W / 2 + ((((az - mid) % 360) + 540) % 360 - 180) * (W / span), Y = (alt) => HOR - alt * ((HOR - 14) / 90);
   const dirs = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]]
     .map(([n, a]) => [n, X(a)]).filter(([, x]) => x > 8 && x < W - 8);
   let ground = `M0 ${H}L0 ${HOR + 2}`;
   for (let x = 0; x <= W; x += 10) { const tree = (x * 37) % 90 < 22; ground += `L${x} ${HOR - (tree ? 6 + ((x * 13) % 7) : 1 + ((x * 7) % 3))}`; }
   ground += `L${W} ${H}Z`;
+  const off = (az) => Math.abs((((az - mid) % 360) + 540) % 360 - 180) > span / 2 - 6, stack = { l: 0, r: 0 };
   const dots = list.map((o, i) => {
+    if (off(o.az)) {   // Build 216: behind you or off to the side: an arrow at the edge, the way to turn
+      const right = ((((o.az - mid) % 360) + 540) % 360 - 180) > 0, x = right ? W - 6 : 6, y = HOR - 10 - 15 * stack[right ? 'r' : 'l']++, lab = esc(o.id === 'Moon' ? 'Moon' : o.label);
+      return `<g class="bgp-o bgp-edge${i === pick ? ' on' : ''}"${tappable ? ` data-bgi="${i}" role="button" tabindex="0"` : ''}><text x="${x}" y="${y}" class="bgp-lab ${right ? 'e' : 's'}">${right ? `${lab} ›` : `‹ ${lab}`}</text></g>`;
+    }
     const x = X(o.az), y = Y(o.alt), on = i === pick, r = o.id === 'Moon' ? 7 : o.planet ? 4 : 3;
     const lab = esc(o.id === 'Moon' ? 'Moon' : o.label), ly = y > 34 ? y - r - 6 : y + r + 14;
+    const hw = lab.length * 3.2 + 2, lx = Math.max(hw, Math.min(W - hw, x));   // Build 216: labels kept inside the picture
     return `<g class="bgp-o${on ? ' on' : ''}"${tappable ? ` data-bgi="${i}" role="button" tabindex="0" aria-label="${lab}"` : ''}>${on ? `<circle cx="${x}" cy="${y}" r="${r + 7}" class="bgp-ring"/>` : ''}
-      <circle cx="${x}" cy="${y}" r="${r}" class="bgp-dot${o.id === 'Moon' ? ' moon' : o.planet ? ' planet' : ''}"/><text x="${x}" y="${ly}" class="bgp-lab">${lab}</text>
+      <circle cx="${x}" cy="${y}" r="${r}" class="bgp-dot${o.id === 'Moon' ? ' moon' : o.planet ? ' planet' : ''}"/><text x="${lx}" y="${ly}" class="bgp-lab">${lab}</text>
       ${tappable ? `<circle cx="${x}" cy="${y}" r="18" fill="transparent"/>` : ''}</g>`;
   }).join('');
-  let stars = ''; for (let i = 0; i < 40; i++) stars += `<circle cx="${(i * 97) % W}" cy="${8 + ((i * 53) % (HOR - 16))}" r="${0.5 + (i % 3) * 0.35}" class="bgp-bg"/>`;
+  // Build 216: faint background stars scattered at random (seeded, so they don't jump); on a grid they read as a pattern
+  let stars = '', z = 11; const rnd = () => ((z = (z * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 45; i++) stars += `<circle cx="${(rnd() * W).toFixed(1)}" cy="${(6 + rnd() * (HOR - 14)).toFixed(1)}" r="${(0.35 + rnd() * 0.7).toFixed(2)}" class="bgp-bg"/>`;
   return `<svg class="bgpano" viewBox="0 0 ${W} ${H}" aria-hidden="${tappable ? 'false' : 'true'}">${stars}${dots}
-    <path d="${ground}" class="bgp-ground"/>${dirs.map(([n, x]) => `<text x="${x}" y="${HOR + 19}" class="bgp-dir">${n}</text>`).join('')}</svg>`;
+    <path d="${ground}" class="bgp-ground"/>${face != null ? `<path d="M${W / 2 - 5} ${HOR + 9}L${W / 2} ${HOR + 1}L${W / 2 + 5} ${HOR + 9}Z" class="bgp-you"/>` : ''}${dirs.map(([n, x]) => `<text x="${x}" y="${HOR + 19}" class="bgp-dir">${n}</text>`).join('')}</svg>`;
 }
 
 /** The beginner journey as four pictures joined by a path; each gets a ✓ once done (kept in state.bgProg). */
@@ -5067,10 +5075,36 @@ const BG_JICON = {
   scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><path d="M29.5 13V9.5h4V13"/><circle cx="18.5" cy="19" r="5"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><path d="M18.5 26.5L12.5 39.5M18.5 26.5L24.5 39.5M18.5 26.5V39.5"/></g>',
   push: '<path d="M22 5l3.5 9.5L35 15l-7.5 6 2.5 10-8-5.5-8 5.5 2.5-10L9 15l9.5-.5Z"/>',
 };
+// Build 216 (asked: "What are they supposed to do with this region?"): the steps say what they are, each can be
+// tapped to start there, and the next one not done yet is ringed.
 function bgJourney() {
-  const d = state.bgProg || {};
-  return `<div class="bgjour" aria-label="The steps">${BG_JOURNEY.map(([k, n], i) => `${i ? '<span class="bgj-line" aria-hidden="true"></span>' : ''}
-    <div class="bgj${d[k] ? ' done' : ''}"><svg viewBox="0 0 44 44" aria-hidden="true">${BG_JICON[k]}</svg>${d[k] ? '<span class="bgj-ok" aria-hidden="true">✓</span>' : ''}<span class="bgj-n">${n}</span></div>`).join('')}</div>`;
+  const d = state.bgProg || {}, next = (BG_JOURNEY.find(([k]) => !d[k]) || [])[0];
+  return `<div class="bgjour-cap">Four steps to your first find. Tap one to start there.</div>
+    <div class="bgjour">${BG_JOURNEY.map(([k, n], i) => `${i ? '<span class="bgj-line" aria-hidden="true"></span>' : ''}
+    <button class="bgj${d[k] ? ' done' : ''}${k === next ? ' next' : ''}" data-bgj="${k}"><svg viewBox="0 0 44 44" aria-hidden="true">${BG_JICON[k]}</svg>${d[k] ? '<span class="bgj-ok" aria-hidden="true">✓</span>' : ''}<span class="bgj-n">${k === next ? '<b>Next</b>' : ''}${n}</span></button>`).join('')}</div>`;
+}
+/** Start beginner mode at one of the four steps. With nothing up now, it practices for tonight's first time. */
+function bgJump(k) {
+  const day = sky.sunAlt() > -1;
+  const target = () => {
+    if (!bg.list.length) { const tm = bgPracticeTimes()[0]; if (tm) { bg.at = tm; bg.list = bgList(); bg.i = 0; } }
+    return bg.list[bg.i] || null;
+  };
+  initSound(); warmSensors();
+  if (k === 'scope' && day) { Object.assign(bg, { step: 'rdf', rdf: 0, solo: true, dayflow: true }); renderBeginner(); return; }
+  if (k === 'push') {
+    if (alignedNow()) { bgNextFind(); return; }
+    toast(day ? 'Pushing to targets comes at night, once the telescope is lined up on two stars.' : 'First the telescope: line it up on two stars.', 4200);
+    if (day) return; k = 'scope';
+  }
+  const t = target(); if (!t) { toast('Nothing easy to practice with right now. Try again later.', 3500); return; }
+  if (k === 'phone') Object.assign(bg, { step: 'tray', quiz: null, why: false });
+  else if (k === 'find') Object.assign(bg, { step: 'turn', done: null, why: false, cur: null, second: false });
+  else {
+    align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
+    state.ep = bgWideEp().k; save(); Object.assign(bg, { step: 'rdfq', cur: t.key, second: false, why: false, done: null, pick: false, rdf: 0 });
+  }
+  renderBeginner(); $('#gate').scrollTop = 0;
 }
 function bgMarkProgress(step) {
   const k = { turn: 'phone', yay: 'find', aligned: 'scope', dayready: 'scope' }[step] || (step === 'seen' && (bg.finds || []).length >= BG_FIND_GOAL ? 'push' : null);
@@ -5120,13 +5154,19 @@ function renderBeginner() {
     // Build 214: the sky as a picture. With targets up (now or at a practice time): those, tappable. With none up
     // yet: a preview of when it's dark.
     const preview = !bg.list.length && !bg.at && times.length ? bgTargets(times[0]).slice(0, 5) : [];
-    const panoHTML = bg.list.length ? `<div class="bgsky"><div class="bgsky-h">${bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now'}</div>${bgSkyPano(bg.list.slice(0, 5), bg.i, true)}</div>`
-      : preview.length ? `<div class="bgsky"><div class="bgsky-h">Tonight when it's dark (${esc(hm(times[0]))})</div>${bgSkyPano(preview)}</div>` : '';
+    // Build 216 (asked for: should it spin with the user; make sure they know what to tap): the panorama turns with
+    // the phone when the compass works, and each part says what to do.
+    bg.pano = bg.list.length ? { list: bg.list.slice(0, 5), pick: bg.i, tap: true } : preview.length ? { list: preview, pick: -1, tap: false } : null;
+    const panoHint = bg.list.length ? 'Tap a star or planet to choose it.' : 'These will be up tonight.';
+    const panoHTML = !bg.pano ? '' : `<div class="bgsky"><div class="bgsky-h"><span>${bg.list.length ? (bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now') : `Tonight when it's dark (${esc(hm(times[0]))})`}</span><span id="bg-facing" class="bgsky-f"></span></div>
+      <div id="bg-pano">${bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap)}</div><div class="bgsky-hint">${panoHint} <span id="bg-panohint"></span></div></div>`;
     const listHTML = !bg.list.length ? '' : `<div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
       <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
     const emptyLine = bg.list.length ? '' : bg.at ? `<p class="bgline">Nothing easy to practice with at ${hm(bg.at)}. Try another time.</p>`
       : `<p class="bgline"><b>${sun > -1 ? "Nothing's up yet." : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b> ${sun > -1 ? 'Practice now for tonight.' : sun > -10 && nt && nt.naut ? `Try again around ${hm(nt.naut)}.` : 'Try again in an hour.'}</p>`;
-    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="bgpractice"><b class="bgsec">${bg.at ? 'Practice for another time' : 'Practice for tonight'}</b>
+    const mainPractice = !bg.list.length && !bg.at && times.length;
+    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="bgpractice">${mainPractice ? `<div class="btnrow"><button class="primary big" data-bgat="${+times[0]}">Practice now for ${esc(hm(times[0]))}</button></div>` : ''}
+      <b class="bgsec">${mainPractice ? 'Or pick another time' : bg.at ? 'Practice for another time' : 'Practice for tonight'}</b>
       ${bgDusk(times, bg.at)}
       ${bg.at ? '<div class="btnrow"><button class="mini" id="bg-now">Back to right now</button></div>' : ''}</div>`;
     const rdfHTML = sun > -1 ? `<div class="card bgrdfcard"><div class="bgrdf-pic">${finderSVG()}</div><div><b>Line up the red-dot finder</b><p class="small">Daylight is the best time: use a treetop or chimney far away.</p><button class="primary" id="bg-rdfsolo">Do it now</button></div></div>` : '';
@@ -5136,7 +5176,7 @@ function renderBeginner() {
       ${panoHTML}${emptyLine}
       ${bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}
       ${listHTML}${practiceHTML}${rdfHTML}${sunShort}
-      ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again" class="mini">Look again</button></div>' : ''}
+      ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again" class="mini">Check the sky again</button></div>' : ''}
       ${leave}`;
   } else if (bg.step === 'eyes') {
     // Build 189: straight after facing it, "look up" is the one big instruction; Face/Look cards only when they
@@ -5342,6 +5382,8 @@ function renderBeginner() {
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
   on('#bg-leave', () => { state.beginner = false; save(); bg = null; bgStop(); renderLaunch(); $('#gate').scrollTop = 0; toast('Beginner mode is off. Turn it back on from the start screen.'); });
   L.querySelectorAll('[data-bgi]').forEach((b) => b.onclick = () => { bg.i = +b.dataset.bgi; renderBeginner(); });
+  L.querySelectorAll('[data-bgj]').forEach((b) => b.onclick = () => bgJump(b.dataset.bgj));
+  { const pn = $('#bg-pano', L); if (pn) pn.onclick = (e) => { const g = e.target.closest('[data-bgi]'); if (g) { bg.i = +g.dataset.bgi; renderBeginner(); } }; }
   on('#bg-go', () => { initSound(); warmSensors(); go('tray', { quiz: null, why: false }); });
   on('#bg-again', () => { bg = null; renderBeginner(); });
   L.querySelectorAll('[data-bgat]').forEach((b) => b.onclick = () => { bg.at = new Date(+b.dataset.bgat); bg.list = bgList(); bg.i = 0; renderBeginner(); });
@@ -5525,7 +5567,7 @@ function bgFound(how, ph) {
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'daydock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && bg.step === 'home' && bg.pano) { bgTimer = setInterval(bgPanoTick, 200); bgPanoTick(); return; } if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'daydock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
 /**
  * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
@@ -5629,6 +5671,19 @@ function bgPushTick(t, el) {
   if (bg.okN >= 12) { cue.onTarget(); tick(); bgStop(); Object.assign(bg, { step: 'look', okN: 0 }); renderBeginner(); $('#gate').scrollTop = 0; return; }
   say(sep < inEp ? 'Hold it there…' : sep < 5 ? `Nearly there: a little ${dir || 'more'}` : off ? `Push ${dir || 'a little'}` : `Turn around: ${name} is behind you`,
     sep < inEp ? 'Keep the telescope still for a moment.' : `${sep < 10 ? sep.toFixed(1) : Math.round(sep)}° to go`, sep < 5 ? 'near' : '');
+}
+/** Build 216: the home panorama turns with the phone: centred on the way the top edge points (flat) or the way the
+ *  camera looks (held up), smoothed; still when there is no compass. */
+function bgPanoTick() {
+  const box = $('#bg-pano'); if (!box || !bg || bg.step !== 'home' || !bg.pano) return;
+  const ph = bgPhone(), az = ph && ph.compass ? (ph.tilt < 50 ? ph.top.az : ph.back.az) : null;
+  if (az == null) return;
+  const prev = bg.face == null ? az : bg.face, d = ((((az - prev) % 360) + 540) % 360) - 180;
+  bg.face = wrap360(prev + d * 0.35);
+  if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5) return;
+  box._f = bg.face; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face);
+  const f = $('#bg-facing'); if (f) f.textContent = `Facing ${bgDir(bg.face)}`;
+  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'Turn around: the picture turns with you.';
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
