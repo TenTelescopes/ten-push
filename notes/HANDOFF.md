@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 222 · Dec 11
+
+- Beginner home sky picture: the ⊕ now always follows the phone's top edge. Past about 50° of tilt it used to switch to the camera direction, which sent it below the horizon whenever the top edge was raised above about 45° (reported on a phone). Near straight up (above 70°) the picture keeps its last facing, since the top edge's compass direction means nothing there.
+- Hint now says "The ⊕ is where the top edge of your phone points".
+- Browser-checked only (sim: top edge at 5–85° facing west, ⊕ climbs steadily, stays facing west).
+- Xcode Cloud: added `ios/App/ci_scripts/ci_post_clone.sh` (installs Node with Homebrew, `npm ci`, `npm run ios:sync`). Every Xcode Cloud build had failed because node_modules (where CapApp-SPM finds Capacitor) and ios/App/App/public are not in the repo. The same steps were checked on a fresh clone on Linux; not yet run on Xcode Cloud itself.
+
 ## Build 221 · Dec 11
 
 - Daylight "Put your phone on the telescope" no longer traps you. It used to assume the far-off thing was 2° up, so a phone reading 38° (a tall tree nearby) was refused with no way on. In daylight the phone's own reading now stands in for the height, and only the way the phone lies in the holder is checked.

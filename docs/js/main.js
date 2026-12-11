@@ -5689,8 +5689,11 @@ function bgPushTick(t, el) {
  *  camera looks (held up), smoothed; still when there is no compass. */
 function bgPanoTick() {
   const box = $('#bg-pano'); if (!box || !bg || bg.step !== 'home' || !bg.pano) return;
-  const ph = bgPhone(), az = ph && ph.compass ? (ph.tilt < 50 ? ph.top.az : ph.back.az) : null;
-  const alt = ph ? (ph.tilt < 50 ? ph.top.alt : ph.back.alt) : null;
+  // Build 222: the ⊕ always follows the phone's top edge, the way it sits on the telescope. (It used to switch to the
+  // camera past 50° of tilt, which sent it below the horizon when the top edge was raised.) Near straight up the top
+  // edge's compass direction means nothing, so the picture keeps its last facing there.
+  const ph = bgPhone(), az = ph && ph.compass ? (ph.top.alt < 70 || bg.face == null ? ph.top.az : bg.face) : null;
+  const alt = ph ? ph.top.alt : null;
   // Build 217 (the picture didn't turn on Bryan's phone): start the motion sensors from here too (opening the app
   // straight into beginner mode skips the tap that started them); if the phone wants a tap to allow them, say so.
   if (az == null) {
@@ -5706,7 +5709,7 @@ function bgPanoTick() {
   if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5 && Math.abs(bg.aim - box._a) < 1.5) return;
   box._f = bg.face; box._a = bg.aim; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face, bg.aim);
   const f = $('#bg-facing'); if (f) f.textContent = `Facing ${bgDir(bg.face)}`;
-  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'The ⊕ is where your phone points: turn and tip it to look around.';
+  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'The ⊕ is where the top edge of your phone points: turn and tip it to look around.';
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
