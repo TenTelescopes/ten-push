@@ -4968,66 +4968,36 @@ const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
 // out. Each tap stacks one more fist up the sky; at the right count the star appears where it will be. No sensors
 // needed, so it works the same in daylight.
 function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 * 2) / 2)); }
-// Build 226 (the first drawing was too crude): a person in profile with a straight arm and a closed fist (knuckles,
-// curled fingers, thumb). Each tap swings the arm up one fist, and a faint ghost fist stays where it was. The swing
-// is an SVG animation from the previous angle (none with Reduce Motion).
-const FIST_D = 'M-12 -9Q-12 -13 -7 -13L6 -13Q11 -13 11 -9.5Q14.5 -6.7 11 -3.9Q14.5 -1.1 11 1.7Q14.5 4.5 11 7.3Q14.5 10.1 11 12.6Q9.5 13.6 5 13.6L-7 13.6Q-12 13.6 -12 9Z';
-const FIST_IN = '<path d="M4.5 -3.9H11M4.5 1.7H11M4.5 7.3H11" class="fcrease"/><path d="M-7 -5.5Q1 -9.5 9.5 -8.2" class="fthumb"/>';
-function bgFistAng(k, need, half) { return half && k === need - 1 ? k * 10 : k * 10 + 5; }
-// Build 227 (the arm was far too long, with no elbow): about three heads long, an upper arm and a forearm with a
-// slight bend and an elbow, a T-shirt sleeve at the shoulder, and the fist scaled to match (a fist at arm's length
-// covers about 10°, so its height is R × tan 10°).
-const FIST_E = [60, 161], FIST_SH = [49, 192], FIST_R = 100, FIST_K = 0.66;
-const fistAt = (x, y, a, cls) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-a).toFixed(1)}) scale(${FIST_K})">${cls === 'ffist' ? `<path d="${FIST_D}" class="fsolid"/>` : ''}<path d="${FIST_D}" class="${cls}"/>${cls === 'ffist' ? FIST_IN : ''}</g>`;
-/** Arm from the shoulder to a fist held `a` degrees up, measured from the eye (the fist faces along that line). */
-function bgArmSVG(a) {
-  const c = Math.cos(a * D2R), s = Math.sin(a * D2R), F = [FIST_E[0] + FIST_R * c, FIST_E[1] - FIST_R * s];
-  const W = [F[0] - 7.5 * c, F[1] + 7.5 * s], v = [W[0] - FIST_SH[0], W[1] - FIST_SH[1]], L = Math.hypot(v[0], v[1]);
-  const u = [v[0] / L, v[1] / L], n = [-u[1], u[0]];                         // n points to the underside of the arm
-  const at = (o, along, side) => [o[0] + u[0] * along + n[0] * side, o[1] + u[1] * along + n[1] * side];
-  const El = at(FIST_SH, L * 0.5, 3.2), f = (q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
-  const arm = `M${f(at(FIST_SH, 0, -8.6))}Q${f(at(FIST_SH, L * 0.3, -8.4))} ${f(at(El, 0, -6.6))}L${f(at(W, 0, -4.6))}Q${f(at(W, 1.6, 0))} ${f(at(W, 0, 4.8))}`
-    + `L${f(at(El, 5, 6.6))}Q${f(at(El, 0, 10))} ${f(at(El, -5, 7.4))}Q${f(at(FIST_SH, L * 0.25, 9.6))} ${f(at(FIST_SH, 0, 9.4))}Z`;
-  // The sleeve: from the top of the shoulder, along the upper arm to a hem, and back to the armpit.
-  const sl = `M${f(at(FIST_SH, -8, -10))}Q${f(at(FIST_SH, 4, -11.5))} ${f(at(FIST_SH, 17, -10))}Q${f(at(FIST_SH, 19.5, 0))} ${f(at(FIST_SH, 16, 11))}L${f(at(FIST_SH, -3, 11))}Q${f(at(FIST_SH, -14, 2))} ${f(at(FIST_SH, -8, -10))}Z`;
-  return `<path d="${arm}" class="fsolid"/><path d="${arm}" class="farm"/><path d="${sl}" class="fsolid"/><path d="${sl}" class="fsleeve"/>${fistAt(F[0], F[1], a, 'ffist')}`;
-}
-function bgFistSVG(t, n) {
-  const E = FIST_E, R = FIST_R, f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, half = f !== need;
-  const p = Math.min(n, need - 1), ang = bgFistAng(p, need, half);
-  const prev = bg.fistAng == null ? ang : bg.fistAng; bg.fistAng = ang;
-  let ghosts = '';
-  for (let k = 0; k < p; k++) { const a = bgFistAng(k, need, half), c = Math.cos(a * D2R), s = Math.sin(a * D2R);
-    ghosts += fistAt(E[0] + R * c, E[1] - R * s, a, 'fghost'); }
-  const pt = (a, r) => [E[0] + r * Math.cos(a * D2R), E[1] - r * Math.sin(a * D2R)];
-  const [sx, sy] = pt(t.alt, R + 30), y0 = Math.floor(Math.min(E[1] - (R + 30) * Math.sin(Math.min(90, t.alt) * D2R) - 38, E[1] - 62));
-  return `<svg viewBox="4 ${y0} 236 ${226 - y0}" class="bgfistsvg" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
-    <path d="M${pt(0, R + 18).join(' ')}A${R + 18} ${R + 18} 0 0 0 ${pt(90, R + 18).join(' ')}" class="fsky"/>
-    <line x1="4" y1="${E[1]}" x2="240" y2="${E[1]}" class="fhor"/><text x="236" y="${E[1] + 15}" text-anchor="end" class="flab">horizon (eye level)</text>
-    <path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fsolid"/><path d="M12 226C12 206 20 192 34 189L52 186Q62 188 62 200L60 226Z" class="fbody"/>
-    <path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fsolid"/><path d="M37 162Q37 148 50 148Q62 148 63 160L66 167Q66 169 63 169L62 176Q61 181 55 181L50 181L48 189L38 189L39 179Q34 174 37 162Z" class="fbody"/><circle cx="58.5" cy="160.5" r="1.4" class="feye"/>
-    ${ghosts}
-    <g class="farmg" data-a="${ang}" data-from="${prev}">${bgArmSVG(ang)}</g>
-    ${done ? `<g class="fstar" transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="13" class="fglow"/><path d="M0-8 2.4-2.4 8 0 2.4 2.4 0 8-2.4 2.4-8 0-2.4-2.4Z"/><text x="0" y="-17" text-anchor="middle">${esc(bgNameC(t))}</text></g>` : ''}
-  </svg>`;
-}
-/** Swing the arm from its last angle to the new one (skipped with Reduce Motion). */
-function bgFistSwing(root) {
-  const g = root && root.querySelector('.farmg'); if (!g) return;
-  const a1 = +g.dataset.a, a0 = +g.dataset.from; if (a0 === a1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now(), D = 600;
-  const step = (now) => { const u = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - u, 3); g.innerHTML = bgArmSVG(a0 + (a1 - a0) * e); if (u < 1 && g.isConnected) requestAnimationFrame(step); };
-  g.innerHTML = bgArmSVG(a0); requestAnimationFrame(step);
+// Build 228 (Bryan's own animation: a kid in a hoodie raising a fist, one fist per frame, ghost fists left behind):
+// eight frames, each split into an outline mask and a fist mask (media/art/fist-extract.py), coloured by the theme so
+// they turn red at night. Frame p has the fist at position p; ghosts are the earlier frames' fists, drawn faint.
+// FIST_ART: each frame's fist centre x and top y, in the 439 px frame.
+const FIST_ART = [[325.5, 316], [309.2, 269], [298.8, 235], [284.7, 196], [271.9, 153], [253.3, 115], [245.7, 77], [230.7, 38]], FIST_PX = 439, FIST_HOR = 353;
+const fistLayer = (k, kind, cls = '') => { const u = `url(img/fist/${kind === 'g' ? 'f' : kind}${k}.png)`; return `<i class="fa fa-${kind}${cls}" style="-webkit-mask-image:${u};mask-image:${u}"></i>`; };
+function bgFistArt(t, n) {
+  const f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, p = Math.min(n, need - 1, 7);
+  const prev = bg.fistFrame == null ? p : bg.fistFrame; bg.fistFrame = p;
+  // Crop: never above the head (y 150), keep room for the star over the top fist, and trim the torso below the horizon.
+  const topY = Math.max(0, Math.min(146, FIST_ART[Math.min(need - 1, 7)][1] - 52)), botY = 405, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
+  let g = ''; for (let k = 0; k < p; k++) g += fistLayer(k, 'g');
+  const swap = prev !== p && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [sx, sy] = FIST_ART[p];
+  return `<div class="fistart" style="aspect-ratio:${FIST_PX} / ${botY - topY}" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
+    <div class="fa-frame" style="top:${(-topY / (botY - topY) * 100).toFixed(3)}%">
+      ${g}${swap ? fistLayer(prev, 'l', ' out') + fistLayer(prev, 'f', ' out') : ''}${fistLayer(p, 'l', swap ? ' in' : '')}${fistLayer(p, 'f', swap ? ' in' : '')}
+      <span class="fa-hor" style="top:${pc(FIST_HOR)}">horizon</span>
+      ${done ? `<span class="fa-star" style="left:${pc(sx)};top:${pc(sy - 8)}"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9 2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z"/></svg>${esc(bgNameC(t))}</span>` : ''}
+    </div></div>`;
 }
 function bgFistCard(t) {
-  if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; bg.fistAng = null; }
+  if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; bg.fistFrame = null; }
   const f = bgFistCount(t.alt), need = Math.ceil(f), n = bg.fists || 0, done = n >= need, half = f !== need, lastHalf = half && n === need - 1;
   const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} just above your top fist.`
     : n === 0 ? 'Stretch your arm out straight and rest the bottom of your fist on the horizon.'
     : lastHalf ? 'Now move your fist up just half its height.' : `Move your fist up so it sits just on top of where it was (the faint one). That's fist ${n + 1}.`;
   const btn = n === 0 ? 'My fist is on the horizon' : lastHalf ? 'Moved it up half a fist' : `Fist ${n + 1} is on top`;
   return `<div class="card bglookup bgfist" id="bg-fistcard"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b>
-    ${bgFistSVG(t, n)}<p class="small" aria-live="polite">${say}</p>
+    ${bgFistArt(t, n)}<p class="small" aria-live="polite">${say}</p>
     <div class="btnrow">${done ? '<button class="mini" id="bg-fist0">Count again</button>' : `<button class="primary" id="bg-fist">${btn}</button>`}</div></div>`;
 }
 function bgFists(alt) {
@@ -5487,10 +5457,10 @@ function renderBeginner() {
     go(prev, { done: null, hold: 0, why: false }); });
   document.querySelectorAll('#launch [data-bgchip]').forEach((b) => b.onclick = () => bgJump(b.dataset.bgchip));
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); bgFistSwing($('#bg-fistcard')); } };
+  const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); } };
   const bindFist = () => { const a = $('#bg-fist'), z = $('#bg-fist0');
     if (a) a.onclick = () => { bg.fists = (bg.fists || 0) + 1; if (state.sound !== false && bg.fists >= Math.ceil(bgFistCount(bgT().alt))) cue.onTarget(); fistRedraw(); };
-    if (z) z.onclick = () => { bg.fists = 0; bg.fistAng = null; fistRedraw(); }; };
+    if (z) z.onclick = () => { bg.fists = 0; bg.fistFrame = null; fistRedraw(); }; };
   bindFist();
   on('#bg-cant', () => go('eyes', { why: true }));
   on('#bg-other', () => { bg.i = (bg.i + 1) % bg.list.length; go('turn', { why: false }); });

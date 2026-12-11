@@ -1377,27 +1377,24 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .fig8.warn { border-color: var(--hi); }
 .fig8.warn .f8acc { color: var(--hi); }
 
-/* Build 224/226: fist ladder on the Look step */
-.bgfistsvg { display: block; width: 100%; max-width: 360px; margin: 8px auto 2px; }
-.bgfistsvg .fsky { fill: none; stroke: var(--line); stroke-dasharray: 2 5; }
-.bgfistsvg .fhor { stroke: var(--dim); stroke-width: 1.5; }
-.bgfistsvg .flab { fill: var(--dim); font-size: 11px; }
-.bgfistsvg .fbody { fill: var(--panel); stroke: var(--dim); stroke-width: 1.6; stroke-linejoin: round; }
-.bgfistsvg .farm { fill: var(--panel); stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; }
-.bgfistsvg .ffist { fill: var(--panel); stroke: var(--hi); stroke-width: 2.6; stroke-linejoin: round; }
-.bgfistsvg .fcrease, .bgfistsvg .fthumb { fill: none; stroke: var(--hi); stroke-width: 1.8; stroke-linecap: round; }
-.bgfistsvg .feye { fill: var(--dim); }
-.bgfistsvg .fsolid { fill: var(--bg); stroke: none; }
-.bgfistsvg .fsleeve { fill: var(--panel); stroke: var(--dim); stroke-width: 1.5; stroke-linejoin: round; }
-.bgfistsvg .fghost { fill: none; stroke: var(--hi); stroke-width: 2; opacity: .38; stroke-linejoin: round; }
-.bgfistsvg .fstar path { fill: var(--hi); }
-.bgfistsvg .fstar .fglow { fill: var(--glow); }
-.bgfistsvg .fstar text { fill: var(--hi); font-size: 14px; font-weight: 700; }
+/* Build 228: fist ladder on the Look step, from Bryan's animation (masks coloured by the theme) */
+.fistart { position: relative; width: 100%; max-width: 340px; margin: 6px auto 2px; overflow: hidden; }
+.fa-frame { position: absolute; left: 0; width: 100%; aspect-ratio: 1; }
+.fa { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.fa-l { background: var(--dim); }
+.fa-f { background: var(--hi); }
+.fa-g { background: var(--hi); opacity: .35; }
+.fa-hor { position: absolute; right: 2%; transform: translateY(-120%); font-size: 11px; color: var(--dim); }
+.fa-star { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; color: var(--hi); font-weight: 700; font-size: 13px; line-height: 1.1; }
+.fa-star svg { width: 24px; height: 24px; fill: var(--hi); filter: drop-shadow(0 0 6px var(--hi)); order: 2; }
+.fa-star { flex-direction: column-reverse; }
 .bgfist .btnrow { margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {
-  .bgfistsvg .fghost { animation: fistpop .6s ease-out; }
-  .bgfistsvg .fstar { animation: fistpop .5s ease-out; }
+  .fa.in { animation: fistpop .35s ease-out both; }
+  .fa.out { animation: fistout .35s ease-out both; }
+  .fa-star { animation: fistpop .5s ease-out; }
 }
+@keyframes fistout { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fistpop { from { opacity: 0; } to { opacity: 1; } }
 
 /* Build 225: beginner top bar and tappable stage chips */

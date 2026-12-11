@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 228 · Dec 11
+
+- **Fist ladder art, from Bryan's animation** (`media/art/fist-raising-reference.gif`, 8 frames: a kid in a hoodie raising a fist one position per frame, with ghost fists left behind).
+  - Each frame is split by `media/art/fist-extract.py` into an outline mask (`docs/img/fist/lN.png`) and a fist mask (`fN.png`). Stars and the GIF's own ghost fists are dropped; 168 KB in all.
+  - The masks are coloured by the theme (outline `--dim`, fist `--hi`), so the art follows day and night colours.
+  - Ghost fists are the earlier frames' fist masks at 35%, and frame p shows the fist at position p.
+  - New frames cross-fade in over 0.35 s (none with Reduce Motion).
+  - The picture is cropped from just above the head (or above the top fist for high targets) down to a little below the horizon.
+  - The star sits over the top fist, with its name.
+- The SVG figure from Builds 226–227 is removed. The 16 PNGs are added to `sw.js` for offline use.
+- Browser-checked in day colours only; night colours not checked.
+
 ## Build 227 · Dec 11
 
 - **Fist ladder figure, third try** (the arm was far too long, with no elbow).
