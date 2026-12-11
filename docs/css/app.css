@@ -1297,3 +1297,9 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .ra-t3 { fill: var(--hi); font-size: 14px; font-weight: 700; text-anchor: middle; }
 .ra-t3.l { text-anchor: start; }
 .ra-open { fill: #05070f; stroke: currentColor; stroke-width: 1.5; }
+/* Build 210: Bryan's Skyward-with-phone drawing, traced (rdfart.js dockSVG) */
+.ra-dock { max-width: 300px; }
+.ra-scr { fill: var(--hi); opacity: .28; }
+.ra-arrowb { stroke-width: 6; stroke-dasharray: 12 9; }
+.ra-t4 { fill: var(--hi); font-size: 32px; font-weight: 700; }
+.ra-sil { fill: #05070f; } html[data-theme="night"] .ra-sil { fill: #000; }

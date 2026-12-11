@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 210 (Dec 10): Bryan's own drawing of the phone in the dock
+- Bryan sent a line drawing of a Skyward with the phone in its dock: "This is much more representative of a phone in
+  a phone dock of a skyward telescope". The original is kept at media/art/skyward-phone-dock-drawing.png.
+- `dockSVG()` now traces it (OpenCV contours at 700 px wide; lines brighter than 95 of 255; the phone's filled screen
+  as its own path; a silhouette of the whole telescope from the closed, hole-filled outline, so background stars don't
+  show through). Theme colours only: lines `--fg`, screen `--hi` at 28%, silhouette near-black (black at night).
+  Arrow parallel to the tube and "top edge toward the sky end" in the empty top-left corner. About 35 KB of paths.
+- Replaces the Build 209 drawing. Checked in a 390-wide browser in the daylight dock step. Not on a phone.
+
 ## Build 209 (Dec 10): the dock drawing looks like a Skyward
 - Asked for: "Do you not know what our telescopes look like? Acquaint yourself with a Skyward 150 or a Skyward 200
   with the phone dock on it. Make this look like that. Maybe choose a slightly different angle too."
