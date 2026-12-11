@@ -2307,7 +2307,7 @@ function renderAlign() {
       <p style="margin:2px 0">${esc(cap1(starHelp(s)))}. Look ${esc(whereWords(s.alt, s.az))}.</p>
       <div class="alguide" id="a-guide" aria-live="polite"><svg viewBox="0 0 100 100" class="alarrow" id="a-arrow" aria-hidden="true"><path class="ar" d="M50 6 L84 46 L62 46 L62 94 L38 94 L38 46 L16 46 Z"/><g class="ok"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="8"/></g></svg><div><div class="algbig" id="a-live">Waiting for sensors…</div><div class="small" id="a-sub">${esc(s.label)}</div></div></div>
       <canvas id="a-chart" class="chart" width="600" height="600"></canvas>
-      ${done === 0 ? finderHowHTML(s.label, !profile().finder, 'a-finck') : ''}
+      ${done === 0 ? fig8HTML('a-fig8') + finderHowHTML(s.label, !profile().finder, 'a-finck') : ''}
       <p class="muted small">Get it in the red-dot finder first, then centre it in the eyepiece and tap <b>${esc(s.label)} is centred</b>. Not sure it's the right star? Tap <b>Different star</b>.</p>`;
   } else if (done >= need) {
     assistHTML = `<div class="card"><b>✓ Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')}.</b>
@@ -5165,7 +5165,7 @@ function renderBeginner() {
     const panoHint = bg.list.length ? 'Tap a star or planet to choose it.' : 'These will be up tonight.';
     const panoHTML = !bg.pano ? '' : `<div class="bgsky"><div class="bgsky-h"><span>${bg.list.length ? (bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now') : `Tonight when it's dark (${esc(hm(times[0]))})`}</span><span id="bg-facing" class="bgsky-f"></span></div>
       <div id="bg-pano">${bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap)}</div><div class="bgsky-hint">${panoHint} <span id="bg-panohint"></span></div>
-      <div class="bgsky-note">A rough guide to the sky. For aiming the telescope, use Observe.</div></div>`;
+      <div class="bgsky-note">A rough guide to the sky. For aiming the telescope, use Observe.</div></div>${fig8HTML('bg-fig8')}`;
     const listHTML = !bg.list.length ? '' : `<div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
       <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
     const emptyLine = bg.list.length ? '' : bg.at ? `<p class="bgline">Nothing easy to practice with at ${hm(bg.at)}. Try another time.</p>`
@@ -5224,7 +5224,8 @@ function renderBeginner() {
     h = `${bgStepChip(1)}${bgFindChip(0)}<h2>Turn to face ${bgName(t)}</h2>
       <p class="bglead">${bg.at ? `Tonight at ${hm(bg.at)}, ${bgName(t)} will be` : `${bgNameC(t)} is`} in the <b>${bgDir(t.az)}</b>. Keep the phone flat and turn your whole body slowly, like a compass needle, until the arrow points straight ahead: then you're facing ${bgName(t)}.</p>
       <div id="bg-live" class="bglive"></div>
-      <p class="muted small">Does the direction look wrong? Phone compasses get confused indoors and near metal, cars or speakers. Check against the iPhone's Compass app, or step outside.</p>
+      ${fig8HTML('bg-fig8t')}
+      <p class="muted small">Still looks wrong? Phone compasses get confused indoors and near metal, cars or speakers. Check against the iPhone's Compass app, or step outside.</p>
       <div class="btnrow"><button class="primary big" id="bg-faced">I'm facing ${bgName(t)}</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'aim') {
@@ -5687,6 +5688,27 @@ function bgPushTick(t, el) {
 }
 /** Build 216: the home panorama turns with the phone: centred on the way the top edge points (flat) or the way the
  *  camera looks (held up), smoothed; still when there is no compass. */
+// Build 223 (asked for): encourage a big, slow figure 8 around the head, which gets the phone's compass and motion
+// sensors working well. A small looping drawing shows it (a still picture with Reduce Motion), and the line under it
+// reads the iPhone's own compass accuracy when the phone reports one.
+const FIG8_PATH = 'M60 34C80 4 114 4 114 34S80 64 60 34C40 4 6 4 6 34S40 64 60 34Z';
+function fig8HTML(id = 'fig8') {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = '<rect x="-5" y="-8" width="10" height="16" rx="2.4" class="f8ph"/>';
+  return `<div class="fig8" id="${id}"><svg viewBox="0 0 120 78" aria-hidden="true">
+      <path d="M38 78c2-12 11-18 22-18s20 6 22 18" class="f8body"/><circle cx="60" cy="40" r="11" class="f8body"/>
+      <path d="${FIG8_PATH}" class="f8path"/>
+      ${still ? `<g transform="translate(114 34)">${phone}</g>` : `<g>${phone}<animateMotion dur="5s" repeatCount="indefinite" rotate="auto" path="${FIG8_PATH}"/></g>`}</svg>
+    <div><b>Wake up the compass</b><p class="small">Hold the phone out and sweep it in a big, slow figure 8 around your head, two or three times. Do it outside, away from cars and metal.</p><p class="small f8acc"></p></div></div>`;
+}
+setInterval(() => { if (document.querySelector('.fig8')) fig8Tick(); }, 1000);
+function fig8Tick() {
+  const acc = sensors && sensors.compassAccuracy;
+  document.querySelectorAll('.fig8 .f8acc').forEach((e) => {
+    e.textContent = acc == null ? '' : acc < 0 ? 'The compass needs this now.' : acc <= 10 ? `Compass looks good (±${Math.round(acc)}°).` : `Compass is unsure (±${Math.round(acc)}°): try the figure 8.`;
+    e.closest('.fig8').classList.toggle('warn', acc != null && (acc < 0 || acc > 15));
+  });
+}
 function bgPanoTick() {
   const box = $('#bg-pano'); if (!box || !bg || bg.step !== 'home' || !bg.pano) return;
   // Build 222: the ⊕ always follows the phone's top edge, the way it sits on the telescope. (It used to switch to the
@@ -5700,7 +5722,7 @@ function bgPanoTick() {
     if (!sensors || !sensors.started) warmSensors();
     bg.panoWait = (bg.panoWait || 0) + 1;
     const hint = $('#bg-panohint');
-    if (hint && bg.panoWait > 12) hint.innerHTML = !sensors || !sensors.fresh() ? '<button class="linkish" id="bg-panoallow">Tap here so the picture turns with you</button>' : 'The compass is still settling: move the phone in a slow figure 8.';
+    if (hint && bg.panoWait > 12) hint.innerHTML = !sensors || !sensors.fresh() ? '<button class="linkish" id="bg-panoallow">Tap here so the picture turns with you</button>' : 'The compass is still settling: sweep the phone in a big, slow figure 8 around your head.';
     const al = $('#bg-panoallow'); if (al && !al.onclick) al.onclick = () => { sensors = null; warmSensors(); hint.textContent = 'Starting the compass…'; bg.panoWait = 0; };
     return;
   }

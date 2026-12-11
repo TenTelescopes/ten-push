@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 223 · Dec 11
+
+- New "Wake up the compass" tip (`fig8HTML`, `fig8Tick`): a small looping drawing of a phone sweeping a figure 8 around a head (a still picture with Reduce Motion), and the words "Hold the phone out and sweep it in a big, slow figure 8 around your head, two or three times."
+- It shows on the beginner home under the sky picture, on the "Turn to face" step, and on the first alignment star in Observe.
+- When the iPhone reports its compass accuracy, a line under it says "Compass looks good (±N°)" or "Compass is unsure (±N°): try the figure 8", and the card is outlined when it's worse than ±15°.
+- Theme colours only, so it turns red in night mode.
+- Browser-checked only (the accuracy reading was simulated).
+
 ## Build 222 · Dec 11
 
 - Beginner home sky picture: the ⊕ now always follows the phone's top edge. Past about 50° of tilt it used to switch to the camera direction, which sent it below the horizon whenever the top edge was raised above about 45° (reported on a phone). Near straight up (above 70°) the picture keeps its last facing, since the top edge's compass direction means nothing there.
