@@ -723,6 +723,22 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 214 (Dec 11): a more visual beginner home
+- Asked: "How can we make the beginner mode home screen look more interesting and attractive? It's all words right
+  now." Bryan agreed to all five proposals.
+- `bgJourney()`: the four steps as pictures (phone, eye, telescope, star) joined by a dotted path; each gets a green ✓
+  once done, kept in `state.bgProg` (`bgMarkProgress`: phone at "turn", find at "yay", scope at "aligned" or
+  "dayready", push after three finds). Replaces the intro paragraph.
+- `bgSkyPano()`: a panorama of the sky (240° centred on the targets): ground with trees, the compass points, the
+  targets as labelled dots at their height; the chosen one ringed, tap a dot to choose it. Shows the targets now or at
+  the practice time; with nothing up, a preview of when it's dark. Replaces the "Nothing easy is up" card (now one line).
+- `bgDusk()`: practice times as dots on a strip shading from daylight through sunset into the dark, with sunset and
+  "Dark" marked. Replaces the three buttons and the practice paragraph.
+- The red-dot finder card shows the finder drawing and "Do it now". The Sun warning on this screen is one line.
+- Night theme: the panorama and dusk strip are tinted red with a CSS filter.
+- Checked in a 390-wide browser at 9 AM, with a practice time chosen, and at 8:30 PM (tapping Capella's dot chooses
+  it). The night beginner run and the daylight flow still pass. Not on a phone.
+
 ## Build 213 (Dec 11): the blog pictures left out of the apps
 - Asked: "Feel free to delete that blog folder" (docs/blog: 1.5 MB of pictures for the Ten Telescopes blog post about
   the app, Build 74; copied into the iPhone app by `npx cap sync`, never shown by the app).

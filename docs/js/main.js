@@ -5028,6 +5028,66 @@ const bgScopeNext = (practice) => `<div class="card bgnext"><b>Next: the telesco
   <div class="btnrow"><button id="bg-demo">Show me how it looks</button></div></div>`;
 /** Build 196: what the drawings show for a target: the Moon, Saturn and Jupiter get their own shapes in the eyepiece. */
 const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o && o.id] || 'star';
+
+// ---- Build 214 (asked for: the beginner home screen "looks more interesting and attractive? It's all words right now"):
+// a panorama of tonight's sky, the journey as four pictures, practice times on a dusk strip, a picture on the finder card.
+
+/** A panorama of the sky: the ground and the compass points along the bottom, the targets as labelled dots at their
+ *  height. Centred on the targets (a 240° view). `pick`: the index of the chosen one, which can be tapped to change. */
+function bgSkyPano(list, pick = -1, tappable = false) {
+  if (!list.length) return '';
+  const W = 340, H = 150, HOR = 122, span = 240;
+  const R = Math.PI / 180, sx = list.reduce((a, o) => a + Math.sin(o.az * R), 0), cx = list.reduce((a, o) => a + Math.cos(o.az * R), 0);
+  const mid = ((Math.atan2(sx, cx) / R) + 360) % 360;
+  const X = (az) => W / 2 + ((((az - mid) % 360) + 540) % 360 - 180) * (W / span), Y = (alt) => HOR - alt * ((HOR - 14) / 90);
+  const dirs = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]]
+    .map(([n, a]) => [n, X(a)]).filter(([, x]) => x > 8 && x < W - 8);
+  let ground = `M0 ${H}L0 ${HOR + 2}`;
+  for (let x = 0; x <= W; x += 10) { const tree = (x * 37) % 90 < 22; ground += `L${x} ${HOR - (tree ? 6 + ((x * 13) % 7) : 1 + ((x * 7) % 3))}`; }
+  ground += `L${W} ${H}Z`;
+  const dots = list.map((o, i) => {
+    const x = X(o.az), y = Y(o.alt), on = i === pick, r = o.id === 'Moon' ? 7 : o.planet ? 4 : 3;
+    const lab = esc(o.id === 'Moon' ? 'Moon' : o.label), ly = y > 34 ? y - r - 6 : y + r + 14;
+    return `<g class="bgp-o${on ? ' on' : ''}"${tappable ? ` data-bgi="${i}" role="button" tabindex="0" aria-label="${lab}"` : ''}>${on ? `<circle cx="${x}" cy="${y}" r="${r + 7}" class="bgp-ring"/>` : ''}
+      <circle cx="${x}" cy="${y}" r="${r}" class="bgp-dot${o.id === 'Moon' ? ' moon' : o.planet ? ' planet' : ''}"/><text x="${x}" y="${ly}" class="bgp-lab">${lab}</text>
+      ${tappable ? `<circle cx="${x}" cy="${y}" r="18" fill="transparent"/>` : ''}</g>`;
+  }).join('');
+  let stars = ''; for (let i = 0; i < 40; i++) stars += `<circle cx="${(i * 97) % W}" cy="${8 + ((i * 53) % (HOR - 16))}" r="${0.5 + (i % 3) * 0.35}" class="bgp-bg"/>`;
+  return `<svg class="bgpano" viewBox="0 0 ${W} ${H}" aria-hidden="${tappable ? 'false' : 'true'}">${stars}${dots}
+    <path d="${ground}" class="bgp-ground"/>${dirs.map(([n, x]) => `<text x="${x}" y="${HOR + 19}" class="bgp-dir">${n}</text>`).join('')}</svg>`;
+}
+
+/** The beginner journey as four pictures joined by a path; each gets a ✓ once done (kept in state.bgProg). */
+const BG_JOURNEY = [['phone', 'Phone'], ['find', 'Find it'], ['scope', 'Telescope'], ['push', 'Push to it']];
+const BG_JICON = {
+  phone: '<rect x="13" y="6" width="18" height="32" rx="4"/><path d="M19 10h6"/>',
+  find: '<path d="M5 22Q22 6 39 22Q22 38 5 22Z"/><circle cx="22" cy="22" r="6"/><circle cx="22" cy="22" r="2" class="f"/>',
+  scope: '<path d="M8 30L30 12l4 5-22 18Z"/><path d="M19 27l-5 12M21 26l6 13"/><path d="M33 11l4-3"/>',
+  push: '<path d="M22 5l3.5 9.5L35 15l-7.5 6 2.5 10-8-5.5-8 5.5 2.5-10L9 15l9.5-.5Z"/>',
+};
+function bgJourney() {
+  const d = state.bgProg || {};
+  return `<div class="bgjour" aria-label="The steps">${BG_JOURNEY.map(([k, n], i) => `${i ? '<span class="bgj-line" aria-hidden="true"></span>' : ''}
+    <div class="bgj${d[k] ? ' done' : ''}"><svg viewBox="0 0 44 44" aria-hidden="true">${BG_JICON[k]}</svg>${d[k] ? '<span class="bgj-ok" aria-hidden="true">✓</span>' : ''}<span class="bgj-n">${n}</span></div>`).join('')}</div>`;
+}
+function bgMarkProgress(step) {
+  const k = { turn: 'phone', yay: 'find', aligned: 'scope', dayready: 'scope' }[step] || (step === 'seen' && (bg.finds || []).length >= BG_FIND_GOAL ? 'push' : null);
+  if (k && !(state.bgProg || {})[k]) { state.bgProg = { ...(state.bgProg || {}), [k]: true }; save(); }
+}
+
+/** Practice times on a strip that shades from daylight through sunset into the dark. */
+function bgDusk(times, at) {
+  const nt = sky.night(); if (!nt.set || !times.length) return '';
+  const a = +nt.set - 50 * 60000, b = Math.max(+times[times.length - 1] + 40 * 60000, +(nt.astro || nt.naut || nt.set) + 60 * 60000);
+  const P = (d) => Math.max(0, Math.min(100, ((+d - a) / (b - a)) * 100)).toFixed(1);
+  const stops = [[a, '#7fa8d8'], [+nt.set - 10 * 60000, '#e6b77a'], [+nt.set + 12 * 60000, '#c0607a'], [+(nt.naut || nt.set), '#24305e'], [+(nt.astro || nt.naut || nt.set) + 1, '#0b1029'], [b, '#070a1a']]
+    .map(([t, c]) => `${c} ${P(t)}%`).join(', ');
+  const tl = (d) => (nt.naut && +d === +nt.naut ? 'Dark' : '');
+  return `<div class="bgdusk"><div class="bgd-bar" style="background:linear-gradient(90deg, ${stops})">
+      <span class="bgd-mark" style="left:${P(nt.set)}%"><span>Sunset ${esc(hm(nt.set))}</span></span>
+      ${times.map((d) => `<button class="bgd-t${at && +at === +d ? ' on' : ''}" data-bgat="${+d}" style="left:${P(d)}%" aria-label="Practice for ${esc(hm(d))}"><span class="bgd-dot"></span><span class="bgd-l">${tl(d) ? `<b>${tl(d)}</b>` : ''}${esc(hm(d))}</span></button>`).join('')}
+    </div></div>`;
+}
 const BG_STEPS = ['Get ready', 'Find it', 'The telescope', 'Push to it'];   // Build 182: the phone lesson comes first; Build 199: guided finds
 const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // Build 194: from the horizon up to the zenith (pointing at the ground makes no sense for a telescope), with fists
@@ -5055,23 +5115,26 @@ function renderBeginner() {
   let h = '';
   if (bg.step === 'home') {
     const nt = sky.night(), times = bgPracticeTimes(), cur = bg.list[bg.i];
-    const listHTML = !bg.list.length ? '' : `<h3>${bg.at ? `Easiest to see tonight at ${hm(bg.at)}` : 'Easiest to see right now'}</h3>
-      <div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
+    // Build 214: the sky as a picture. With targets up (now or at a practice time): those, tappable. With none up
+    // yet: a preview of when it's dark.
+    const preview = !bg.list.length && !bg.at && times.length ? bgTargets(times[0]).slice(0, 5) : [];
+    const panoHTML = bg.list.length ? `<div class="bgsky"><div class="bgsky-h">${bg.at ? `Tonight at ${esc(hm(bg.at))}` : 'Up right now'}</div>${bgSkyPano(bg.list.slice(0, 5), bg.i, true)}</div>`
+      : preview.length ? `<div class="bgsky"><div class="bgsky-h">Tonight when it's dark (${esc(hm(times[0]))})</div>${bgSkyPano(preview)}</div>` : '';
+    const listHTML = !bg.list.length ? '' : `<div class="bglist">${bg.list.slice(0, 3).map((o, i) => `<button class="bgpick${i === bg.i ? ' on' : ''}" data-bgi="${i}"><b>${esc(o.label)}</b><span>${bgDir(o.az)}, ${bgFists(o.alt)}</span></button>`).join('')}</div>
       <div class="btnrow"><button class="primary big" id="bg-go">${bg.at ? `Let's practice with ${bgName(cur)}` : `Let's find ${bgName(cur)}`}</button></div>`;
-    const emptyHTML = bg.list.length ? '' : bg.at ? `<div class="card"><b>Nothing easy to practice with at ${hm(bg.at)}.</b><p>Try another time.</p></div>`
-      : `<div class="card"><b>${sun > -1 ? 'Nothing easy is up in daylight right now.' : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b><p>${sun > -1 && nt && nt.set ? `The first bright planets and stars show up about half an hour after sunset (${hm(nt.set)}).` : sun > -10 && nt && nt.naut ? `The first bright planets and stars show up as it darkens. Try again around ${hm(nt.naut)}.` : 'Try again in an hour: the sky turns, and new things rise in the east.'}</p></div>`;
-    // Build 183: in daylight (or before the bright ones are up) practice for tonight instead of a dead end
-    const tl = (d) => (nt.naut && +d === +nt.naut ? `When it's dark (${hm(d)})` : hm(d));
-    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="card bgpractice"><b>${bg.at ? 'Practice for another time' : 'Practice now for tonight'}</b>
-      ${bg.at ? '' : '<p>Learn the steps now with your phone, pointing at where things will be in the sky tonight. When it gets dark, you\'ll know exactly what to do.</p>'}
-      <div class="bgtimes">${times.map((d) => `<button data-bgat="${+d}" class="${bg.at && +bg.at === +d ? 'on' : ''}">${tl(d)}</button>`).join('')}</div>
+    const emptyLine = bg.list.length ? '' : bg.at ? `<p class="bgline">Nothing easy to practice with at ${hm(bg.at)}. Try another time.</p>`
+      : `<p class="bgline"><b>${sun > -1 ? "Nothing's up yet." : sun > -10 ? 'The sky is still getting dark.' : 'Nothing bright is high enough right now.'}</b> ${sun > -1 ? 'Practice now for tonight.' : sun > -10 && nt && nt.naut ? `Try again around ${hm(nt.naut)}.` : 'Try again in an hour.'}</p>`;
+    const practiceHTML = !(times.length && (!bg.list.length || bg.at)) ? '' : `<div class="bgpractice"><b class="bgsec">${bg.at ? 'Practice for another time' : 'Practice for tonight'}</b>
+      ${bgDusk(times, bg.at)}
       ${bg.at ? '<div class="btnrow"><button class="mini" id="bg-now">Back to right now</button></div>' : ''}</div>`;
-    const rdfHTML = sun > -1 ? `<div class="card"><b>Daylight is the best time to line up the red-dot finder</b><p>It only helps if its red dot shows exactly where the telescope points, and that's easiest to set up on something far away in daylight.</p><div class="btnrow"><button id="bg-rdfsolo">Line up the red-dot finder</button></div></div>` : '';
+    const rdfHTML = sun > -1 ? `<div class="card bgrdfcard"><div class="bgrdf-pic">${finderSVG()}</div><div><b>Line up the red-dot finder</b><p class="small">Daylight is the best time: use a treetop or chimney far away.</p><button class="primary" id="bg-rdfsolo">Do it now</button></div></div>` : '';
+    const sunShort = sun > -1 ? `<div class="sunsafe one"><span class="swi" aria-hidden="true">${WARN}</span><b>Never point a telescope, binoculars or a phone camera at the Sun.</b></div>` : '';
     h = `<div class="lhead"><h1>Beginner <span>mode</span></h1></div>
-      <p class="bglead">Let's find something amazing in the sky, one small step at a time: first a quick lesson with your phone, then finding it in the sky with your eyes, then the telescope.</p>
-      ${sunNote}${bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}
-      ${listHTML}${emptyHTML}${practiceHTML}${rdfHTML}
-      ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again">Look again</button></div>' : ''}
+      ${bgJourney()}
+      ${panoHTML}${emptyLine}
+      ${bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}
+      ${listHTML}${practiceHTML}${rdfHTML}${sunShort}
+      ${!bg.list.length && !bg.at ? '<div class="btnrow"><button id="bg-again" class="mini">Look again</button></div>' : ''}
       ${leave}`;
   } else if (bg.step === 'eyes') {
     // Build 189: straight after facing it, "look up" is the one big instruction; Face/Look cards only when they
@@ -5266,6 +5329,7 @@ function renderBeginner() {
       <p class="bglead">${all ? `You pushed the telescope to ${nF} things yourself. That's all there is to it: pick a target, follow the arrows, look.` : `That's ${nF} of ${BG_FIND_GOAL}. ${nF === 1 ? 'Nice and easy, right?' : 'One more to go.'}`}</p>${all || bg.none ? '' : lookFor(t)}</div>${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
       <div class="btnrow col">${all ? `<button class="primary" id="bg-observe">Pick your own targets in Observe</button><button id="bg-find">Find another easy one</button>` : `<button class="primary big" id="bg-find">Find the next one</button>`}<button id="bg-home">Beginner start</button></div>${leave}`;
   }
+  bgMarkProgress(bg.step);
   L.innerHTML = h;
   // Build 206 (asked for: the "I see it" button and other prompts "shouldn't be off the bottom of the screen" and
   // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom

@@ -1311,3 +1311,38 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .ra-dline { fill: none; stroke: var(--hi); stroke-width: 6; stroke-dasharray: 16 13; stroke-linecap: round; }
 .ra-dtarget .ra-star { fill: var(--fg); } .ra-dglow { color: var(--hi); }
 @media (prefers-reduced-motion: reduce) { .ra-dline { display: none; } }
+/* ---- Build 214: a more visual beginner home ---- */
+.bgjour { display: flex; align-items: flex-start; margin: 4px 0 12px; }
+.bgj { position: relative; flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bgj svg { width: 46px; height: 46px; padding: 7px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); fill: none; stroke: var(--dim); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.bgj svg .f { fill: var(--dim); }
+.bgj.done svg { border-color: var(--ok, #7ee0a1); stroke: var(--ok, #7ee0a1); } .bgj.done svg .f { fill: var(--ok, #7ee0a1); }
+.bgj-ok { position: absolute; top: -3px; right: 6px; width: 18px; height: 18px; border-radius: 50%; background: var(--ok, #7ee0a1); color: #04130a; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+.bgj-n { font-size: 12px; color: var(--dim); text-align: center; line-height: 1.2; }
+.bgj-line { flex: 1; height: 2px; margin-top: 23px; background: repeating-linear-gradient(90deg, var(--line) 0 5px, transparent 5px 9px); }
+.bgsky { margin: 0 0 8px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: linear-gradient(#050816, #101a3c); }
+.bgsky-h { padding: 8px 12px 0; font-size: 13px; color: var(--hi); font-weight: 700; }
+.bgpano { display: block; width: 100%; height: auto; }
+.bgp-bg { fill: var(--fg); opacity: .35; }
+.bgp-dot { fill: var(--fg); } .bgp-dot.planet { fill: #ffe3a6; } .bgp-dot.moon { fill: #f1f1e6; }
+.bgp-lab { fill: var(--fg); font-size: 11px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #050816; stroke-width: 3px; }
+.bgp-o.on .bgp-lab { fill: var(--hi); }
+.bgp-ring { fill: none; stroke: var(--hi); stroke-width: 2; }
+.bgp-o[role="button"] { cursor: pointer; }
+.bgp-ground { fill: #02030a; stroke: var(--line); stroke-width: 1; }
+.bgp-dir { fill: var(--dim); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.bgline { margin: 2px 0 12px; }
+.bgsec { display: block; margin: 4px 0 6px; color: var(--hi); font-size: 16px; }
+.bgdusk { margin: 0 0 14px; padding: 20px 6px 34px; }
+.bgd-bar { position: relative; height: 22px; border-radius: 11px; border: 1px solid var(--line); }
+.bgd-mark { position: absolute; top: -18px; transform: translateX(-50%); font-size: 11px; color: var(--dim); white-space: nowrap; }
+.bgd-t { position: absolute; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 0; width: 30px; height: 30px; border: 0; background: none; display: grid; place-items: center; }
+.bgd-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--fg); border: 3px solid #0b1029; box-shadow: 0 0 0 1.5px var(--fg); }
+.bgd-t.on .bgd-dot { background: var(--hi); box-shadow: 0 0 0 3px var(--hi); }
+.bgd-l { position: absolute; top: 30px; white-space: nowrap; font-size: 12.5px; color: var(--fg); display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.bgd-l b { color: var(--hi); font-size: 11px; }
+html[data-theme="night"] .bgd-bar, html[data-theme="night"] .bgsky { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(3) brightness(.7); }
+.bgrdfcard { display: flex; gap: 12px; align-items: center; }
+.bgrdf-pic { flex: none; width: 110px; } .bgrdf-pic .ra { margin: 0; }
+.bgrdfcard p { margin: 4px 0 8px; }
+.sunsafe.one { font-size: 13px; padding: 6px 10px; margin: 10px 0 6px; }
