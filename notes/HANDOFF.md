@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 213 (Dec 11): the blog pictures left out of the apps
+- Asked: "Feel free to delete that blog folder" (docs/blog: 1.5 MB of pictures for the Ten Telescopes blog post about
+  the app, Build 74; copied into the iPhone app by `npx cap sync`, never shown by the app).
+- scripts/patch-native.mjs (runs after every `npm run sync` / `ios:sync`) now removes ios/App/App/public/blog and the
+  Android equivalent; removed from the Mac's iPhone project now. The app's web folder goes from 5.5 to 4.0 MB.
+- The website copy in docs/blog stays on GitHub Pages, in case the blog post loads its pictures from there; nothing in
+  the app or repo links to it. Delete docs/blog too only once the blog post is known not to use those addresses.
+
 ## Build 212 (Dec 11): the dock drawing zooms out to the stars
 - Asked: "Is there a way to animate and zoom out of the telescope to show it pointing at the stars?"
 - `dockSVG()` now sits in a night sky and `playDock()` (called from `renderBeginner`) animates its viewBox: about 1.8 s

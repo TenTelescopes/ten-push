@@ -103,3 +103,9 @@ if (mainAct) edit(mainAct, (s) => s.includes('FLAG_KEEP_SCREEN_ON') ? s : s
   .replace(/import com\.getcapacitor\.BridgeActivity;/, 'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;\nimport android.view.WindowManager;')
   .replace(/public class MainActivity extends BridgeActivity \{\s*\}/, 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        // Keep the screen on while observing\n        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n    }\n}'));
 else log('skip MainActivity (android not added)');
+
+// ---- Build 213: leave the website's blog pictures out of the apps. docs/blog holds the images for the Ten Telescopes
+// blog post about the app (1.5 MB); the app never shows them, and the website copy stays on GitHub Pages.
+for (const dir of ['ios/App/App/public/blog', 'android/app/src/main/assets/public/blog']) {
+  if (fs.existsSync(dir)) { fs.rmSync(dir, { recursive: true, force: true }); log(`removed ${dir} (website only)`); }
+}
