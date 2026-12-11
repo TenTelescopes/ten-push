@@ -5022,10 +5022,10 @@ function bgSecond(first) {
   return bgTargets().filter((o) => o.key !== first.key && o.id !== 'Moon' && o.alt >= 18 && far(o) >= 30 && far(o) <= 150).sort((a, b) => Math.abs(far(a) - 70) - Math.abs(far(b) - 70))[0] || null;
 }
 /** Build 192: the bridge from pointing the phone by hand to the telescope: how the phone rides on it, and what the arrows do. */
+// Build 217: shorter, and in practice the "Show me how it looks" button is the page's main (pinned) button instead.
 const bgScopeNext = (practice) => `<div class="card bgnext"><b>Next: the telescope</b>
-  <p>${practice ? 'Tonight' : 'Next'}, your phone rides on the telescope tube in a holder, pointing the same way as the telescope. Then the app always knows where the telescope is pointing.</p>
-  <p>It shows a sky chart with a cross where the telescope points, and an arrow saying which way to push. Push the tube gently until the cross sits on the target, and it's in the eyepiece.</p>
-  <div class="btnrow"><button id="bg-demo">Show me how it looks</button></div></div>`;
+  <p>${practice ? 'Tonight' : 'Next'}, your phone rides on the telescope and shows an arrow: push the tube until the cross sits on the target, and it's in the eyepiece.</p>
+  ${practice ? '' : '<div class="btnrow"><button id="bg-demo">Show me how it looks</button></div>'}</div>`;
 /** Build 196: what the drawings show for a target: the Moon, Saturn and Jupiter get their own shapes in the eyepiece. */
 const bgKind = (o) => ({ Moon: 'moon', Saturn: 'saturn', Jupiter: 'jupiter' })[o && o.id] || 'star';
 
@@ -5072,7 +5072,8 @@ const BG_JICON = {
   find: '<path d="M5 22Q22 6 39 22Q22 38 5 22Z"/><circle cx="22" cy="22" r="6"/><circle cx="22" cy="22" r="2" class="f"/>',
   // Build 215 (asked for: the telescope icon "really sucks"; "try to make it look like a Skyward telescope"): an open
   // truss: two rails between the top box (with the focuser) and the mirror cell, the side bearing wheel, on a tripod.
-  scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><path d="M29.5 13V9.5h4V13"/><circle cx="18.5" cy="19" r="5"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><path d="M18.5 26.5L12.5 39.5M18.5 26.5L24.5 39.5M18.5 26.5V39.5"/></g>',
+  // Build 217: the focuser and eyepiece face the viewer, as on a Skyward (an end-on eyepiece on the top box).
+  scope: '<g transform="translate(22 22) scale(1.04) translate(-22 -22)"><g transform="rotate(-38 21 19)"><rect x="26.5" y="13" width="10" height="12" rx="1.5"/><rect x="4" y="13.5" width="7" height="11" rx="1.5"/><path d="M11 15h15.5M11 23h15.5"/><circle cx="31.5" cy="19" r="2.6"/><circle cx="31.5" cy="19" r=".9" class="f"/><circle cx="18.5" cy="19" r="5"/><circle cx="18.5" cy="19" r="1.2" class="f"/></g><path d="M18.5 26.5L12.5 39.5M18.5 26.5L24.5 39.5M18.5 26.5V39.5"/></g>',
   push: '<path d="M22 5l3.5 9.5L35 15l-7.5 6 2.5 10-8-5.5-8 5.5 2.5-10L9 15l9.5-.5Z"/>',
 };
 // Build 216 (asked: "What are they supposed to do with this region?"): the steps say what they are, each can be
@@ -5234,7 +5235,8 @@ function renderBeginner() {
         <p class="bglead">At ${hm(bg.at)}, your phone would be pointing right at it. Come back after dark and do it for real: now you know how.</p>${lookFor(t)}</div>
         ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
         ${bgScopeNext(true)}
-        <div class="btnrow col">${bg.list.length > 1 ? '<button class="primary" id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+        <div class="btnrow"><button class="primary big" id="bg-demo">Show me how it looks</button></div>
+        <div class="btnrow col">${bg.list.length > 1 ? '<button id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
     } else
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${bgName(t)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
@@ -5376,7 +5378,7 @@ function renderBeginner() {
   // Build 206 (asked for: the "I see it" button and other prompts "shouldn't be off the bottom of the screen" and
   // "should scintillate a bit and prompt the user to press them"): the step's main buttons stay pinned to the bottom
   // of the screen, and the main one shimmers now and then (not with Reduce Motion).
-  { const row = [...L.children].find((x) => x.classList.contains('btnrow') && x.querySelector('button.primary')); if (row) row.classList.add('bgdock'); }
+  { const row = [...L.children].find((x) => x.classList.contains('btnrow') && !x.classList.contains('col') && x.querySelector('button.primary')); if (row) row.classList.add('bgdock'); }   // Build 217: never a whole column
   playDock($('.ra-dock', L));   // Build 212: the dock drawing zooms out to the stars
   const on = (sel, fn) => { const el = $(sel, L); if (el) el.onclick = fn; };
   const go = (step, extra = {}) => { Object.assign(bg, { step }, extra); renderBeginner(); $('#gate').scrollTop = 0; };
@@ -5677,7 +5679,16 @@ function bgPushTick(t, el) {
 function bgPanoTick() {
   const box = $('#bg-pano'); if (!box || !bg || bg.step !== 'home' || !bg.pano) return;
   const ph = bgPhone(), az = ph && ph.compass ? (ph.tilt < 50 ? ph.top.az : ph.back.az) : null;
-  if (az == null) return;
+  // Build 217 (the picture didn't turn on Bryan's phone): start the motion sensors from here too (opening the app
+  // straight into beginner mode skips the tap that started them); if the phone wants a tap to allow them, say so.
+  if (az == null) {
+    if (!sensors || !sensors.started) warmSensors();
+    bg.panoWait = (bg.panoWait || 0) + 1;
+    const hint = $('#bg-panohint');
+    if (hint && bg.panoWait > 12) hint.innerHTML = !sensors || !sensors.fresh() ? '<button class="linkish" id="bg-panoallow">Tap here so the picture turns with you</button>' : 'The compass is still settling: move the phone in a slow figure 8.';
+    const al = $('#bg-panoallow'); if (al && !al.onclick) al.onclick = () => { sensors = null; warmSensors(); hint.textContent = 'Starting the compass…'; bg.panoWait = 0; };
+    return;
+  }
   const prev = bg.face == null ? az : bg.face, d = ((((az - prev) % 360) + 540) % 360) - 180;
   bg.face = wrap360(prev + d * 0.35);
   if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5) return;

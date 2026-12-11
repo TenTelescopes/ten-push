@@ -1360,3 +1360,4 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .bgj.next svg { border: 2.5px solid var(--hi); stroke: var(--hi); box-shadow: 0 0 10px -2px var(--hi); } .bgj.next svg .f { fill: var(--hi); }
 .bgj-n b { display: block; color: var(--hi); font-size: 11px; }
 .bgp-lab.e { text-anchor: end; } .bgp-lab.s { text-anchor: start; }
+.linkish { margin: 0; padding: 0; border: 0; background: none; color: var(--hi); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }

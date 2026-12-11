@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 217 (Dec 11): the sky picture's sensors, the focuser side, the practice-finished screen
+- "For a Skyward telescope the eyepiece and focuser are on the side facing the user": the journey's telescope icon
+  now shows the focuser end-on (a ring with the eyepiece) on the side of the top box, facing the viewer.
+- "The sky does not rotate with me as I move the phone": opening the app straight into beginner mode skipped the tap
+  that starts the motion sensors. `bgPanoTick` now starts them itself; if after ~2.5 s there is still no compass it
+  offers "Tap here so the picture turns with you" (a tap, for iPhone's permission prompt), or, when the sensors run
+  but the compass hasn't settled, "move the phone in a slow figure 8". In the simulator, reloading into beginner mode
+  now turns the picture with no tap. Not yet confirmed on a phone.
+- "This screen seems to be broken" (practice finished, "That's where Capella will be!"): the pinned button row
+  (Build 206) was a whole column of three buttons, pinned over the "Next: the telescope" card. Now only a single row
+  is ever pinned (`.bgdock` skips `.btnrow.col`). On this screen the main, pinned button is "Show me how it looks";
+  "Practice with something else", "Line up the red-dot finder now" and "Beginner start" are plain buttons below. The
+  "Next: the telescope" card is one sentence.
+- Checked in a 390-wide browser (daylight flow through the tour, finder and dock; night beginner run). Not on a phone.
+
 ## Build 216 (Dec 11): the beginner home says what to do; the sky turns with you
 - Asked: "Should this image of the sky spin with the user? What is the pattern in the background? ... make sure the
   user knows what they should be clicking on or doing with this screen", then, of the four step icons, "What are
