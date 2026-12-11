@@ -5267,8 +5267,8 @@ function renderBeginner() {
     const cap = 'Skyward build manual: your finder may look a little different.';
     // Build 196: a picture for every step (the finder drawn from the build manual; views like its page 169)
     const steps = [
-      [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (for example 25 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`,
-        eyepiecesSVG(state.bgNoScope ? '25 mm' : `${ep.e.fl} mm`, state.bgNoScope || !narrow ? '10 mm' : `${narrow.fl} mm`)],
+      [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (on a Skyward, the 23 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`,
+        eyepiecesSVG(state.bgNoScope ? '23 mm' : `${ep.e.fl} mm`, state.bgNoScope || !narrow ? '10 mm' : `${narrow.fl} mm`)],
       day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`, farSVG()]
           : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`, sightSVG(kind)],
       [`Find it, focus it, centre it`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. It may be blurry at first: that's fine.</p>
@@ -5295,7 +5295,7 @@ function renderBeginner() {
       ${sec ? `<p class="bglead">The app learns exactly how the phone sits from two things far apart. ${bgNameC(t)} is ${bgDir(t.az)}, ${bgFists(t.alt)}. Find it with your eyes first.</p><p>${esc(bgWhat(t))}</p>` : ''}
       <div class="ra-pair">${viewSVG(bgKind(t), 'rdf', false, 'Finder: red dot on it')}${viewSVG(bgKind(t), 'ep', false, 'Then in the eyepiece', profile().type === 'refractor')}</div>
       <ol class="bgsteps-list">
-        ${sec ? '' : `<li>${state.bgNoScope ? 'Put in the eyepiece with the <b>biggest number</b> on it (for example 25 mm).' : `Put the <b>${esc(ep.e.name)}</b> eyepiece in.`} The biggest number gives the widest view, which makes things easiest to find.</li>`}
+        ${sec ? '' : `<li>${state.bgNoScope ? 'Put in the eyepiece with the <b>biggest number</b> on it (on a Skyward, the 23 mm).' : `Put the <b>${esc(ep.e.name)}</b> eyepiece in.`} The biggest number gives the widest view, which makes things easiest to find.</li>`}
         <li>Switch on the <b>red-dot finder</b>: the little window on top of the tube. Turn the brightness low.</li>
         <li>Stand behind it and look through the little window with <b>both eyes open</b>. You'll see a red dot floating on the sky.</li>
         <li>Push the telescope gently until the red dot sits right on ${bgName(t)}.</li>

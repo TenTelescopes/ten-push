@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 220 (Dec 11): the widest eyepiece is the 23 mm
+- Bryan: "Typically 23 mm for us" (the finder walkthrough's step 1 said "for example 25 mm" when no telescope is set
+  up). Now "(on a Skyward, the 23 mm)", in the step text, its drawing and the finder-steps list. With a telescope set
+  up, the app still names that telescope's own widest eyepiece.
+
 ## Build 219 (Dec 11): the beginner sky picture's note
 - Asked for a line saying this is beginner mode, for general orientation, not precise pointing; Bryan chose: "A rough
   guide to the sky. For aiming the telescope, use Observe." (replaces Build 218's "A beginner's view...").
