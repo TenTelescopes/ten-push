@@ -1418,3 +1418,21 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .bgfist > b { font-size: 20px; }
 .bgj svg .tpb { fill: var(--dim); opacity: .5; }
 .bgj svg .solid { fill: var(--panel); }
+/* Build 233: the sky intro (window view, then the round aiming view) */
+.siperm { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.siperm p { margin: 2px 0 0; }
+.siperm .primary { flex: none; width: auto; padding: 8px 14px; }
+.siok { color: var(--ok, #7fe0a0); font-size: 22px; font-weight: 700; }
+.sicard { margin: 12px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg); }
+.sicap { padding: 8px 12px 0; font-size: 13px; font-weight: 700; color: var(--hi); }
+.sisvg { display: block; width: 100%; height: auto; }
+.sisvg .sist { fill: var(--fg); }
+.sisvg .sipl { fill: var(--hi); }
+.sisvg .silab { fill: var(--fg); font-size: 10px; opacity: .85; }
+.sisvg .sigr { fill: var(--panel); stroke: var(--line); }
+.sisvg .sidir { fill: var(--dim); font-size: 10px; font-weight: 700; text-anchor: middle; }
+.sisvg .siaim circle, .sisvg .siaim path { fill: none; stroke: var(--hi); stroke-width: 2; }
+.sisvg .sidim { fill: var(--bg); }
+.sisvg .sibg { fill: var(--bg); }
+.sisvg .siring { fill: none; stroke: var(--dim); stroke-width: 1.5; }
+.sisvg .sinote { fill: var(--dim); font-size: 10px; }

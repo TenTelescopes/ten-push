@@ -4937,7 +4937,115 @@ let hubStepsOpen = false;  // Plan & play: the optional checks stay unfolded whi
  *  every return left the screen blank for over two seconds (Build 125). */
 /** Build 199: true while the tour was opened from beginner mode ("Show me how it looks"), so its end leads back there. */
 let helpFromBg = false;
-function openHelpFromStart(fromBg) { helpFromBg = fromBg === true; if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; renderHelp(); }
+function openHelpFromStart(fromBg) { helpFromBg = fromBg === true; if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; if (!state.skyIntro) { si = { step: null }; renderSkyIntro(); } else renderHelp(); }
+
+// ---- Build 233: the sky intro, shown the first time someone opens "How this app works" (asked for by Bryan).
+// It starts with the familiar rectangular "window" view of the sky (as on the beginner home), then zooms a circle in
+// on where the phone points, which is the round view used for aiming, and explains why it is round. First it asks
+// for motion and compass, and location, if they have never been turned on.
+let si = null, siTimer = 0;
+const siNeedsPerm = () => !(sensors && sensors.started) || (!siteKnown() && !state.locNever);
+/** Stars and planets for the intro, at the time it shows: now if it is dark, else tonight once it's dark. */
+function siSky() {
+  const dark = sky.sunAlt(new Date()) < -8, at = dark ? null : (bgPracticeTimes()[0] || null);
+  if (at) sky.updateAll(at); else refreshSky(true);
+  const named = new Set(bgTargets(at).map((o) => o.key));
+  const pts = sky.objects.filter((o) => o.alt != null && o.alt > -2 && ((o.key.startsWith('st:') && !o.twin && o.mag != null && o.mag <= 3.6) || named.has(o.key)))
+    .map((o) => ({ az: o.az, alt: o.alt, mag: o.planet ? Math.min(o.mag ?? 0, 0) : o.mag, label: named.has(o.key) || (o.mag != null && o.mag <= 0.9) ? o.label : '', planet: !!o.planet }));
+  return { pts, at };
+}
+const SI_W = 340, SI_H = 200, SI_HOR = 170, SI_PX = 1.7;            // 1.7 px per degree both ways: 200° across, 90° up
+/** The window view, and (u > 0) a circle zooming in on the aim point until it fills the picture (u = 1). */
+function siSVG(sk, face, aim, u = 0) {
+  const X = (az) => SI_W / 2 + ((((az - face) % 360) + 540) % 360 - 180) * SI_PX, Y = (alt) => SI_HOR - alt * SI_PX;
+  const ax = X(aim.az), ay = Y(Math.max(0, Math.min(85, aim.alt))), Z = 1.56, R0 = 26, R1 = 92, cx0 = SI_W / 2, cy0 = SI_H / 2;
+  const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, z = 1 + (Z - 1) * e, cx = ax + (cx0 - ax) * e, cy = ay + (cy0 - ay) * e, r = R0 + (R1 - R0) * e;
+  let stars = '';
+  for (const o of sk.pts) { const x = X(o.az), y = Y(o.alt); if (x < -40 || x > SI_W + 40) continue;
+    const rr = Math.max(0.9, 3.1 - (o.mag ?? 2) * 0.55);
+    stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" class="${o.planet ? 'sipl' : 'sist'}"/>${o.label ? `<text x="${x.toFixed(1)}" y="${(y - rr - 3).toFixed(1)}" class="silab" text-anchor="${x > SI_W - 40 ? 'end' : x < 40 ? 'start' : 'middle'}">${esc(o.label)}</text>` : ''}`; }
+  let ground = `M-60 ${SI_H}L-60 ${SI_HOR + 1}`;
+  for (let x = -60; x <= SI_W + 60; x += 10) { const tree = (((x + 600) * 37) % 90) < 22; ground += `L${x} ${SI_HOR - (tree ? 6 + (((x + 600) * 13) % 7) : 1 + (((x + 600) * 7) % 3))}`; }
+  ground += `L${SI_W + 60} ${SI_H}Z`;
+  const dirs = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]].map(([n, a]) => [n, X(a)]).filter(([, x]) => x > 10 && x < SI_W - 10)
+    .map(([n, x]) => `<text x="${x.toFixed(1)}" y="${SI_H - 8}" class="sidir">${n}</text>`).join('');
+  const scene = `${stars}<path d="${ground}" class="sigr"/>${dirs}`;
+  const cross = (x, y, k = 1) => `<g class="siaim" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k})"><circle r="7"/><path d="M-13 0h7M6 0h7M0-13v7M0 6v7"/></g>`;
+  if (u <= 0) return `<svg viewBox="0 0 ${SI_W} ${SI_H}" class="sisvg" role="img" aria-label="The sky in front of you, with a cross where the phone points">${scene}${cross(ax, ay)}</svg>`;
+  return `<svg viewBox="0 0 ${SI_W} ${SI_H}" class="sisvg" role="img" aria-label="A round window zooming in on where the phone points">
+    <defs><clipPath id="si-clip"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}"/></clipPath></defs>
+    <g opacity="${(1 - e * 0.85).toFixed(2)}">${scene}</g>
+    <rect width="${SI_W}" height="${SI_H}" class="sidim" opacity="${(e * 0.6).toFixed(2)}"/>
+    <g clip-path="url(#si-clip)"><rect width="${SI_W}" height="${SI_H}" class="sibg"/><g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${z.toFixed(3)}) translate(${(-ax).toFixed(1)} ${(-ay).toFixed(1)})">${scene}</g></g>
+    <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" class="siring"/>${cross(cx, cy, 1 + e * 0.3)}
+    ${e > 0.95 ? `<text x="${SI_W - 8}" y="${SI_H - 8}" class="sinote" text-anchor="end">about 64° across</text>` : ''}</svg>`;
+}
+/** Where the phone points (top edge) and which way the picture faces; a sensible default with no sensors. */
+function siAim(sk) {
+  const ph = bgPhone();
+  if (ph && ph.compass && ph.top.az != null) return { face: si.face = ph.top.alt < 70 || si.face == null ? ph.top.az : si.face, aim: { az: ph.top.az, alt: ph.top.alt } };
+  if (si.face == null) { const big = sk.pts.filter((o) => o.label).sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9))[0]; si.face = big ? big.az : 180; si.dAlt = big ? Math.min(60, Math.max(15, big.alt)) : 30; }
+  return { face: si.face, aim: { az: si.face, alt: si.dAlt ?? 30 } };
+}
+function siDone() { clearInterval(siTimer); si = null; state.skyIntro = true; save(); renderHelp(); $('#gate').scrollTop = 0; }
+function renderSkyIntro() {
+  const el = $('#launch'); clearInterval(siTimer);
+  const on = (sel, fn) => { const e = $(sel); if (e) e.onclick = fn; };
+  el.classList.add('gatehelp');
+  if (!si.step) si.step = siNeedsPerm() ? 'perm' : 'rect';
+  const steps = ['rect', 'zoom'], n = steps.indexOf(si.step);
+  const back = `<button class="back" id="si-back">‹ ${si.step === 'perm' || (si.step === 'rect' && !si.askedPerm) ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>`;
+  const skip = `<div class="btnrow"><button class="mini" id="si-skip">Skip the intro</button></div>`;
+  let h = '';
+  if (si.step === 'perm') {
+    si.askedPerm = true;
+    const sOn = sensors && sensors.started, lOn = siteKnown();
+    h = `${back}<h2>Two quick things first</h2>
+      <p class="helplead">The phone's motion sensors and compass tell the app where it is pointing. Your location tells it where the stars are in your sky.</p>
+      <div class="card siperm"><div><b>Motion and compass</b><p class="small muted">${sOn ? '✓ On' : 'Your phone will ask you to allow it.'}</p></div>${sOn ? '<span class="siok">✓</span>' : '<button class="primary" id="si-sens">Turn on</button>'}</div>
+      <div class="card siperm"><div><b>Your location</b><p class="small muted" id="si-locmsg">${lOn ? `✓ ${coordText(state.site.lat, state.site.lon)}` : 'Used only on this phone. GPS works with no cell signal.'}</p></div>${lOn ? '<span class="siok">✓</span>' : '<button class="primary" id="si-gps">Use my location</button>'}</div>
+      ${lOn ? '' : `<details class="more"><summary>Type it in instead</summary>
+        <label class="row"><span>Latitude (°N)</span><input id="si-lat" inputmode="decimal" placeholder="43.55"></label>
+        <label class="row"><span>Longitude (°E, west is −)</span><input id="si-lon" inputmode="decimal" placeholder="-80.25"></label>
+        <div class="btnrow"><button id="si-set">Use these</button></div></details>`}
+      <div class="btnrow"><button class="primary big" id="si-next">${sOn && lOn ? 'Next' : 'Next (I can do these later)'}</button></div>`;
+  } else {
+    const sk = si.sky || (si.sky = siSky()), when = sk.at ? `Tonight at ${hm(sk.at)} (it's still light now)` : 'The sky right now';
+    const { face, aim } = siAim(sk);
+    h = `${back}<div class="obstep">Two pictures of the sky · ${n + 1} of 2</div>`;
+    if (si.step === 'rect') {
+      h += `<h2>The sky around you</h2>
+        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. The ⊕ is where the top edge of your phone points. Turn and tip the phone and the picture follows.</p>
+        <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim)}</div></div>
+        <div class="btnrow"><button class="primary big" id="si-next">Next</button></div>${skip}`;
+    } else {
+      h += `<h2>Through the telescope's eyes</h2>
+        <p class="helplead">A telescope sees a round patch of sky. So when you aim, the app shows a round window centred on exactly where the telescope points, about 64° across. The cross is the spot, and the stars slide past as you push the tube.</p>
+        <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
+        <div class="btnrow"><button class="primary big" id="si-next">Try it live</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
+    }
+  }
+  el.innerHTML = h;
+  $('#gate').classList.remove('hidden');
+  on('#si-back', () => { if (si.step === 'zoom') { si.step = 'rect'; renderSkyIntro(); } else if (si.step === 'rect' && si.askedPerm) { si.step = 'perm'; renderSkyIntro(); } else { clearInterval(siTimer); si = null; helpFrom = null; showStart(); } });
+  on('#si-skip', siDone);
+  on('#si-next', () => { if (si.step === 'perm') { si.step = 'rect'; si.sky = null; renderSkyIntro(); } else if (si.step === 'rect') { si.step = 'zoom'; si.play = true; renderSkyIntro(); } else siDone(); });
+  on('#si-again', () => { si.play = true; renderSkyIntro(); });
+  on('#si-sens', () => { warmSensors(); const t0 = Date.now(); const w = () => { if (!si || si.step !== 'perm') return; if (sensors && sensors.started) renderSkyIntro(); else if (Date.now() - t0 < 8000) setTimeout(w, 250); else { const m = $('#si-sens'); if (m) m.closest('.siperm').querySelector('p').textContent = 'Not allowed yet. You can turn it on later from the start screen.'; } }; w(); });
+  on('#si-gps', async () => { const b = $('#si-gps'); b.textContent = 'Finding you…'; b.disabled = true; getGPS(); const t0 = Date.now();
+    while (si && si.step === 'perm' && !siteKnown() && Date.now() - t0 < 42000) await new Promise((r) => setTimeout(r, 400));
+    if (!si || si.step !== 'perm') return; if (siteKnown()) renderSkyIntro(); else { b.textContent = 'Try again'; b.disabled = false; $('#si-locmsg').textContent = "Couldn't get a fix. Try again outside, or type it in."; } });
+  on('#si-set', () => { const la = parseFloat($('#si-lat').value), lo = parseFloat($('#si-lon').value);
+    if (!(Math.abs(la) <= 90) || !(Math.abs(lo) <= 180)) return toast('Latitude is between −90 and 90, longitude between −180 and 180.', 3500);
+    state.site = { lat: la, lon: lo, elev: state.site.elev || 0, source: 'entered manually' }; sky.setSite(la, lo, state.site.elev); planRows = null; rateCache.clear(); siteMoved(); save(); renderSkyIntro(); });
+  // Live: the window view follows the phone; the zoom plays once when the step opens (or on "again").
+  if (si.step === 'rect') siTimer = setInterval(() => { const v = $('#si-view'); if (!v || !si) return clearInterval(siTimer); const { face, aim } = siAim(si.sky); v.innerHTML = siSVG(si.sky, face, aim); }, 250);
+  if (si.step === 'zoom' && si.play) { si.play = false; const v = $('#si-view'), { face, aim } = siAim(si.sky);
+    si.zf = face; si.za = aim;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t0 = performance.now(), D = 2200; const st = (now) => { if (!v.isConnected) return; const k = Math.min(1, Math.max(0, (now - t0 - 500) / D)); v.innerHTML = siSVG(si ? si.sky : null, face, aim, Math.max(0.001, k)); if (k < 1) requestAnimationFrame(st); };
+    v.innerHTML = siSVG(si.sky, face, aim, 0.001); requestAnimationFrame(st); }
+}
 function showStart(keepStage = false) { if (!keepStage) launchStage = null; $('#launch').style.animation = 'none'; renderLaunch(); $('#gate').classList.remove('hidden'); }
 // The start screen has two stages (Build 127): the main one (tonight's sky, where you are, how the phone sits, and the
 // four things to do), and, once one of the four is tapped, that activity's start-up screen: its optional start-up steps
@@ -6192,9 +6300,11 @@ function renderHelp() {
   const fromStart = helpFrom === 'start', el = fromStart ? $('#launch') : $('#tab-help');
   if (fromStart) $('#tab-help').innerHTML = ''; else if ($('#launch #h-back')) renderLaunch();   // one copy at a time (shared ids)
   const toStart = () => { helpFrom = null; helpFromBg = false; showStart(); $('#gate').scrollTop = 0; };
+  setTimeout(() => { const e = $('#h-intro'); if (e) e.onclick = () => { si = { step: 'rect' }; renderSkyIntro(); $('#gate').scrollTop = 0; }; }, 0);
   const way = (k, t, d) => `<li><b>${t}</b><span>${d}</span></li>`;
   el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>
     <h2>How this app works</h2>
+    ${fromStart && state.skyIntro ? '<div class="btnrow"><button class="mini" id="h-intro">Replay the two-pictures intro</button></div>' : ''}
     ${helpFromBg ? '' : `<p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>`}
     ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
     <canvas id="hd-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>

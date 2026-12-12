@@ -723,6 +723,23 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 233 · Dec 12 — sky intro ("two pictures of the sky")
+
+- The first time someone opens "How this app works", a short intro runs before the tour page (`renderSkyIntro`, state `si`, flag `state.skyIntro`).
+  1. **Two quick things first.** Shown only if motion sensors aren't started or the location isn't known (and "don't ask again" wasn't chosen).
+     - "Turn on" for motion and compass (`warmSensors`, from the tap so iOS can ask).
+     - "Use my location" (`getGPS`, waits up to 42 s), or type latitude and longitude in.
+     - "Next (I can do these later)" never blocks.
+  2. **The sky around you.** The rectangular window view (200° across, 1.7 px per degree both ways), with real stars to magnitude 3.6 and the beginner targets named.
+     - It faces the phone's compass heading, with ⊕ where the top edge points, live at 4 times a second.
+     - The time is now if dark, else tonight's first practice time.
+  3. **Through the telescope's eyes.** A circle opens on the ⊕ and zooms in (2.2 s, eased; none with Reduce Motion) until it fills the picture as the round aiming view, labelled "about 64° across".
+     - The text: a telescope sees a round patch, so the aiming view is a round window centred on where it points, and the sky slides past as you push.
+     - "Try it live" goes to the existing tour page with the live round chart. "Show the zoom again" replays.
+- "Skip the intro" on step 2. The tour page gets a "Replay the two-pictures intro" link once it has been seen.
+- Rebased onto "Highlights for 2026-12-12".
+- Browser-checked only (night and day, with and without permissions).
+
 ## Build 232 · Dec 11
 
 - The fist ladder's star now sits on the dashed line of sight, past the fist.
