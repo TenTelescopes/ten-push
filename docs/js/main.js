@@ -4983,7 +4983,8 @@ function siSVG(sk, face, aim, u = 0) {
 /** Where the phone points (top edge) and which way the picture faces; a sensible default with no sensors. */
 function siAim(sk) {
   const ph = bgPhone();
-  if (ph && ph.compass && ph.top.az != null) return { face: si.face = ph.top.alt < 70 || si.face == null ? ph.top.az : si.face, aim: { az: ph.top.az, alt: ph.top.alt } };
+  const d = ph && (state.handheld ? ph.back : ph.top);      // Build 235: with no telescope the phone is held like a camera
+  if (ph && ph.compass && d.az != null) return { face: si.face = d.alt < 70 || si.face == null ? d.az : si.face, aim: { az: d.az, alt: d.alt } };
   if (si.face == null) { const big = sk.pts.filter((o) => o.label).sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9))[0]; si.face = big ? big.az : 180; si.dAlt = big ? Math.min(60, Math.max(15, big.alt)) : 30; }
   return { face: si.face, aim: { az: si.face, alt: si.dAlt ?? 30 } };
 }
@@ -4999,7 +5000,8 @@ function renderSkyIntro() {
   el.classList.add('gatehelp');
   if (!si.step) si.step = siNeedsPerm() ? 'perm' : 'rect';
   const steps = ['rect', 'zoom'], n = steps.indexOf(si.step);
-  const back = `<button class="back" id="si-back">‹ ${si.step === 'perm' || (si.step === 'rect' && !si.askedPerm) ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>`;
+  const first = si.step === 'perm' || (si.step === 'rect' && !si.askedPerm);
+  const back = `<button class="back" id="si-back">‹ ${first ? (si.then ? 'Back' : helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>`;
   const skip = `<div class="btnrow"><button class="mini" id="si-skip">Skip the intro</button></div>`;
   let h = '';
   if (si.step === 'perm') {
@@ -5020,19 +5022,23 @@ function renderSkyIntro() {
     h = `${back}<div class="obstep">Two pictures of the sky · ${n + 1} of 2</div>`;
     if (si.step === 'rect') {
       h += `<h2>The sky around you</h2>
-        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. The ⊕ is where the top edge of your phone points. Turn and tip the phone and the picture follows.</p>
+        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. ${state.handheld ? 'Hold the phone up like you are taking a photo: the ⊕ is where the back camera points.' : 'The ⊕ is where the top edge of your phone points.'} Turn and tip the phone and the picture follows.</p>
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">Next</button></div>${skip}`;
     } else {
-      h += `<h2>Through the telescope's eyes</h2>
-        <p class="helplead">A telescope sees a round patch of sky. So when you aim, the app shows a round window centred on exactly where the telescope points, about 64° across. The cross is the spot, and the stars slide past as you push the tube.</p>
+      h += state.handheld ? `<h2>Hold it up like a camera</h2>
+        <p class="helplead">Point the back camera at the sky, as if taking a photo. The app shows a round window on the patch of sky behind the phone, about 64° across, with names on what is there. The cross is the middle, and the sky slides past as you move: the same idea as other star apps.</p>`
+        : `<h2>Through the telescope's eyes</h2>
+        <p class="helplead">A telescope sees a round patch of sky. So when you aim, the app shows a round window centred on exactly where the telescope points, about 64° across. The cross is the spot, and the stars slide past as you push the tube.</p>`;
+      h += `
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">${si.then ? 'Next: the red-dot finder' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
     }
   }
   el.innerHTML = h;
   $('#gate').classList.remove('hidden');
-  on('#si-back', () => { if (si.step === 'zoom') { si.step = 'rect'; renderSkyIntro(); } else if (si.step === 'rect' && si.askedPerm) { si.step = 'perm'; renderSkyIntro(); } else { clearInterval(siTimer); si = null; helpFrom = null; showStart(); } });
+  on('#si-back', () => { if (si.step === 'zoom') { si.step = 'rect'; renderSkyIntro(); } else if (si.step === 'rect' && si.askedPerm) { si.step = 'perm'; renderSkyIntro(); } else if (si.then) { clearInterval(siTimer); si = null; state.beginner = false; save(); startOnboard(); }   // Build 235: back to the welcome screen
+    else { clearInterval(siTimer); si = null; helpFrom = null; showStart(); } });
   on('#si-skip', siDone);
   on('#si-next', () => { if (si.step === 'perm') { si.step = 'rect'; si.sky = null; renderSkyIntro(); } else if (si.step === 'rect') { si.step = 'zoom'; si.play = true; renderSkyIntro(); } else siDone(); });
   on('#si-again', () => { si.play = true; renderSkyIntro(); });
@@ -5270,6 +5276,9 @@ function bgJump(k) {
   }
   renderBeginner(); $('#gate').scrollTop = 0;
 }
+// Build 235: a red-dot finder lined up in the last week isn't offered again (the home card shows a ✓ instead).
+const bgRdfFresh = () => { const f = profile().finder; return !!(f && f.t && Date.now() - f.t < 7 * 864e5); };
+const bgRdfWhen = () => { const f = profile().finder, d = new Date(f.t), today = new Date().toDateString() === d.toDateString(); return `${today ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'long' })}, on ${f.star || 'something far away'}`; };
 function bgMarkProgress(step) {
   const k = { turn: 'phone', yay: 'find', aligned: 'scope', dayready: 'scope' }[step] || (step === 'seen' && (bg.finds || []).length >= BG_FIND_GOAL ? 'push' : null);
   if (k && !(state.bgProg || {})[k]) { state.bgProg = { ...(state.bgProg || {}), [k]: true }; save(); }
@@ -5308,8 +5317,9 @@ const bgSubChip = (n) => `<div class="bgsub">${['Red dot', 'Phone on', 'Line up'
 // (`practiceEnd`: the practice run is over after "Find it"; the telescope step is not highlighted as next.)
 // Build 225 (navigation audit): the four stage chips are buttons: tap one to start that stage (the current one stays put).
 const BG_CHIPK = ['phone', 'find', 'scope', 'push'], BG_STEPS_SHORT = ['Ready', 'Find it', 'Scope', 'Push'];
-const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, lab = `${i < n ? '✓ ' : ''}${BG_STEPS_SHORT[i]}`;
-  return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${i < n ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}" aria-label="Step ${i + 1}: ${t}">${lab}</button>`; }).join('')}</div>`;
+// Build 235: a stage gets its ✓ from what has really been done (state.bgProg), not from coming before the current one.
+const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, dn = !!(state.bgProg || {})[BG_CHIPK[i]], lab = `${dn ? '✓ ' : ''}${BG_STEPS_SHORT[i]}`;
+  return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${dn ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}" aria-label="Step ${i + 1}: ${t}">${lab}</button>`; }).join('')}</div>`;
 function renderBeginner() {
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
@@ -5337,7 +5347,7 @@ function renderBeginner() {
       <b class="bgsec">${mainPractice ? 'Or pick another time' : bg.at ? 'Practice for another time' : 'Practice for tonight'}</b>
       ${bgDusk(times, bg.at)}
       ${bg.at ? '<div class="btnrow"><button class="mini" id="bg-now">Back to right now</button></div>' : ''}</div>`;
-    const rdfHTML = sun > -1 ? `<div class="card bgrdfcard"><div class="bgrdf-pic">${finderSVG()}</div><div><b>Line up the red-dot finder</b><p class="small">Daylight is the best time: use a treetop or chimney far away.</p><button class="primary" id="bg-rdfsolo">Do it now</button></div></div>` : '';
+    const rdfHTML = bgRdfFresh() ? `<div class="card bgrdfcard done"><div><b>✓ Red-dot finder lined up</b><p class="small">${esc(bgRdfWhen())}. Bumped it since? <button class="linkish" id="bg-rdfsolo">Line it up again</button></p></div></div>` : sun > -1 ? `<div class="card bgrdfcard"><div class="bgrdf-pic">${finderSVG()}</div><div><b>Line up the red-dot finder</b><p class="small">Daylight is the best time: use a treetop or chimney far away.</p><button class="primary" id="bg-rdfsolo">Do it now</button></div></div>` : '';
     const sunShort = sun > -1 ? `<div class="sunsafe one"><span class="swi" aria-hidden="true">${WARN}</span><b>Never point a telescope, binoculars or a phone camera at the Sun.</b></div>` : '';
     h = `<div class="lhead"><h1>Beginner <span>mode</span></h1></div>
       ${bgJourney()}
@@ -5404,7 +5414,7 @@ function renderBeginner() {
         ${bg.done ? `<div class="card">${bg.done}</div>` : ''}
         ${bgScopeNext(true)}
         <div class="btnrow"><button class="primary big" id="bg-demo">Show me how it looks</button></div>
-        <div class="btnrow col">${bg.list.length > 1 ? '<button id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+        <div class="btnrow col">${bg.list.length > 1 ? '<button id="bg-next">Practice with something else</button>' : ''}${sky.sunAlt() > -1 && !bgRdfFresh() ? '<button id="bg-rdfsolo">Line up the red-dot finder now (daylight is best)</button>' : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
     } else
     h = `${bgStepChip(2)}<div class="bgyay"><div class="bgburst" aria-hidden="true">✦</div><h2>You found ${bgName(t)}!</h2>
       <p class="bglead">First with your eyes, then with your phone. That's exactly how astronomers start.</p>${lookFor(t)}</div>
@@ -6216,7 +6226,7 @@ function renderOnboard() {
       <button class="begrow" id="ob-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>I'm new to telescopes</b><span>See how the app shows the sky, line up your red-dot finder, then go step by step to your first find. Skip any part.</span></span><span class="chev">›</span></button>
       <h3>Or set up straight away</h3>
       ${opt('ob-yes', 'I have a telescope and know the basics', 'Tell the app which one and which eyepieces you have. No lessons.')}
-      ${opt('ob-no', 'No telescope yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}
+      ${opt('ob-no', 'No telescope yet', 'Explore the sky with just your phone: hold it up like a camera and see what is there. Add a telescope whenever you get one.')}${skip}
       <p class="sunsafe"><span class="swi" aria-hidden="true">${WARN}</span>Never point a telescope or binoculars at the Sun, not even for a moment, unless a proper solar filter covers the front.</p>`;   // Build 167
   } else if (ob.step === 'scope') {
     h = `${head('Which telescope?', '')}
@@ -6248,7 +6258,7 @@ function renderOnboard() {
   } else {
     const eps = q.eyepieces.map((e) => `${e.fl} mm (${Math.round(q.fl / e.fl)}×)`).join(', ');
     h = `${head('You’re set', '')}
-      <dl class="obsum">${state.handheld ? `<dt>Telescope</dt><dd>None yet: the phone in your hand, held up to the sky</dd><dt>Looking for one?</dt><dd>Ten Telescopes makes the Skyward telescopes this app was built for. Build one yourself, get a kit, or borrow one.<a class="shoplink" href="${SKYWARD_URL}" target="_blank" rel="noopener">See the Skyward telescopes<span class="muted small">tentelescopes.com</span></a></dd>`
+      <dl class="obsum">${state.handheld ? `<dt>Telescope</dt><dd>None yet: just your phone</dd><dt>How to hold it</dt><dd>Like a camera: the back camera toward the sky. That's how other star apps work too.</dd><dt>Looking for one?</dt><dd>Ten Telescopes makes the Skyward telescopes this app was built for. Build one yourself, get a kit, or borrow one.<a class="shoplink" href="${SKYWARD_URL}" target="_blank" rel="noopener">See the Skyward telescopes<span class="muted small">tentelescopes.com</span></a></dd>`
         : `<dt>Telescope</dt><dd><b>${esc(q.name)}</b><br>${scopeLine(q)}</dd><dt>Eyepieces</dt><dd>${eps}</dd><dt>Phone on the scope</dt><dd>${mountSet() ? esc(MOUNTINGS[state.mounting].label) : 'Not chosen yet: the app will ask before it points'}</dd>`}</dl>
       <p class="muted small">Change any of it later in Setup.</p>
       <div class="btnrow"><button class="primary" id="ob-tour">Try it now: find a planet with your phone</button></div>
@@ -6324,12 +6334,20 @@ function renderHelp() {
   el.innerHTML = `<button class="back" id="h-back">‹ ${fromStart ? (helpFromBg && state.beginner ? 'Beginner mode' : 'Start screen') : 'Back'}</button>
     <h2>How this app works</h2>
     ${fromStart && state.skyIntro ? '<div class="btnrow"><button class="mini" id="h-intro">Replay the two-pictures intro</button></div>' : ''}
-    ${helpFromBg ? '' : `<p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>`}
+    ${helpFromBg ? '' : state.handheld ? `<p class="helplead">No telescope needed: hold the phone up like a camera and it shows what is in the sky behind it, with names. When you get a telescope, the same app guides it.</p>` : `<p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>`}
     ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
     <canvas id="hd-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>
     <div class="helpmount">${mountRowHTML(true, 'help')}<p class="muted small">${state.handheld ? `Hold the phone up and aim its back camera at the sky: the chart shows what is behind the phone. When you get a telescope, tap Change. Looking for one? ${skywardLink()}.` : `${mountSet() ? 'That is how the app takes the phone to sit, on every screen. ' : ''}Not on the telescope yet? In your hand, ${handHint()}.`}</p></div>`}
 
-    <h3>A night with it</h3>
+    ${state.handheld ? `<h3>Exploring with just your phone</h3>
+    <ol class="nightsteps">
+      <li><b>Hold it up like a camera.</b> Back camera toward the sky, screen toward you. The cross shows the spot the camera points at.</li>
+      <li><b>Wake up the compass.</b> Sweep the phone in a big, slow figure 8 around your head, two or three times, away from cars and metal.</li>
+      <li><b>Pick something and follow the arrow.</b> Tap Find, choose the Moon, a planet or a bright star, then move the phone until the cross sits on it.</li>
+      <li><b>Look up past the phone.</b> The real thing is right there in the sky, in the direction the phone points.</li>
+    </ol>
+    <p class="muted small">Got a telescope? Tap Change above and tell the app how the phone sits on it.</p>
+    <h3>With a telescope</h3>` : '<h3>A night with it</h3>'}
     <ol class="nightsteps">
       <li><b>Put the phone on the tube.</b> In the Skyward dock it sits screen up, with the top of the phone pointing the same way as the telescope. Any other way works too; you tell the app how it sits.</li>
       <li><b>Align on two bright stars.</b> The app names them and shows where to look. Centre each one in the eyepiece and tap. It takes about two minutes and it is what makes the arrows trustworthy.</li>

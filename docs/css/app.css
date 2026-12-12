@@ -1436,3 +1436,10 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .sisvg .sibg { fill: var(--bg); }
 .sisvg .siring { fill: none; stroke: var(--dim); stroke-width: 1.5; }
 .sisvg .sinote { fill: var(--dim); font-size: 10px; }
+/* Build 235: the bar's second line wraps between items, never inside one */
+.bgbar .bgbarlab { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
+.bgbar .bgsub { flex-wrap: nowrap; white-space: nowrap; }
+.bgbar .bgsub span, .bgbar .bgsub i { white-space: nowrap; flex: none; }
+.bgbarprac { margin-left: auto; }
+.bgrdfcard.done { display: block; }
+.bgrdfcard.done p { margin: 4px 0 0; }

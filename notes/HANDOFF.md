@@ -723,6 +723,19 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 235 · Dec 12 — first-run audit fixes
+
+- **No telescope: phone-only, camera forward** (the hold `ob-no` already sets).
+  - Welcome option: "Explore the sky with just your phone: hold it up like a camera…".
+  - "You're set" adds "How to hold it: like a camera, back camera toward the sky. That's how other star apps work too."
+  - Sky intro: the ⊕ follows the back camera. Step 2 becomes "Hold it up like a camera" (a round window on the sky behind the phone, the same idea as other star apps).
+  - Tour page: the lead says "No telescope needed…", and a new "Exploring with just your phone" list (hold like a camera, figure 8, Find and follow the arrow, look up past the phone) sits above the telescope steps, which move under "With a telescope".
+- **Red-dot finder.** Once lined up in the last 7 days (`bgRdfFresh`), the beginner home shows "✓ Red-dot finder lined up: Today, on something far away" with a "Line it up again" link instead of "Do it now", and the success screen no longer offers it.
+- **Stage chips.** The ✓ comes from `state.bgProg` (really done), not from coming before the current stage. The finder lesson no longer shows "✓ Ready ✓ Find it" on a first run.
+- **Back.** On the "I'm new" path, the first intro screen's Back returns to the welcome screen (`startOnboard`), with `state.beginner` cleared.
+- **Top bar.** The second line wraps between items, never inside one ("✓ Turn › ✓ Look › Point" stays on one line, and the practice time moves under it if needed).
+- Browser-checked only (audit re-run: new-with-telescope and no-telescope paths).
+
 ## Build 234 · Dec 12 — first run splits new vs. experienced
 
 - **Welcome screen.**
