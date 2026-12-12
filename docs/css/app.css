@@ -1377,14 +1377,14 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .fig8.warn { border-color: var(--hi); }
 .fig8.warn .f8acc { color: var(--hi); }
 
-/* Build 228: fist ladder on the Look step, from Bryan's animation (masks coloured by the theme) */
+/* Build 228/230: fist ladder on the Look step, from Bryan's animation (masks coloured by the theme) */
 .fistart { position: relative; width: 100%; max-width: 340px; margin: 6px auto 2px; overflow: hidden; }
 .fa-frame { position: absolute; left: 0; width: 100%; aspect-ratio: 1; }
 .fa { position: absolute; inset: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .fa-l { background: var(--dim); }
 .fa-f { background: var(--hi); }
-.fa-g { background: var(--hi); opacity: .35; }
-.fa-hor { position: absolute; right: 2%; transform: translateY(-120%); font-size: 11px; color: var(--dim); }
+.fa-d { background: var(--dim); opacity: .8; }
+.fa-hor { position: absolute; right: 2%; transform: translateY(25%); font-size: 11px; color: var(--dim); }
 .fa-star { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; color: var(--hi); font-weight: 700; font-size: 13px; line-height: 1.1; }
 .fa-star svg { width: 24px; height: 24px; fill: var(--hi); filter: drop-shadow(0 0 6px var(--hi)); order: 2; }
 .fa-star { flex-direction: column-reverse; }

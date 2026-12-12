@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 230 · Dec 11
+
+- **Fist ladder art swapped for Bryan's corrected animation** (`media/art/fist-count-reference.gif`).
+  - The kid's eye is on the horizon, each fist sits one fist higher on a curve around the eye, and a dashed line of sight skims the top of the fist.
+  - `media/art/fist-extract.py` now makes three masks per frame at 480 px: outline (`lN`), gold fist (`fN`) and a dim layer (`dN`: horizon, tree line, the art's own ghost fists, sight line). Alpha is in 16 steps, 204 KB in all.
+  - The app no longer draws its own ghosts.
+  - Crop: from just above the head, or room for the star over the top fist, down to the shoulders.
+  - The old reference GIF (`fist-raising-reference.gif`) is left in `media/art`; it can be deleted.
+- Browser-checked only.
+
 ## Build 229 · Dec 11
 
 - "Wake up the compass" tip: a negative `webkitCompassAccuracy` no longer shows "The compass needs this now" or the outline.

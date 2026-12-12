@@ -4968,25 +4968,26 @@ const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
 // out. Each tap stacks one more fist up the sky; at the right count the star appears where it will be. No sensors
 // needed, so it works the same in daylight.
 function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 * 2) / 2)); }
-// Build 228 (Bryan's own animation: a kid in a hoodie raising a fist, one fist per frame, ghost fists left behind):
-// eight frames, each split into an outline mask and a fist mask (media/art/fist-extract.py), coloured by the theme so
-// they turn red at night. Frame p has the fist at position p; ghosts are the earlier frames' fists, drawn faint.
-// FIST_ART: each frame's fist centre x and top y, in the 439 px frame.
-const FIST_ART = [[325.5, 316], [309.2, 269], [298.8, 235], [284.7, 196], [271.9, 153], [253.3, 115], [245.7, 77], [230.7, 38]], FIST_PX = 439, FIST_HOR = 353;
-const fistLayer = (k, kind, cls = '') => { const u = `url(img/fist/${kind === 'g' ? 'f' : kind}${k}.png)`; return `<i class="fa fa-${kind}${cls}" style="-webkit-mask-image:${u};mask-image:${u}"></i>`; };
+// Build 230 (Bryan's corrected animation, media/art/fist-count-reference.gif): the kid's eye is on the horizon, each
+// fist sits one fist higher on a curve around the eye, and a dashed line of sight skims the top of the fist. Eight
+// frames, each split (media/art/fist-extract.py) into the outline (lN), the gold fist (fN) and a dim layer (dN: horizon,
+// tree line, ghost fists, sight line), coloured by the theme. Frame p has the fist at position p.
+// FIST_ART: each frame's fist centre x and top y in the 480 px frame.
+const FIST_ART = [[320, 203], [300.8, 174], [279.7, 151], [257.3, 131], [235, 117], [212.9, 106], [191.5, 99], [169.4, 94]], FIST_PX = 480, FIST_HOR = 237;
+const fistLayer = (k, kind, cls = '') => { const u = `url(img/fist/${kind}${k}.png)`; return `<i class="fa fa-${kind}${cls}" style="-webkit-mask-image:${u};mask-image:${u}"></i>`; };
 function bgFistArt(t, n) {
   const f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, p = Math.min(n, need - 1, 7);
   const prev = bg.fistFrame == null ? p : bg.fistFrame; bg.fistFrame = p;
-  // Crop: never above the head (y 150), keep room for the star over the top fist, and trim the torso below the horizon.
-  const topY = Math.max(0, Math.min(146, FIST_ART[Math.min(need - 1, 7)][1] - 52)), botY = 405, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
-  let g = ''; for (let k = 0; k < p; k++) g += fistLayer(k, 'g');
+  // Crop: from just above the head (or room for the star over the top fist) down to the shoulders.
+  const topY = Math.max(0, Math.min(158, FIST_ART[Math.min(need - 1, 7)][1] - 82)), botY = 440, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
   const swap = prev !== p && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frame = (k, cls) => ['d', 'l', 'f'].map((kind) => fistLayer(k, kind, cls)).join('');
   const [sx, sy] = FIST_ART[p];
   return `<div class="fistart" style="aspect-ratio:${FIST_PX} / ${botY - topY}" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
     <div class="fa-frame" style="top:${(-topY / (botY - topY) * 100).toFixed(3)}%">
-      ${g}${swap ? fistLayer(prev, 'l', ' out') + fistLayer(prev, 'f', ' out') : ''}${fistLayer(p, 'l', swap ? ' in' : '')}${fistLayer(p, 'f', swap ? ' in' : '')}
+      ${swap ? frame(prev, ' out') : ''}${frame(p, swap ? ' in' : '')}
       <span class="fa-hor" style="top:${pc(FIST_HOR)}">horizon</span>
-      ${done ? `<span class="fa-star" style="left:${pc(sx)};top:${pc(sy - 8)}"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9 2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z"/></svg>${esc(bgNameC(t))}</span>` : ''}
+      ${done ? `<span class="fa-star" style="left:${pc(sx)};top:${pc(sy - 6)}"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9 2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z"/></svg>${esc(bgNameC(t))}</span>` : ''}
     </div></div>`;
 }
 function bgFistCard(t) {
