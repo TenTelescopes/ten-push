@@ -2020,9 +2020,21 @@ function doSync(o) {
 }
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 let assist = { skip: new Set(), pending: null };
+// Build 235 (asked for): only things that can really be seen at the time. In daylight, the Moon and Venus (stars and
+// the other planets are invisible); in twilight, the brightest planets and stars (magnitude 0.5 or brighter); once it's
+// dark, as before. While the Sun is up or near the horizon, nothing within 20° of it.
 function alignCands() {
-  return sky.objects.filter((o) => (o.key.startsWith('st:') || (o.planet && o.id !== 'Moon')) && o.alt > 15 && o.alt < 80 && (o.mag ?? 9) < 2.6);
+  const sun = sky.sunAlt(), ss = sun > -6 ? sky.sunAltAz() : null;
+  return sky.objects.filter((o) => {
+    if (!(o.alt > 15 && o.alt < 80)) return false;
+    if (ss && sepDeg(o.alt, o.az, ss.alt, ss.az) < 20) return false;
+    if (sun > -1) return o.planet && (o.id === 'Moon' || (o.id === 'Venus' && (o.mag ?? 9) <= -3.5));
+    if (o.planet && o.id === 'Moon') return false;
+    if (!(o.key.startsWith('st:') || o.planet)) return false;
+    return (o.mag ?? 9) < (sun > -6 ? 0.5 : 2.6);
+  });
 }
+const alignDaylight = () => sky.sunAlt() > -1;
 function alignNeeded() { return profile().cal || !state.calibrate ? 1 : 2; }
 function suggestedStar() {
   // Build 172: a star the user chose from the list becomes the one to go to (it is not aligned on until they say it is centred).
@@ -2303,7 +2315,7 @@ function renderAlign() {
       <div class="btnrow"><button id="a-retry" class="primary">Try again</button><button id="a-force">It is — use it</button></div></div>`;
   } else if (s) {
     assistHTML = `<div class="muted small">Step ${done + 1} of ${need}${need === 2 && done === 0 ? ' · two stars teach the app how the phone sits on the tube' : ''}</div>
-      <div class="target-h" style="margin:2px 0"><span class="name">${esc(s.label)}</span><span class="muted">${s.planet ? 'a planet' : 'a bright star'}</span></div>
+      <div class="target-h" style="margin:2px 0"><span class="name">${esc(s.label)}</span><span class="muted">${s.id === 'Moon' ? 'the Moon' : s.planet ? 'a planet' : 'a bright star'}</span></div>
       <p style="margin:2px 0">${esc(cap1(starHelp(s)))}. Look ${esc(whereWords(s.alt, s.az))}.</p>
       <div class="alguide" id="a-guide" aria-live="polite"><svg viewBox="0 0 100 100" class="alarrow" id="a-arrow" aria-hidden="true"><path class="ar" d="M50 6 L84 46 L62 46 L62 94 L38 94 L38 46 L16 46 Z"/><g class="ok"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="8"/></g></svg><div><div class="algbig" id="a-live">Waiting for sensors…</div><div class="small" id="a-sub">${esc(s.label)}</div></div></div>
       <canvas id="a-chart" class="chart" width="600" height="600"></canvas>
@@ -2313,7 +2325,9 @@ function renderAlign() {
     assistHTML = `<div class="card"><b>✓ Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')}.</b>
       ${f.solvedAxis && !c ? '<div class="btnrow"><button id="savecal2">Remember how the phone sits — next time one star is enough</button></div>' : ''}<p class="muted small">Tap Sync on anything you centre to keep it accurate. Before a long push, the app suggests a star to check on the way.</p>
       <div class="btnrow"><button id="a-find" class="primary">Pick a target</button></div></div>`;
-  } else assistHTML = '<p class="muted">No bright stars above 15° right now.</p>';
+  } else assistHTML = alignDaylight()
+    ? `<p class="muted">Nothing bright enough to align on in daylight right now: stars and most planets can't be seen until dusk${alignCands().length ? ', and two are needed' : ''}. Line up the red-dot finder on something far away now, and align once it's dark.</p>`
+    : '<p class="muted">No bright stars above 15° right now.</p>';
   el.innerHTML = `${BACK}
     <h2>Star alignment</h2>
     ${mountRowHTML()}

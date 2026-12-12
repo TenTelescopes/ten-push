@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 236 · Dec 12
+
+- Star alignment only offers what can really be seen at the time (`alignCands`).
+  - **Daylight** (Sun above −1°): the Moon, and Venus when magnitude −3.5 or brighter. Stars and the other planets are invisible by day; before this it picked Venus and then Jupiter at 10 am.
+  - **Twilight** (to −6°): planets and stars of magnitude 0.5 or brighter.
+  - **Dark:** brighter than 2.6, as before.
+  - **While the Sun is above −6°:** nothing within 20° of it.
+- When nothing (or not enough) qualifies in daylight, the page says so: stars and most planets can't be seen until dusk, so line up the red-dot finder now and align once it's dark.
+- The Moon is labelled "the Moon", not "a planet".
+- Browser-checked: 10 am Venus then the daylight note; 5 pm Vega and Capella; 8:30 pm Capella and Vega.
+
 ## Build 235 · Dec 12 — first-run audit fixes
 
 - **No telescope: phone-only, camera forward** (the hold `ob-no` already sets).
