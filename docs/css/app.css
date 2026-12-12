@@ -1385,9 +1385,10 @@ button.bgj { margin: 0; padding: 0; border: 0; background: none; color: inherit;
 .fa-f { background: var(--hi); }
 .fa-d { background: var(--dim); opacity: .8; }
 .fa-hor { position: absolute; right: 2%; transform: translateY(25%); font-size: 11px; color: var(--dim); }
-.fa-star { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; color: var(--hi); font-weight: 700; font-size: 13px; line-height: 1.1; }
-.fa-star svg { width: 24px; height: 24px; fill: var(--hi); filter: drop-shadow(0 0 6px var(--hi)); order: 2; }
-.fa-star { flex-direction: column-reverse; }
+.fa-star { position: absolute; width: 0; height: 0; color: var(--hi); font-weight: 700; font-size: 13px; line-height: 1; }
+.fa-star svg { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; fill: var(--hi); filter: drop-shadow(0 0 6px var(--hi)); }
+.fa-star span { position: absolute; left: 15px; top: -7px; white-space: nowrap; }
+.fa-star.lft span { left: auto; right: 15px; }
 .bgfist .btnrow { margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .fa.in { animation: fistpop .35s ease-out both; }

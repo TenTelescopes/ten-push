@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 232 · Dec 11
+
+- The fist ladder's star now sits on the dashed line of sight, past the fist.
+  - Measured from the art: in frame k the line starts at the eye (`FIST_EYE`, x ≈ 104–113 on the horizon) and rises (k + 1) × 10°.
+  - `fistStarAt(k)` puts the star on that line at about 1.5× the eye-to-fist distance, kept inside the picture. The name goes beside the star (to the left near the right edge).
+- Wording: "That's 3 fists up from the horizon. Look just over the top of your last fist: Capella will be along that line."
+- Browser-checked only, with all 8 positions drawn over the art.
+
 ## Build 231 · Dec 11
 
 - Fists are now counted in whole fists (`bgFistCount` = round(alt / 10), 1 to 8), because each frame of the art is one fist higher.

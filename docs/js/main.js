@@ -4975,26 +4975,34 @@ function bgFistCount(alt) { return Math.max(1, Math.min(8, Math.round(alt / 10))
 // tree line, ghost fists, sight line), coloured by the theme. Frame p has the fist at position p.
 // FIST_ART: each frame's fist centre x and top y in the 480 px frame.
 const FIST_ART = [[320, 203], [300.8, 174], [279.7, 151], [257.3, 131], [235, 117], [212.9, 106], [191.5, 99], [169.4, 94]], FIST_PX = 480, FIST_HOR = 237;
+// Build 232: the line of sight in each frame, measured from the art: it starts at the eye (x below, on the horizon)
+// and rises (k + 1) × 10°, over the top of fist k + 1. The star goes on that line, past the fist.
+const FIST_EYE = [110, 109, 113, 111, 109, 107, 106, 104];
+function fistStarAt(k) {
+  const a = (k + 1) * 10 * D2R, ex = FIST_EYE[k], [fx, fy] = FIST_ART[k], dF = Math.hypot(fx - ex, fy - FIST_HOR);
+  const d = Math.max(dF + 40, Math.min(dF * 1.5, (FIST_HOR - 26) / Math.sin(a), (FIST_PX - 30 - ex) / Math.cos(a)));
+  return [ex + d * Math.cos(a), FIST_HOR - d * Math.sin(a)];
+}
 const fistLayer = (k, kind, cls = '') => { const u = `url(img/fist/${kind}${k}.png)`; return `<i class="fa fa-${kind}${cls}" style="-webkit-mask-image:${u};mask-image:${u}"></i>`; };
 function bgFistArt(t, n) {
   const need = bgFistCount(t.alt), done = n >= need, p = Math.min(n, need - 1, 7);
   const prev = bg.fistFrame == null ? p : bg.fistFrame; bg.fistFrame = p;
   // Crop: from just above the head (or room for the star over the top fist) down to the shoulders.
-  const topY = Math.max(0, Math.min(158, FIST_ART[Math.min(need - 1, 7)][1] - 82)), botY = 440, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
+  const topY = Math.max(0, Math.min(158, fistStarAt(Math.min(need - 1, 7))[1] - 24)), botY = 440, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
   const swap = prev !== p && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const frame = (k, cls) => ['d', 'l', 'f'].map((kind) => fistLayer(k, kind, cls)).join('');
-  const [sx, sy] = FIST_ART[p];
+  const [sx, sy] = fistStarAt(p);
   return `<div class="fistart" style="aspect-ratio:${FIST_PX} / ${botY - topY}" role="img" aria-label="${done ? need : n} of ${need} fists stacked">
     <div class="fa-frame" style="top:${(-topY / (botY - topY) * 100).toFixed(3)}%">
       ${swap ? frame(prev, ' out') : ''}${frame(p, swap ? ' in' : '')}
       <span class="fa-hor" style="top:${pc(FIST_HOR)}">horizon</span>
-      ${done ? `<span class="fa-star" style="left:${pc(sx)};top:${pc(sy - 6)}"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9 2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z"/></svg>${esc(bgNameC(t))}</span>` : ''}
+      ${done ? `<span class="fa-star${sx > 330 ? ' lft' : ''}" style="left:${pc(sx)};top:${pc(sy)}"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-9 2.6-2.6 9 0 2.6 2.6 0 9-2.6 2.6-9 0-2.6-2.6Z"/></svg><span>${esc(bgNameC(t))}</span></span>` : ''}
     </div></div>`;
 }
 function bgFistCard(t) {
   if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; bg.fistFrame = null; }
   const need = bgFistCount(t.alt), n = bg.fists || 0, done = n >= need;
-  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} at about the top of your last fist.`
+  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}. Look just over the top of your last fist: ${bgName(t)}${bg.at ? ' will be' : ' is'} along that line.`
     : n === 0 ? 'Stretch your arm out straight and rest the bottom of your fist on the horizon.'
     : `Move your fist up so it sits just on top of where it was (the faint one). That's fist ${n + 1}.`;
   const btn = n === 0 ? 'My fist is on the horizon' : `Fist ${n + 1} is on top`;
