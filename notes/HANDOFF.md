@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 234 · Dec 12 — first run splits new vs. experienced
+
+- **Welcome screen.**
+  - The top card is now "I'm new to telescopes": see how the app shows the sky, line up your red-dot finder, then go step by step to your first find. Skip any part.
+  - Under "Or set up straight away": "I have a telescope and know the basics" (set-up only, no lessons; was "Yes, I have one") and "No telescope yet".
+- **"I'm new" path** (`endOnboard(true, 'newbie')`):
+  - It runs the sky intro (permissions if needed, the window view, the zoom into the round view). Its last button reads "Next: the red-dot finder".
+  - Then a new beginner step, `rdfintro`: "First, line up the red-dot finder", with the finder drawing, why it matters and daylight or night advice.
+  - Its buttons are "Show me how" (the solo red-dot finder lesson, whose Back returns here via `bg.fromIntro`), "It's already lined up" and "Do it later". The last two go to the beginner home.
+- **Sky intro trigger.** It shows automatically only from the start screen's "See how it works", not when beginner mode opens the live demo ("Show me how it looks").
+- Browser-checked only (fresh install, daylight; experienced path → "Which telescope?").
+
 ## Build 233 · Dec 12 — sky intro ("two pictures of the sky")
 
 - The first time someone opens "How this app works", a short intro runs before the tour page (`renderSkyIntro`, state `si`, flag `state.skyIntro`).

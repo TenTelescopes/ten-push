@@ -4937,7 +4937,7 @@ let hubStepsOpen = false;  // Plan & play: the optional checks stay unfolded whi
  *  every return left the screen blank for over two seconds (Build 125). */
 /** Build 199: true while the tour was opened from beginner mode ("Show me how it looks"), so its end leads back there. */
 let helpFromBg = false;
-function openHelpFromStart(fromBg) { helpFromBg = fromBg === true; if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; if (!state.skyIntro) { si = { step: null }; renderSkyIntro(); } else renderHelp(); }
+function openHelpFromStart(fromBg) { helpFromBg = fromBg === true; if (!state.welcomed) { state.welcomed = true; save(); } initSound(); warmSensors(); helpFrom = 'start'; if (!state.skyIntro && !helpFromBg) { si = { step: null }; renderSkyIntro(); } else renderHelp(); }   // Build 234: not when beginner mode asks for the live demo
 
 // ---- Build 233: the sky intro, shown the first time someone opens "How this app works" (asked for by Bryan).
 // It starts with the familiar rectangular "window" view of the sky (as on the beginner home), then zooms a circle in
@@ -4987,7 +4987,12 @@ function siAim(sk) {
   if (si.face == null) { const big = sk.pts.filter((o) => o.label).sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9))[0]; si.face = big ? big.az : 180; si.dAlt = big ? Math.min(60, Math.max(15, big.alt)) : 30; }
   return { face: si.face, aim: { az: si.face, alt: si.dAlt ?? 30 } };
 }
-function siDone() { clearInterval(siTimer); si = null; state.skyIntro = true; save(); renderHelp(); $('#gate').scrollTop = 0; }
+function siDone() {
+  const then = si && si.then; clearInterval(siTimer); si = null; state.skyIntro = true; save();
+  if (then === 'bg-rdf') { helpFrom = null; helpFromBg = false; bg = { step: 'rdfintro', list: bgTargets(), i: 0, at: null }; renderLaunch(); }
+  else renderHelp();
+  $('#gate').scrollTop = 0;
+}
 function renderSkyIntro() {
   const el = $('#launch'); clearInterval(siTimer);
   const on = (sel, fn) => { const e = $(sel); if (e) e.onclick = fn; };
@@ -5022,7 +5027,7 @@ function renderSkyIntro() {
       h += `<h2>Through the telescope's eyes</h2>
         <p class="helplead">A telescope sees a round patch of sky. So when you aim, the app shows a round window centred on exactly where the telescope points, about 64° across. The cross is the spot, and the stars slide past as you push the tube.</p>
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
-        <div class="btnrow"><button class="primary big" id="si-next">Try it live</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
+        <div class="btnrow"><button class="primary big" id="si-next">${si.then ? 'Next: the red-dot finder' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
     }
   }
   el.innerHTML = h;
@@ -5407,6 +5412,14 @@ function renderBeginner() {
       ${bgScopeNext(false)}
       <div class="btnrow"><button class="primary big" id="bg-scope">Now with the telescope</button></div>
       <div class="btnrow">${bg.list.length > 1 ? `<button id="bg-next">Find something else</button>` : ''}<button id="bg-home">Beginner start</button></div>${leave}`;
+  } else if (bg.step === 'rdfintro') {
+    // Build 234: first run, after the sky intro: line up the red-dot finder before anything else (or skip it).
+    const day = sky.sunAlt() > -1;
+    h = `${bgStepChip(0)}<h2>First, line up the red-dot finder</h2>
+      ${finderSVG()}<p class="muted small ra-note">The red-dot finder on top of the tube (Skyward build manual: yours may look a little different).</p>
+      <p class="bglead">The red-dot finder is the little window on top of the tube. Its red dot has to show exactly where the telescope points, and new telescopes usually need lining up.</p>
+      <p class="muted small">${day ? 'Daylight is the best time: you line it up on a treetop or chimney far away.' : 'At night, use the Moon or a bright star. Daylight is easier if you would rather wait.'} It takes about five minutes.</p>
+      <div class="btnrow col"><button class="primary big" id="bg-rdfi-go">Show me how</button><button id="bg-rdfi-ok">It's already lined up</button><button class="mini" id="bg-rdfi-later">Do it later</button></div>${leave}`;
   } else if (bg.step === 'rdfq') {
     const fr = profile().finder;
     h = `${bgStepChip(2)}${bgSubChip(0)}<h2>Is your red-dot finder lined up?</h2>
@@ -5567,6 +5580,9 @@ function renderBeginner() {
   L.querySelectorAll('[data-bgat]').forEach((b) => b.onclick = () => { bg.at = new Date(+b.dataset.bgat); bg.list = bgList(); bg.i = 0; renderBeginner(); });
   on('#bg-now', () => { bg.at = null; bg.list = bgList(); bg.i = 0; renderBeginner(); });
   on('#bg-rdfsolo', () => go('rdf', { rdf: 0, solo: true }));
+  on('#bg-rdfi-go', () => go('rdf', { rdf: 0, solo: true, fromIntro: true }));
+  on('#bg-rdfi-ok', () => go('home', { rdf: 0 }));
+  on('#bg-rdfi-later', () => go('home', { rdf: 0 }));
   on('#bg-home', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
   on('#bg-tohome', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, Math.max(0, bg.list.length - 1))); go('home', { done: null, why: false, pick: false, rdf: 0, solo: false, dayflow: false }); });
   // The top Back does what the step's own Back does; the four end screens without one go to the step before them.
@@ -5601,11 +5617,11 @@ function renderBeginner() {
   on('#bg-rdf-yes', () => go('finder'));
   on('#bg-rdf-no', () => go('rdf', { rdf: 0 }));
   on('#bg-rdf-next', () => go('rdf', { rdf: (bg.rdf || 0) + 1 }));
-  on('#bg-rdf-prev', () => go(bg.rdf ? 'rdf' : bg.solo ? 'home' : 'rdfq', { rdf: Math.max(0, (bg.rdf || 0) - 1), solo: bg.rdf ? bg.solo : false }));
+  on('#bg-rdf-prev', () => go(bg.rdf ? 'rdf' : bg.fromIntro ? 'rdfintro' : bg.solo ? 'home' : 'rdfq', { rdf: Math.max(0, (bg.rdf || 0) - 1), solo: bg.rdf ? bg.solo : false }));
   on('#bg-rdf-done', () => {
     const day = sky.sunAlt() > -1, moon = !day && bgTargets().find((o) => o.id === 'Moon');
     profile().finder = { star: day || !t ? 'something far away' : (moon || t).label, t: Date.now() }; save();
-    toast('Red-dot finder lined up', 2500); if (bg.solo && bg.dayflow) go('daydock', { rdf: 0, solo: false, pick: false }); else if (bg.solo) go('home', { rdf: 0, solo: false }); else go('finder', { rdf: 0 });
+    toast('Red-dot finder lined up', 2500); if (bg.solo && bg.dayflow) go('daydock', { rdf: 0, solo: false, pick: false }); else if (bg.solo) go('home', { rdf: 0, solo: false, fromIntro: false }); else go('finder', { rdf: 0 });
   });
   on('#bg-inep', () => go(bg.second ? 'center' : 'dock', { why: false, done: null }));
   on('#bg-noep', () => go('finder', { why: true }));
@@ -6181,7 +6197,9 @@ function endOnboard(done, then) {
   const locate = ob && ob.locate; ob = null;
   state.setupDone = true; if (done) state.welcomed = true; save();
   $('#launch').classList.remove('onboard');
-  if (then === 'tour') openHelpFromStart(); else { showStart(); $('#gate').scrollTop = 0; }
+  if (then === 'tour') openHelpFromStart();
+  else if (then === 'newbie') { helpFrom = 'start'; helpFromBg = true; si = { step: null, then: 'bg-rdf' }; renderSkyIntro(); $('#gate').scrollTop = 0; }
+  else { showStart(); $('#gate').scrollTop = 0; }
   if (locate) askLocation(null);
 }
 function renderOnboard() {
@@ -6195,11 +6213,10 @@ function renderOnboard() {
   let h = '';
   if (ob.step === 'have') {
     h = `${head('Welcome to Skyward Push-To', 'Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.')}
-      <button class="begrow" id="ob-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>New to all this? Start in beginner mode</b><span>Step by step, starting with your own eyes. No set-up needed: you can tell the app about your telescope later.</span></span><span class="chev">›</span></button>
-      <h3>Do you have a telescope?</h3>
-      <p class="muted small">A minute of set-up, and the app describes what your own telescope will show.</p>
-      ${opt('ob-yes', 'Yes, I have one', 'Tell the app which one, and which eyepieces you have.')}
-      ${opt('ob-no', 'Not yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}
+      <button class="begrow" id="ob-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>I'm new to telescopes</b><span>See how the app shows the sky, line up your red-dot finder, then go step by step to your first find. Skip any part.</span></span><span class="chev">›</span></button>
+      <h3>Or set up straight away</h3>
+      ${opt('ob-yes', 'I have a telescope and know the basics', 'Tell the app which one and which eyepieces you have. No lessons.')}
+      ${opt('ob-no', 'No telescope yet', 'Hold the phone up to the sky and see what is there. Add a telescope whenever you get one.')}${skip}
       <p class="sunsafe"><span class="swi" aria-hidden="true">${WARN}</span>Never point a telescope or binoculars at the Sun, not even for a moment, unless a proper solar filter covers the front.</p>`;   // Build 167
   } else if (ob.step === 'scope') {
     h = `${head('Which telescope?', '')}
@@ -6243,7 +6260,9 @@ function renderOnboard() {
   on('#ob-skip', () => endOnboard(false));
   // Build 181: the very first screen offers beginner mode. It skips set-up, so until a telescope is chosen the beginner
   // steps speak of eyepieces in general ("the biggest number") rather than naming one from the default telescope.
-  on('#ob-beg', () => { state.beginner = true; state.bgNoScope = true; bg = null; initSound(); warmSensors(); endOnboard(true); });
+  // Build 234: "I'm new" runs the sky intro, then offers the red-dot finder, then the beginner home. "I know the basics"
+  // is set-up only, with no lessons.
+  on('#ob-beg', () => { state.beginner = true; state.bgNoScope = true; bg = null; initSound(); warmSensors(); endOnboard(true, 'newbie'); });
   on('#ob-yes', () => { if (state.handheld) { state.handheld = false; state.mountSet = false; setMounting('top-sky'); save(); } go('scope'); });   // Build 193: flat on top is the default (was Camera forward, Build 168)
   on('#ob-no', () => { setMounting('camera'); state.handheld = true; state.mountSet = true; save(); go('done'); });
   el.querySelectorAll('[data-scope]').forEach((b) => { b.onclick = () => { useScope(b.dataset.scope); ob.eps = null; go('eps'); }; });
