@@ -4967,7 +4967,8 @@ const bgDir = (az) => BG_DIR[DIRS[Math.round(wrap360(az) / 45) % 8]];
 // Build 224 (asked for: something more visual and interactive on the Look step): a side view of you with your arm
 // out. Each tap stacks one more fist up the sky; at the right count the star appears where it will be. No sensors
 // needed, so it works the same in daylight.
-function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 * 2) / 2)); }
+// Build 231: whole fists only, so the count matches the picture (each frame is one fist higher).
+function bgFistCount(alt) { return Math.max(1, Math.min(8, Math.round(alt / 10))); }
 // Build 230 (Bryan's corrected animation, media/art/fist-count-reference.gif): the kid's eye is on the horizon, each
 // fist sits one fist higher on a curve around the eye, and a dashed line of sight skims the top of the fist. Eight
 // frames, each split (media/art/fist-extract.py) into the outline (lN), the gold fist (fN) and a dim layer (dN: horizon,
@@ -4976,7 +4977,7 @@ function bgFistCount(alt) { return Math.max(0, Math.min(9, Math.round(alt / 10 *
 const FIST_ART = [[320, 203], [300.8, 174], [279.7, 151], [257.3, 131], [235, 117], [212.9, 106], [191.5, 99], [169.4, 94]], FIST_PX = 480, FIST_HOR = 237;
 const fistLayer = (k, kind, cls = '') => { const u = `url(img/fist/${kind}${k}.png)`; return `<i class="fa fa-${kind}${cls}" style="-webkit-mask-image:${u};mask-image:${u}"></i>`; };
 function bgFistArt(t, n) {
-  const f = bgFistCount(t.alt), need = Math.ceil(f), done = n >= need, p = Math.min(n, need - 1, 7);
+  const need = bgFistCount(t.alt), done = n >= need, p = Math.min(n, need - 1, 7);
   const prev = bg.fistFrame == null ? p : bg.fistFrame; bg.fistFrame = p;
   // Crop: from just above the head (or room for the star over the top fist) down to the shoulders.
   const topY = Math.max(0, Math.min(158, FIST_ART[Math.min(need - 1, 7)][1] - 82)), botY = 440, pc = (v) => `${(v / FIST_PX * 100).toFixed(2)}%`;
@@ -4992,11 +4993,11 @@ function bgFistArt(t, n) {
 }
 function bgFistCard(t) {
   if (bg.fistsFor !== `${t.key || t.label}|${Math.round(t.alt)}`) { bg.fistsFor = `${t.key || t.label}|${Math.round(t.alt)}`; bg.fists = 0; bg.fistFrame = null; }
-  const f = bgFistCount(t.alt), need = Math.ceil(f), n = bg.fists || 0, done = n >= need, half = f !== need, lastHalf = half && n === need - 1;
-  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} just above your top fist.`
+  const need = bgFistCount(t.alt), n = bg.fists || 0, done = n >= need;
+  const say = done ? `That's ${bgFists(t.alt).replace(/^about /, '')}: ${bgName(t)}${bg.at ? ' will be' : ' is'} at about the top of your last fist.`
     : n === 0 ? 'Stretch your arm out straight and rest the bottom of your fist on the horizon.'
-    : lastHalf ? 'Now move your fist up just half its height.' : `Move your fist up so it sits just on top of where it was (the faint one). That's fist ${n + 1}.`;
-  const btn = n === 0 ? 'My fist is on the horizon' : lastHalf ? 'Moved it up half a fist' : `Fist ${n + 1} is on top`;
+    : `Move your fist up so it sits just on top of where it was (the faint one). That's fist ${n + 1}.`;
+  const btn = n === 0 ? 'My fist is on the horizon' : `Fist ${n + 1} is on top`;
   return `<div class="card bglookup bgfist" id="bg-fistcard"><b>${bgFists(t.alt).replace(/^about/, 'About')}</b>
     ${bgFistArt(t, n)}<p class="small" aria-live="polite">${say}</p>
     <div class="btnrow">${done ? '<button class="mini" id="bg-fist0">Count again</button>' : `<button class="primary" id="bg-fist">${btn}</button>`}</div></div>`;
@@ -5004,8 +5005,8 @@ function bgFistCard(t) {
 function bgFists(alt) {
   if (alt >= 75) return 'almost straight up, over your head';
   if (alt < 8) return 'very low, just above the ground (less than one fist up)';
-  const f = Math.round(alt / 10 * 2) / 2;
-  return `about ${f === 1 ? 'one fist' : `${String(f).replace('.5', '½')} fists`} up from the horizon`;
+  const f = bgFistCount(alt);
+  return `about ${f === 1 ? 'one fist' : `${f} fists`} up from the horizon`;
 }
 /** Tonight's (or right now's) easy targets: the Moon, the bright planets, and the brightest stars, high enough to see past trees. */
 function bgTargets(at = null) {
@@ -5460,7 +5461,7 @@ function renderBeginner() {
   on('#bg-see', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
   const fistRedraw = () => { const c = $('#bg-fistcard'), t = bgT(); if (c && t) { c.outerHTML = bgFistCard(t); bindFist(); } };
   const bindFist = () => { const a = $('#bg-fist'), z = $('#bg-fist0');
-    if (a) a.onclick = () => { bg.fists = (bg.fists || 0) + 1; if (state.sound !== false && bg.fists >= Math.ceil(bgFistCount(bgT().alt))) cue.onTarget(); fistRedraw(); };
+    if (a) a.onclick = () => { bg.fists = (bg.fists || 0) + 1; if (state.sound !== false && bg.fists >= bgFistCount(bgT().alt)) cue.onTarget(); fistRedraw(); };
     if (z) z.onclick = () => { bg.fists = 0; bg.fistFrame = null; fistRedraw(); }; };
   bindFist();
   on('#bg-cant', () => go('eyes', { why: true }));

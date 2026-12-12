@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 231 · Dec 11
+
+- Fists are now counted in whole fists (`bgFistCount` = round(alt / 10), 1 to 8), because each frame of the art is one fist higher.
+  - The fist ladder, its heading and the other beginner steps' wording ("about 3 fists up") all use the same number.
+  - The half-fist step is gone. Example: Capella at 26° = 3 fists, three frames, and the star shows at about the top of the last fist.
+- Browser-checked only.
+
 ## Build 230 · Dec 11
 
 - **Fist ladder art swapped for Bryan's corrected animation** (`media/art/fist-count-reference.gif`).
