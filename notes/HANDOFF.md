@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 238 · Dec 13
+
+- Telescope journey icon redrawn in Skyward proportions (the tube was too large for the mount):
+  - The tube is 0.72 of its old length, pivoting on the altitude bearing, with the same line width on screen.
+  - A rocker box was added: a side panel on a base board, with the bearing on the panel.
+  - The tripod is wider and taller, with feet, and the back leg is fainter.
+- Browser-checked only.
+
 ## Build 237 · Dec 13
 
 - **Phone-position tile on the start screen** keeps its label once chosen: "Phone on the telescope" over "Flat on top" (or "No telescope: held like a camera"). Before, the label was hidden and only "Flat on top" showed.
