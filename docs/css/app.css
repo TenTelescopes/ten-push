@@ -1249,7 +1249,8 @@ body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 
 .lpair:not(.wide) .mntpic svg { max-height: 54px; width: auto; margin: 0 auto; }
 .lpair:not(.wide) .mnttxt { display: flex; flex-direction: column; min-width: 0; }
 .lpair:not(.wide) .mnttxt .mntlbl { font-size: 12px; white-space: nowrap; }
-.lpair:not(.wide) .mntrow:not(.unset) .mntlbl { display: none; }
+/* Build 237: the phone-position tile keeps its label ("Phone on the telescope") once chosen */
+.lpair:not(.wide) .mnttxt .mntlbl { white-space: normal; line-height: 1.2; }
 .lpair:not(.wide) .mnttxt b { font-size: 15px; line-height: 1.2; }
 .lpair:not(.wide) .mnttxt .small:not(.mntlbl) { display: none; }
 /* the whole card is the Change / Choose button */
@@ -1443,3 +1444,8 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .bgbarprac { margin-left: auto; }
 .bgrdfcard.done { display: block; }
 .bgrdfcard.done p { margin: 4px 0 0; }
+/* Build 237: Home Screen steps on the start screen (website only) */
+.a2hs { margin: 10px 0; border-color: var(--hi); }
+.a2hs p { margin: 4px 0 6px; }
+.a2hsteps { margin: 6px 0 4px; padding-left: 22px; }
+.a2hsteps li { margin: 4px 0; line-height: 1.35; }

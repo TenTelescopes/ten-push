@@ -199,6 +199,47 @@ function openShade() {
   document.addEventListener('pointerdown', close, true);
 }
 const IS_STANDALONE = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || !!window.Capacitor;
+
+// ---- Build 237 (asked for): first-time users of the website get steps for putting it on the Home Screen, for their
+// phone. Not in the App Store app, not once opened from the Home Screen, not on a computer. On Android, when Chrome
+// offers it (beforeinstallprompt), one tap installs. Steps checked Dec 2026: iOS 26 Safari is ••• › Share › Add to Home
+// Screen (Open as Web App on); earlier Safari is Share › Add to Home Screen; Android Chrome is ⋮ › Add to home screen › Install.
+// Reminder rule (Bryan, Dec 13): show it on every start while the app is open in a browser tab, until it is installed.
+// The app can only see "running from the Home Screen now" (IS_STANDALONE); a browser can't say whether it's installed
+// elsewhere (iOS gives no way; Android only fires appinstalled once). So: "Not now" hides it until the next start,
+// "I've already added it" stops it, and a start from the Home Screen marks it installed (Android shares storage with
+// the browser; on iPhone the Home Screen copy keeps its own, so Safari can't learn it that way).
+let a2hsEvent = null, a2hsLater = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); a2hsEvent = e; const c = document.getElementById('l-a2hs'); if (c) c.outerHTML = a2hsHTML(); wireA2hs(); });
+window.addEventListener('appinstalled', () => { state.a2hsDone = true; save(); const c = document.getElementById('l-a2hs'); if (c) c.remove(); });
+function a2hsPlatform() {
+  const ua = navigator.userAgent || '', ios = /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) { const other = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua), v = +((ua.match(/Version\/(\d+)/) || [])[1] || 0); return other ? 'ios-other' : v >= 26 ? 'ios26' : 'ios'; }
+  if (/Android/.test(ua)) return 'android';
+  return null;
+}
+const a2hsShow = () => !IS_STANDALONE() && !state.a2hsDone && !a2hsLater && !!a2hsPlatform();
+const A2HS_SHARE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share" style="vertical-align:-3px"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 11v9h14v-9"/></svg>';
+function a2hsHTML() {
+  const pf = a2hsPlatform(); if (!pf) return '';
+  const steps = {
+    ios26: ['Tap <b>•••</b> next to the address bar, then <b>Share</b>', 'Scroll down and tap <b>Add to Home Screen</b>', 'Leave <b>Open as Web App</b> on, then tap <b>Add</b>'],
+    ios: [`Tap the <b>Share</b> button ${A2HS_SHARE} in Safari's toolbar`, 'Scroll down and tap <b>Add to Home Screen</b>', 'Tap <b>Add</b>'],
+    'ios-other': [`Tap the <b>Share</b> button ${A2HS_SHARE} (in Chrome it's next to the address bar)`, 'Tap <b>Add to Home Screen</b>', 'Tap <b>Add</b>. Safari gives the most app-like result.'],
+    android: ['Tap <b>⋮</b> at the top right of Chrome', 'Tap <b>Add to home screen</b>', 'Choose <b>Install</b>'],
+  }[pf];
+  return `<div class="card a2hs" id="l-a2hs"><b>Put Skyward on your Home Screen</b>
+    <p class="small">It then opens full screen like an app, and keeps working at a dark site with no signal once it has been opened.</p>
+    ${pf === 'android' && a2hsEvent ? '<div class="btnrow"><button class="primary" id="a2hs-go">Install</button></div><p class="muted small">Or by hand:</p>' : ''}
+    <ol class="a2hsteps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
+    <div class="btnrow"><button class="mini" id="a2hs-later">Not now</button><button class="mini" id="a2hs-done">I've already added it</button></div></div>`;
+}
+function wireA2hs() {
+  const g = document.getElementById('a2hs-go'), d = document.getElementById('a2hs-done');
+  if (g) g.onclick = async () => { const e = a2hsEvent; if (!e) return; a2hsEvent = null; e.prompt(); try { const r = await e.userChoice; if (r && r.outcome === 'accepted') { state.a2hsDone = true; save(); } } catch {} const c = document.getElementById('l-a2hs'); if (c) c.outerHTML = state.a2hsDone ? '' : a2hsHTML(); wireA2hs(); };
+  if (d) d.onclick = () => { state.a2hsDone = true; save(); const c = document.getElementById('l-a2hs'); if (c) c.remove(); toast('Open Skyward from its Home Screen icon: it works best there.', 3500); };
+  const l = document.getElementById('a2hs-later'); if (l) l.onclick = () => { a2hsLater = true; const c = document.getElementById('l-a2hs'); if (c) c.remove(); };
+}
 function canFullscreen() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); }
 function toggleFullscreen() {
   const el = document.documentElement;
@@ -2226,7 +2267,7 @@ let mountRowOpen = null;    // which screen's row has its pictures open ('align'
 function mountRowHTML(plain = false, at = 'align') {
   if (!mountSet()) return `<div class="${plain ? 'mntrow plain' : 'card mntrow'} unset"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG('none')}</span><span class="mnttxt"><span class="muted small mntlbl">Phone position</span><b>Not chosen yet</b><span class="muted small">${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].where : 'Flat on top')} is used until you say</span></span><button class="mini primary mr-ask">Choose</button></div></div>`;
   const m = MOUNTINGS[state.mounting], open = mountRowOpen === at, hand = !!state.handheld;
-  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small mntlbl">${hand ? 'No telescope yet' : 'Phone on the scope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
+  return `<div class="${plain ? 'mntrow plain' : 'card mntrow'}"><div class="mnthead"><span class="mntpic" aria-hidden="true">${mountSVG(hand ? 'hand' : state.mounting)}</span><span class="mnttxt"><span class="muted small mntlbl">${hand ? 'No telescope: held like a camera' : 'Phone on the telescope'}</span><b>${hand ? 'Held up in your hand, back to the sky' : esc(m.where)}</b>${hand ? '' : `<span class="muted small">${esc(m.edge)}</span>`}</span><button class="mini mr-change" aria-expanded="${open}">${open ? 'Done' : 'Change'}</button></div>
     <div class="mr-pick${open ? '' : ' hidden'}"><p class="muted small" style="margin:6px 0">${hand ? 'Got a telescope now? Tap the picture that matches how the phone will sit on it.' : 'Tap the picture that matches how the phone sits on the telescope.'}</p>${mountPickerHTML()}</div></div>`;
 }
 /** In the hand, the phone points the way it would on the tube: which edge (or the back) to aim at the sky for the position that is set. */
@@ -6061,6 +6102,7 @@ function renderLaunch() {
   $('#launch').innerHTML = `<div class="lhead"><h1>Skyward <span>Push-To</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
     ${hlLineHTML()}
     ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
+    ${a2hsShow() ? a2hsHTML() : ''}
     ${planBtns}
     ${playOn ? `<button id="l-mar" class="${resumeBtn ? '' : 'primary'}" style="width:100%;margin:6px 0 2px">${playOn}</button>` : ''}
     <h3 class="lq">What are we up to?</h3>
@@ -6089,6 +6131,7 @@ function renderLaunch() {
   // follows the phone and the sensors are already on when the newcomer goes back and taps Start.
   $('#l-help').onclick = $('#l-how').onclick = openHelpFromStart;
   $('#l-beg').onclick = () => { state.beginner = true; if (!state.welcomed) state.welcomed = true; save(); bg = null; initSound(); warmSensors(); renderLaunch(); $('#gate').scrollTop = 0; };
+  wireA2hs();
   if ($('#l-tour')) { $('#l-tour').onclick = openHelpFromStart; $('#l-skip').onclick = () => { state.welcomed = true; save(); renderLaunch(); }; }
   // Tapping one of the two opens its screen: Observe's start-up steps, or Plan & play.
   $('#launch').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => { launchStage = b.dataset.act; stageFrom = 'start'; renderLaunch(); $('#gate').scrollTop = 0; });
@@ -7417,6 +7460,7 @@ function wireFreshStart() {
 async function init() {
   const saved = await loadState();
   state = Object.assign(structuredClone(DEFAULTS), saved || {});
+  if (IS_STANDALONE() && !state.a2hsDone) state.a2hsDone = true;   // Build 237: opened from the Home Screen, so it's installed
   if ((state.v || 1) < 2) {                       // v2: kit is 23/10/4 mm at 62° AFOV (user, Nov 12)
     for (const k of ['sw150c', 'sw200v']) { const p = state.profiles[k]; if (p && p.eyepieces.length === 1 && /^23 mm/.test(p.eyepieces[0].name)) p.eyepieces = structuredClone(DEFAULT_PROFILES[k].eyepieces); }
     state.v = 2; state.ep = 0;

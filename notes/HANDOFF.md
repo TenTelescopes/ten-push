@@ -723,6 +723,20 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 237 · Dec 13
+
+- **Phone-position tile on the start screen** keeps its label once chosen: "Phone on the telescope" over "Flat on top" (or "No telescope: held like a camera"). Before, the label was hidden and only "Flat on top" showed.
+- **"Put Skyward on your Home Screen" card** on the start screen (`a2hsHTML`, `wireA2hs`), shown only in a browser tab on a phone. Not in the App Store app, not when opened from the Home Screen, not on a computer.
+  - Steps per platform (checked Dec 2026):
+    - iOS 26 Safari (from `Version/26`, since the iOS number in the user agent is frozen at 18_6): ••• › Share › Add to Home Screen › leave Open as Web App on › Add.
+    - Earlier Safari: Share › Add to Home Screen › Add.
+    - Chrome or other iOS browsers: Share › Add to Home Screen.
+    - Android Chrome: ⋮ › Add to home screen › Install. When Chrome offers `beforeinstallprompt`, there's a one-tap Install button.
+  - **Reminder rule:** it shows on every start while in a browser. "Not now" hides it until the next start, "I've already added it" stops it (`state.a2hsDone`), and `appinstalled` or a start from the Home Screen (`IS_STANDALONE`) marks it installed.
+  - On iPhone the Home Screen copy has its own storage, so Safari can't learn it was installed. A browser has no other reliable way to tell.
+- Rebased on "Highlights for 2026-12-13".
+- Browser-checked with iOS 26, iOS 18, Chrome for iOS, Android and desktop user agents, and a standalone start. Real phones are untested.
+
 ## Build 236 · Dec 12
 
 - Star alignment only offers what can really be seen at the time (`alignCands`).
