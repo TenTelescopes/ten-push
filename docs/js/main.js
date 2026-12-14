@@ -18,6 +18,7 @@ import { NAMES as BLURB_NAMES, blurbFor, doubleNature, NATURE_LABEL, NATURE_NOTE
 import { rate, describe, DOTS, LEVEL_NAMES, DEFAULT_NELM, tooWide, moonlessNelm, setSeeing, splitLimit, moonlight, twilight, skyFromNelm, cdFromSB, sbFromCd, nelmFromSky } from './vis.js';
 import { DAYLIGHT, STYLES, PENALTY, pickTargets, routeOrder, pathLength, tokenFor, buildTokenIndex, encodeChallenge, decodeChallenge, challengeId, encodeResult, decodeResult, points, rank, fmtTime, dwell } from './game.js';
 import { submitScore, fetchBoard, flushQueue } from './wixscores.js';
+import { offensive, safeName } from './ugc.js';
 import qrcode from '../vendor/qrcode.mjs';
 import { analyzeSwing, analyzeAltSweep, analyzeHorizonTurn, gradeCheck, guessModel, GRADE } from './check.js';
 import { SkyCamera, NativeSkyCamera, drawResult, reportText, hms as raHms } from './camera.js';
@@ -2596,7 +2597,7 @@ function finishGame() {
 function scoreRow(r) {
   return { title: r.player, challenge: r.challenge, style: r.style, found: r.found, targets: r.targets, totalSec: Math.round(r.totalSec * 10) / 10,
     penaltySec: r.penaltySec, points: points(r), splits: { s: r.splits }, scope: profile().name, phone: state.phone || '',
-    siteName: state.siteName || '', latBand: Math.round(state.site.lat), sensorConfirmed: !!r.sensorConfirmed, appVersion: APP_VERSION, playedAt: Date.now() };
+    siteName: offensive(state.siteName) ? '' : state.siteName || '', latBand: Math.round(state.site.lat), sensorConfirmed: !!r.sensorConfirmed, appVersion: APP_VERSION, playedAt: Date.now() };
 }
 
 let gamePhaseShown = null;
@@ -2692,8 +2693,9 @@ function renderLobby(el) {
   // Build 145 (asked for): the order is Race your plan, then the quick race, then the Messier Marathon.
   if ($('#g-plan')) $('#g-plan').onclick = racePlan;
   if ($('#g-toplan')) $('#g-toplan').onclick = () => showTab('plan');
-  $('#g-name').onchange = (e) => { state.player = e.target.value.trim(); save(); };
-  $('#g-site').onchange = (e) => { state.siteName = e.target.value.trim(); save(); };
+  // Build 239 (App Store 1.2): names and site names that go on the public leaderboard are filtered.
+  $('#g-name').onchange = (e) => { const v = e.target.value.trim(); if (offensive(v)) { e.target.value = state.player || ''; return toast('Please choose a different name: that one can\'t go on the public leaderboard.', 4000); } state.player = v; save(); };
+  $('#g-site').onchange = (e) => { const v = e.target.value.trim(); if (offensive(v)) { e.target.value = state.siteName || ''; return toast('Please choose a different site name.', 3500); } state.siteName = v; save(); };
   el.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { state.gameStyle = b.dataset.style; save(); el.querySelectorAll('[data-style]').forEach((x) => x.classList.toggle('on', x === b)); $('#g-styledesc').textContent = STYLES[state.gameStyle].desc; });
   // Align from here runs as a one-step flow, so finishing the alignment comes straight back to this page.
   if ($('#g-align')) $('#g-align').onclick = () => { flow = { steps: ['align'], i: -1, dest: 'play', started: false }; flowNext(); };
@@ -3244,6 +3246,7 @@ function renderDone(el) {
   $('#g-rscan').onclick = async () => { const c = await scanCode(); if (c) addFriendResult(c); };
   $('#g-rcopy').onclick = () => exportText('Skyward result', code);
   $('#g-submit').onclick = async () => {
+    if (offensive(r.player)) return toast('Please choose a different name before posting: that one can\'t go on the public leaderboard.', 4500);
     const row = scoreRow(r); const b = $('#g-submit'); b.disabled = true; b.textContent = 'Sending…';
     try { await submitScore(row, state); g.submitted = true; save(); b.textContent = 'Submitted'; toast('Score posted to the Ten Telescopes leaderboard'); showBoard($('#g-boardbox'), { challenge: g.ch.id }); }
     catch (e) {
@@ -3255,13 +3258,36 @@ function renderDone(el) {
   $('#g-again').onclick = () => loadChallenge(g.code);
   $('#g-lobby').onclick = () => { game = null; renderGame(); };
 }
+// Build 239 (App Store guideline 1.2, user content): rows are filtered (names and site names with offensive words show
+// as "Player" and no site), report rows and anything this phone has hidden are left out, and each row has ⋯ to report
+// it (a row with challenge "report" goes into the same Wix collection, for the owner to review and delete) or to hide
+// that player on this phone. Contact details: the privacy policy and tentelescopes.com, linked under the table.
+const boardKey = (x) => x._id || `${x.title}|${x.playedAt && (x.playedAt.$date || x.playedAt)}`;
 async function showBoard(box, q) {
   box.innerHTML = '<p class="muted small">Loading…</p>';
   try {
-    const rows = await fetchBoard(q, state); save();
-    box.innerHTML = rows.length ? `<table class="res"><tr><th>#</th><th>Player</th><th>Found</th><th>Time</th><th>Scope</th></tr>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.title)}${x.siteName ? `<br><span class="muted">${esc(x.siteName)}</span>` : ''}</td><td>${x.found}/${x.targets}</td><td>${fmtTime(x.totalSec)}</td><td class="small">${esc((x.scope || '').replace('Skyward ', ''))}</td></tr>`).join('')}</table><p class="muted small">Ranked by the share of the targets found, then by pace (time per target), so races of different lengths compare fairly.</p>`
+    const hid = new Set(state.hiddenRows || []), blocked = new Set((state.blockedPlayers || []).map((n) => n.toLowerCase()));
+    const rows = (await fetchBoard(q, state)).filter((x) => !String(x.challenge || '').startsWith('report') && !hid.has(boardKey(x)) && !blocked.has(String(x.title || '').toLowerCase())); save();
+    box.innerHTML = rows.length ? `<table class="res"><tr><th>#</th><th>Player</th><th>Found</th><th>Time</th><th>Scope</th><th><span class="sr">Report</span></th></tr>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(safeName(x.title))}${x.siteName && !offensive(x.siteName) ? `<br><span class="muted">${esc(x.siteName)}</span>` : ''}</td><td>${x.found}/${x.targets}</td><td>${fmtTime(x.totalSec)}</td><td class="small">${esc((x.scope || '').replace('Skyward ', ''))}</td><td><button class="mini rowmenu" data-i="${i}" aria-label="Report or hide ${esc(safeName(x.title))}">⋯</button></td></tr>`).join('')}</table><p class="muted small">Ranked by the share of the targets found, then by pace (time per target), so races of different lengths compare fairly.</p>`
       : '<p class="muted small">No scores yet — be the first.</p>';
+    box.insertAdjacentHTML('beforeend', '<p class="muted small">See something that shouldn\'t be here? Tap ⋯ on its row to report it or hide that player. Contact: <a href="https://www.tentelescopes.com">tentelescopes.com</a> · <a href="privacy.html">Privacy policy</a></p>');
+    box.querySelectorAll('.rowmenu').forEach((b) => b.onclick = () => boardRowMenu(rows[+b.dataset.i], () => showBoard(box, q)));
   } catch (e) { box.innerHTML = `<p class="small">Couldn't reach the leaderboard (${esc(e.message)}). It needs a signal; local results above still work offline.</p>`; }
+}
+function boardRowMenu(x, redraw) {
+  const name = safeName(x.title);
+  dlgCard().innerHTML = `<h3 style="margin-top:0">${esc(name)}</h3><p class="muted small">Report this score if the name or site name is offensive or unkind. Ten Telescopes reviews reports and removes entries that break the rules.</p>
+    <div class="btnrow col"><button id="rb-report" class="primary">Report this score</button><button id="rb-hide">Hide everything from ${esc(name)} on this phone</button><button id="rb-no">Cancel</button></div>`;
+  dlg().classList.remove('hidden');
+  const hideRow = () => { (state.hiddenRows ||= []).push(boardKey(x)); save(); };
+  $('#rb-no').onclick = closeDlg;
+  $('#rb-hide').onclick = () => { (state.blockedPlayers ||= []).push(String(x.title || '')); save(); closeDlg(); toast(`Hidden: you won't see ${name} on this phone.`, 3500); redraw(); };
+  $('#rb-report').onclick = async () => {
+    hideRow(); closeDlg(); redraw();
+    const rep = { title: `REPORT: ${String(x.title || '').slice(0, 60)}`, challenge: `report:${x.challenge || ''}`, style: 'report', siteName: String(boardKey(x)).slice(0, 120), scope: String(x.siteName || '').slice(0, 60), points: 0, appVersion: APP_VERSION, playedAt: Date.now() };
+    try { await submitScore(rep, state); toast('Reported. Thank you: it has been hidden here and will be reviewed.', 4000); }
+    catch (e) { (state.pendingScores ||= []).push(rep); save(); toast('Reported. It will be sent when there is a signal; hidden here meanwhile.', 4000); }
+  };
 }
 
 // ---------------------------------------------------------------- TEST
@@ -4888,7 +4914,7 @@ function renderMore() {
     <div class="seg" id="m-snd">${[['off', 'Off'], ['chime', 'Chime'], ['guide', 'Chime + ticks']].map(([k, l]) => `<button data-snd="${k}" class="${state.sound === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <p class="muted small">Chime: a tone when the target enters your eyepiece's field. Ticks get faster as you close in, so you can watch the sky instead of the phone. On an iPhone the silent switch may mute both.</p>
     <p class="muted small">Keep screen awake: ${awakeText()}.</p>
-    <p class="muted small" style="text-align:center;margin-top:14px">Skyward Push-To · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup</p>`;
+    <p class="muted small" style="text-align:center;margin-top:14px">Skyward Push-To · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup · <a href="privacy.html" class="privlink">Privacy policy</a></p>`;
   el.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
     const k = b.dataset.go;
     if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }

@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Your location is used to compute where objects are in your sky, only while the app is open. It never leaves the phone.</string>
+	<string>The app only uses your location while it is open. Your location works out where everything is in your sky. It is also sent, with nothing that identifies you, to weather services for the cloud forecast.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Saves your camera star-finder pictures to Photos. The app never reads your photos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is used to compute where objects are in your sky. It never leaves the phone.</string>
+	<string>Your location works out where everything is in your sky. It is also sent, with nothing that identifies you, to weather services for the cloud forecast.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera finds stars to work out where your telescope is pointing, and scans game codes from other players' phones.</string>
 	<key>NSMotionUsageDescription</key>

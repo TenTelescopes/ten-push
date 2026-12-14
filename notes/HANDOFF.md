@@ -723,6 +723,20 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 239 · Dec 14
+
+App Store preparation. Full listing, privacy answers, review notes and outdoor test: `notes/APP_STORE.md`.
+
+- **Privacy policy** `docs/privacy.html` (effective Dec 14, 2026), linked from the welcome screen, the start screen and the More tab. Lists every service the app talks to and what it sends. Cached by the service worker.
+- **Location permission wording** reworded in `scripts/patch-native.mjs` (new `set()` replaces existing strings) and `ios/App/App/Info.plist`. The "Always" key stays: the location plug-in needs it or upload fails with ITMS-90683.
+- **Privacy manifest** `ios/App/App/PrivacyInfo.xcprivacy`, added to the App target's Resources. No tracking. Declares UserDefaults (CA92.1) for @capacitor/preferences, which ships no manifest of its own.
+- **Leaderboard safeguards** (App Review guideline 1.2):
+  - `docs/js/ugc.js`: offensive-name filter (`offensive`, `safeName`). Names and site names that fail are refused when typed and before submitting; offensive names already on the board show as "Player".
+  - Each row has a ⋯ menu: "Report this score" (hides it here and posts a `style: 'report'` row to SkywardScores) and "Hide everything from this player on this phone".
+  - Report rows never show on the board. How to act on reports: `notes/APP_STORE.md`.
+- **App Store screenshots** at 6.9-inch (1320 × 2868) in `media/appstore/`, Toronto test location.
+- Browser-checked only. Not yet tried on a phone or through App Review.
+
 ## Build 238 · Dec 13
 
 - Telescope journey icon redrawn in Skyward proportions (the tube was too large for the mount):

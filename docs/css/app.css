@@ -1449,3 +1449,7 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .a2hs p { margin: 4px 0 6px; }
 .a2hsteps { margin: 6px 0 4px; padding-left: 22px; }
 .a2hsteps li { margin: 4px 0; line-height: 1.35; }
+/* Build 239: privacy policy link */
+.privlink { color: var(--dim); }
+.rowmenu { min-height: 30px; padding: 2px 10px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
