@@ -5059,7 +5059,7 @@ function siSVG(sk, face, aim, u = 0) {
     <rect width="${SI_W}" height="${SI_H}" class="sidim" opacity="${(e * 0.6).toFixed(2)}"/>
     <g clip-path="url(#si-clip)"><rect width="${SI_W}" height="${SI_H}" class="sibg"/><g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${z.toFixed(3)}) translate(${(-ax).toFixed(1)} ${(-ay).toFixed(1)})">${scene}</g></g>
     <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" class="siring"/>${cross(cx, cy, 1 + e * 0.3)}
-    ${e > 0.95 ? `<text x="${SI_W - 8}" y="${SI_H - 8}" class="sinote" text-anchor="end">about 64° across</text>` : ''}</svg>`;
+</svg>`;
 }
 /** Where the phone points (top edge) and which way the picture faces; a sensible default with no sensors. */
 function siAim(sk) {
@@ -5108,9 +5108,9 @@ function renderSkyIntro() {
         <div class="btnrow"><button class="primary big" id="si-next">Next</button></div>${skip}`;
     } else {
       h += state.handheld ? `<h2>Hold it up like a camera</h2>
-        <p class="helplead">Point the back camera at the sky, as if taking a photo. The app shows a round window on the patch of sky behind the phone, about 64° across, with names on what is there. The cross is the middle, and the sky slides past as you move: the same idea as other star apps.</p>`
-        : `<h2>Through the telescope's eyes</h2>
-        <p class="helplead">A telescope sees a round patch of sky. So when you aim, the app shows a round window centred on exactly where the telescope points, about 64° across. The cross is the spot, and the stars slide past as you push the tube.</p>`;
+        <p class="helplead">Point the back camera at the sky, as if taking a photo. The app shows a round map of the sky behind the phone, with names on what is there. The cross is the middle, and the sky slides past as you move: the same idea as other star apps.</p>`
+        : `<h2>Where the telescope points</h2>
+        <p class="helplead">When you aim, the app shows a round map of the sky around the spot the telescope points at. The cross is that spot, and the stars slide past as you push the tube. The map is much wider than the eyepiece: through the eyepiece you see only a small circle around the cross, a degree or two across.</p>`;
       h += `
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">${si.then ? 'Next: the red-dot finder' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;

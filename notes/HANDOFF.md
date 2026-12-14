@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 241 · Dec 14
+
+- **Sky intro, page 2** corrected. It said "A telescope sees a round patch of sky… about 64° across", which mixed up the Observe chart with the eyepiece view. Now titled "Where the telescope points": the round view is a map of the sky around the spot the tube points at, much wider than the eyepiece, which shows only a degree or two around the cross. The made-up "64°" is gone from the phone-only version and from the drawing too.
+- **App Store screenshots** retaken without the build label and privacy link. The sixth is now Observe in red night mode (M45, zoomed to 13° with the 23 mm eyepiece circle), replacing the intro page. The beginner sky faces south-west so no labels overlap.
+- Browser-checked only.
+
 ## Build 240 · Dec 14
 
 - Privacy policy contact section now lists admin@tentelescopes.com (Bryan approved), with tentelescopes.com and the Discord. App Review guideline 1.2 asks for published contact details alongside user content.
