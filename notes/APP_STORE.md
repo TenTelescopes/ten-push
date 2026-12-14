@@ -8,7 +8,7 @@ Everything to paste into App Store Connect, plus the checks to do first. Written
 - [ ] Install that build from TestFlight and do the **outdoor test** in section 7, on a clear night.
 - [ ] In Xcode: **Product › Archive**, then in the Organizer **Generate Privacy Report**. Check that it lists `PrivacyInfo.xcprivacy` and no "missing reason" warnings.
 - [ ] Open https://tentelescopes.github.io/skyward-pushto/privacy.html and check it reads right (it goes live when Build 239 is pushed).
-- [ ] Decide the contact line in the privacy policy (now: tentelescopes.com and the Discord).
+- [x] Contact line in the privacy policy: admin@tentelescopes.com, tentelescopes.com and the Discord.
 - [ ] App Store screenshots: `media/appstore/` (6.9-inch iPhone, 1320 × 2868).
 
 ## 2. App information

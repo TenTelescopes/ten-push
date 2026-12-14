@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 240 · Dec 14
+
+- Privacy policy contact section now lists admin@tentelescopes.com (Bryan approved), with tentelescopes.com and the Discord. App Review guideline 1.2 asks for published contact details alongside user content.
+- Outdoor test, step 2: the Dec 11 wrong compass reading happened once and hasn't come back; the check stays.
+
 ## Build 239 · Dec 14
 
 App Store preparation. Full listing, privacy answers, review notes and outdoor test: `notes/APP_STORE.md`.
