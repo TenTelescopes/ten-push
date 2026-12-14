@@ -106,7 +106,7 @@ Not collected: contacts, health, financial info, browsing or search history, ide
 Clear night, outside, away from the car. Phone in the dock, flat on top.
 
 1. **Fresh install:** delete the app first, then install from TestFlight. Go through "I'm new to telescopes": do the motion and location prompts appear, and does the welcome text read right?
-2. **Compass:** on beginner mode's Turn step, face a direction you know (Polaris is north). Does "You're facing…" match? *This is the north-east/south-west problem from Dec 11, still unexplained.* If it's wrong: note the Compass correction in Setup › Phone mount and sensors, and compare with Apple's Compass app.
+2. **Compass:** on beginner mode's Turn step, face a direction you know (Polaris is north). Does "You're facing…" match? (A wrong reading happened once on Dec 11 and hasn't come back in later tests.) If it's wrong: note the Compass correction in Setup › Phone mount and sensors, and compare with Apple's Compass app.
 3. **Figure 8:** does the "Wake up the compass" reading show a ±° figure, or nothing?
 4. **Screen edges:** nothing hidden under the notch or the home bar (the Build 205 fix).
 5. **Alignment:** align on two bright stars, then push to three targets. Do they land in the 23 mm eyepiece?
