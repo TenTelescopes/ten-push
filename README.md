@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>A phone app that shows you which way to push your telescope to find your target.</strong><br>
-  Made for the Skyward 150 and Skyward 200, and works with any hand-guided telescope. In beta.<br>
+  Made for the Skyward 150 and Skyward 200, and works on any telescope with a phone attached. In beta.<br>
   Free, from <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario.
 </p>
 
@@ -21,9 +21,9 @@
 
 ---
 
-A phone app for hand-guided telescopes. The phone rides on the telescope, and the app shows which way to push, and
+A phone app for any telescope with a phone attached. The phone rides on the telescope, and the app shows which way to push, and
 how far, to reach the target you picked. It is made for Ten Telescopes' **Skyward 150 Compact** and
-**Skyward 200 Visual**, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
+**Skyward 200 Visual**, and works on any telescope with a phone attached: enter your own aperture, focal length and eyepieces.
 With no telescope at all, hold the phone up to the sky and it shows what is there.
 New to all of it? **Beginner mode** (a button on the start screen) picks the brightest, easiest things up tonight and goes
 step by step: find it with your eyes, point the phone at it, then the red-dot finder, putting the phone on the telescope
@@ -74,6 +74,12 @@ showing a reflector and a refractor:
 - **No telescope**: the phone in your hand, back toward the sky.
 
 However it is held, it must sit square to the tube and must not shift when the telescope is pushed.
+
+Feel free to print our phone dock for your own telescope, Skyward or not. The files are in the Skyward 150
+[`Other Accessories`](https://github.com/TenTelescopes/Skyward150/tree/main/STL%20Files/Other%20Accessories) folder
+and the Skyward 200
+[`Accessories Printed Parts`](https://github.com/TenTelescopes/Skyward200/tree/main/STL%20Files/D200%20Visual%20Scope%20STLs/Accessories%20Printed%20Parts)
+folder.
 
 ### Observe
 
