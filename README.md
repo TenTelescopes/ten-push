@@ -79,7 +79,8 @@ Feel free to print our phone dock for your own telescope, Skyward or not. The fi
 [`Other Accessories`](https://github.com/TenTelescopes/Skyward150/tree/main/STL%20Files/Other%20Accessories) folder
 and the Skyward 200
 [`Accessories Printed Parts`](https://github.com/TenTelescopes/Skyward200/tree/main/STL%20Files/D200%20Visual%20Scope%20STLs/Accessories%20Printed%20Parts)
-folder.
+folder. The bridge mount is sized for the Skyward tubes, so on another telescope you may need to change it or find
+your own way to attach the dock.
 
 ### Observe
 
