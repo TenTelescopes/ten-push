@@ -9,13 +9,14 @@ Everything to paste into App Store Connect, plus the checks to do first. Written
 - [ ] In Xcode: **Product › Archive**, then in the Organizer **Generate Privacy Report**. Check that it lists `PrivacyInfo.xcprivacy` and no "missing reason" warnings.
 - [ ] Open https://tentelescopes.github.io/skyward-pushto/privacy.html and check it reads right (it goes live when Build 239 is pushed).
 - [x] Contact line in the privacy policy: admin@tentelescopes.com, tentelescopes.com and the Discord.
-- [ ] App Store screenshots: `media/appstore/` (6.9-inch iPhone, 1320 × 2868).
+- [ ] App Store screenshots: the required slot is "iPhone with Dynamic Island (medium display)": upload `media/appstore/6.3-inch/` (1206 × 2622). `media/appstore/` holds the same six at 6.9-inch (1320 × 2868) for the optional large slot.
 
 ## 2. App information
 
 | Field | Value |
 |---|---|
-| Name (30) | Skyward Push-To |
+| Name (30) | Ten Telescopes Push |
+| Home Screen name | Ten Push (`CFBundleDisplayName`; the web app's short name too) |
 | Subtitle (30) | Find stars with your telescope |
 | Primary category | Education |
 | Secondary category | Reference |
@@ -33,7 +34,7 @@ telescope,dobsonian,astronomy,stargazing,push-to,star finder,planets,moon,messie
 
 **Description:**
 
-Skyward Push-To turns your phone into a guide for a hand-pushed telescope. Put the phone on the tube, pick a target, and the app shows which way to push, and how far. A chime tells you when it is in the eyepiece.
+Ten Telescopes Push turns your phone into a guide for a hand-pushed telescope. Put the phone on the tube, pick a target, and the app shows which way to push, and how far. A chime tells you when it is in the eyepiece.
 
 It's made for the Ten Telescopes Skyward 150 Compact and Skyward 200, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
 
@@ -82,7 +83,7 @@ Not collected: contacts, health, financial info, browsing or search history, ide
 
 ## 5. Notes for App Review (App Review Information › Notes)
 
-> Skyward Push-To guides a hand-pushed (Dobsonian) telescope: the phone rides on the tube, and its motion sensors and compass (Core Motion, through our native plug-in) measure where the telescope points. No login is needed.
+> Ten Telescopes Push guides a hand-pushed (Dobsonian) telescope: the phone rides on the tube, and its motion sensors and compass (Core Motion, through our native plug-in) measure where the telescope points. No login is needed.
 >
 > Native features: Core Motion attitude and compass heading (SkyMotionPlugin), a camera star-finder that identifies stars in a long exposure to work out where the camera points (SkyCamPlugin, AVFoundation with manual exposure), and Apple Weather cloud forecasts (WeatherKit, SkyWeatherPlugin).
 >

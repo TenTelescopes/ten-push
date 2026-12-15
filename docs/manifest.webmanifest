@@ -1,6 +1,6 @@
 {
-  "name": "Skyward Push-To",
-  "short_name": "Skyward",
+  "name": "Ten Telescopes Push",
+  "short_name": "Ten Push",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",

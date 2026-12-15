@@ -1,6 +1,6 @@
 {
   "appId": "com.tentelescopes.skyward",
-  "appName": "Skyward Push-To",
+  "appName": "Ten Push",
   "webDir": "docs",
   "ios": {
     "contentInset": "always"

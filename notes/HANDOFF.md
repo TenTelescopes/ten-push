@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 242 · Dec 15
+
+- **Renamed** for the App Store, because another developer's "Skyward: Star Map & Night Sky" is already listed. Store name: **Ten Telescopes Push**. Home Screen name: **Ten Push** (`CFBundleDisplayName`, Capacitor `appName`, the web app's `short_name` and `apple-mobile-web-app-title`). Page titles and the privacy policy use the new name. The icon artwork still says "Skyward Push-To" (Bryan's choice), and the in-app headings are unchanged for now.
+- `notes/APP_STORE.md`: new name in the listing text and review notes; screenshot sizes explained.
+- `media/appstore/6.3-inch/`: the six App Store screenshots at 1206 × 2622, the size App Store Connect's required iPhone slot takes.
+
 ## Build 241 · Dec 14
 
 - **Sky intro, page 2** corrected. It said "A telescope sees a round patch of sky… about 64° across", which mixed up the Observe chart with the eyepiece view. Now titled "Where the telescope points": the round view is a map of the sky around the spot the tube points at, much wider than the eyepiece, which shows only a degree or two around the cross. The made-up "64°" is gone from the phone-only version and from the drawing too.
