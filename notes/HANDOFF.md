@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 246 · Dec 15
+
+- **New web address: https://push.tentelescopes.com** (GitHub Pages custom domain, `docs/CNAME`; DNS is a CNAME `push` → `tentelescopes.github.io` at Njalla; HTTPS enforced). The old https://tentelescopes.github.io/skyward-pushto/ forwards there, keeping the path, as long as this repo keeps its name. The weekly highlights are fetched from the new address; the README, uninstall help, APPSTORE-BRIEF and APP_STORE.md use it too.
+- Web-app saved settings belong to the old origin, so people opening the new address start fresh. The iPhone app is unaffected.
+- Before renaming the repo: put a forwarding page at tentelescopes.github.io/skyward-pushto/ (a `tentelescopes.github.io` user-site repo with a `skyward-pushto/` folder), or the old address 404s.
+
 ## Build 245 · Dec 15
 
 - **New icon** (asked for: "just the ten logo with the word Push"): the Ten mark in white with "Push" (Inter Bold, gold #FFD680) below, on the same night-blue gradient. `native/ios/AppIcon-1024.png` (copied into AppIcon.appiconset by patch-native) and the launch picture `native/ios/splash-2732.png` (same layout, centred).

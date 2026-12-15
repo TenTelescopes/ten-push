@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://tentelescopes.github.io/skyward-pushto/">Try it on a phone</a> ·
+  <a href="https://push.tentelescopes.com/">Try it on a phone</a> ·
   <a href="https://github.com/TenTelescopes/Skyward150">Skyward 150</a> ·
   <a href="https://github.com/TenTelescopes/Skyward200">Skyward 200</a> ·
   <a href="https://discord.gg/kwv2z3wfGd">Discord</a>
@@ -30,7 +30,7 @@ New to all of it? **Beginner mode** (a button on the start screen) picks the bri
 step by step: find it with your eyes, point the phone at it, then the red-dot finder, putting the phone on the telescope
 and lining up. Then the arrows guide you to three easy targets, with a focus check at the eyepiece.
 
-**Status: beta.** The [web app](https://tentelescopes.github.io/skyward-pushto/) is the version to test (GitHub Pages, served from `docs/`). An iPhone app (the same code in a Capacitor shell) is in
+**Status: beta.** The [web app](https://push.tentelescopes.com/) is the version to test (GitHub Pages, served from `docs/` at the custom domain in `docs/CNAME`; the old tentelescopes.github.io/skyward-pushto address forwards to it). An iPhone app (the same code in a Capacitor shell) is in
 TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
 sensors; [`notes/HANDOFF.md`](notes/HANDOFF.md) records, build by build, what was and was not tried on a real phone.
 

@@ -523,7 +523,7 @@ let highlights; // undefined: not loaded yet; null: none
 let hlKeep = null;   // Build 170: after + on a highlight, where the tapped button was on screen and which items were open
 async function loadHighlights() {
   if (highlights !== undefined) return highlights;
-  const live = 'https://tentelescopes.github.io/skyward-pushto/data/highlights.json';
+  const live = 'https://push.tentelescopes.com/data/highlights.json';
   const urls = /github\.io$/.test(location.hostname) ? ['data/highlights.json'] : [live, 'data/highlights.json'];
   highlights = null;
   for (const u of urls) {
@@ -7444,7 +7444,7 @@ function gateProblem(kind, detail = '') {
   const fix = {
     denied: IS_IOS
       ? `<b>Your iPhone has blocked motion access for this app.</b> iOS won't ask again by itself. To reset it:<ol>
-         ${standalone ? '<li>Press and hold the Ten Push icon on your home screen → <b>Remove App</b> → Delete from Home Screen.</li><li>Open <b>Safari</b> → Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>github.io</b> → Delete.</li><li>In Safari open tentelescopes.github.io/skyward-pushto, <b>Share → Add to Home Screen</b>, open it and tap Start sensors → <b>Allow</b>.</li>'
+         ${standalone ? '<li>Press and hold the Ten Push icon on your home screen → <b>Remove App</b> → Delete from Home Screen.</li><li>Open <b>Safari</b> → Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>tentelescopes.com</b> → Delete.</li><li>In Safari open push.tentelescopes.com, <b>Share → Add to Home Screen</b>, open it and tap Start sensors → <b>Allow</b>.</li>'
                       : '<li>Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>github.io</b> → Delete.</li><li>Reload this page and tap Start sensors → <b>Allow</b>.</li>'}</ol>`
       : '<b>Motion access was blocked.</b> Allow motion/orientation sensors for this site in the browser\'s site settings, then reload.',
     nodata: `<b>The phone isn't sending motion data.</b> ${IS_IOS ? 'Close the app completely (swipe it away) and open it again, then tap Start sensors and choose Allow.' : 'This device may not have motion sensors (a desktop computer doesn\'t).'}`,

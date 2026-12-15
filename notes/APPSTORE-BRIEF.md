@@ -11,7 +11,7 @@ arrows lead to targets. Also: planner, observing log, Messier marathon and games
 tracing, camera star finder (plate solving with frame stacking), guided camera / eyepiece / red-dot finder line-up,
 laser collimation guide.
 
-- Web app (vanilla ES modules) in `docs/`, served by GitHub Pages: https://tentelescopes.github.io/skyward-pushto/
+- Web app (vanilla ES modules) in `docs/`, served by GitHub Pages: https://push.tentelescopes.com/
 - Native iPhone app: the same `docs/` wrapped with Capacitor 8 (`ios/`), plus a Swift camera plug-in
   (`native/ios/SkyCamPlugin.swift`: manual exposure/ISO, 4×4 superpixel-binned Bayer RAW, 14-bit buffer).
   `scripts/patch-native.mjs` re-applies every native change after `npx cap sync` (Info.plist strings, icon,
@@ -27,7 +27,7 @@ laser collimation guide.
 - When the owner wants to talk something through, discuss before building.
 - After each change that reaches the phone or the web, give the build label to look for
   (`<p id="build">Build NN · Mon DD</p>` in `docs/index.html`; bump the cache name in `docs/sw.js` with it) and the
-  link https://tentelescopes.github.io/skyward-pushto/
+  link https://push.tentelescopes.com/
 
 ## How to test
 

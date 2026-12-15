@@ -7,7 +7,7 @@ Everything to paste into App Store Connect, plus the checks to do first. Written
 - [ ] Push Build 239. Wait for an Xcode Cloud build to succeed (the first since `ci_post_clone.sh` was added in Build 222).
 - [ ] Install that build from TestFlight and do the **outdoor test** in section 7, on a clear night.
 - [ ] In Xcode: **Product › Archive**, then in the Organizer **Generate Privacy Report**. Check that it lists `PrivacyInfo.xcprivacy` and no "missing reason" warnings.
-- [ ] Open https://tentelescopes.github.io/skyward-pushto/privacy.html and check it reads right (it goes live when Build 239 is pushed).
+- [x] Privacy policy live at https://push.tentelescopes.com/privacy.html (the old github.io address forwards there).
 - [x] Contact line in the privacy policy: admin@tentelescopes.com, tentelescopes.com and the Discord.
 - [ ] App Store screenshots: the required slot is "iPhone with Dynamic Island (medium display)": upload `media/appstore/6.3-inch/` (1206 × 2622). `media/appstore/` holds the same six at 6.9-inch (1320 × 2868) for the optional large slot.
 
@@ -20,7 +20,7 @@ Everything to paste into App Store Connect, plus the checks to do first. Written
 | Subtitle (30) | Find stars with your telescope |
 | Primary category | Education |
 | Secondary category | Reference |
-| Privacy policy URL | https://tentelescopes.github.io/skyward-pushto/privacy.html |
+| Privacy policy URL | https://push.tentelescopes.com/privacy.html |
 | Support URL | https://www.tentelescopes.com/skyward-push-to |
 | Marketing URL | https://www.tentelescopes.com |
 | Price | Free |
