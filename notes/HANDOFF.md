@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 243 · Dec 15
+
+- **In-app name is now Ten Push** (the App Store name stays Ten Telescopes Push). Start screen heading "Ten Push", splash, welcome text, the Location Services hint (iOS lists the app as "Ten Push"), backup file title, photo captions, credits line, camtest page, README title (with "Formerly Skyward Push-To").
+- The telescopes keep the Skyward name; the app is described as made for them.
+- Next (planned): move the web app to its own address (push.tentelescopes.com) so a repo rename can't break it, then rename the repo. Not done yet.
+
 ## Build 242 · Dec 15
 
 - **Renamed** for the App Store, because another developer's "Skyward: Star Map & Night Sky" is already listed. Store name: **Ten Telescopes Push**. Home Screen name: **Ten Push** (`CFBundleDisplayName`, Capacitor `appName`, the web app's `short_name` and `apple-mobile-web-app-title`). Page titles and the privacy policy use the new name. The icon artwork still says "Skyward Push-To" (Bryan's choice), and the in-app headings are unchanged for now.

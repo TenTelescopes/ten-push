@@ -408,7 +408,7 @@ function askText(title, value = '', { hint = '', ok = 'OK', placeholder = '', ma
 function backupText() { return JSON.stringify({ app: 'skyward-pushto', v: 1, saved: new Date().toISOString(), state }); }
 async function backupData() {
   const text = backupText(), d = new Date(), name = `skyward-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
-  try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Skyward Push-To backup' }); state.backedUp = Date.now(); save(); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Ten Push backup' }); state.backedUp = Date.now(); save(); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); state.backedUp = Date.now(); save(); toast(`Saved as ${name}`, 4000); return true; } catch (e) { toast('Could not save a file here. Use Copy instead.', 4000); return false; }
 }
 function restoreData(text) {
@@ -3671,7 +3671,7 @@ function renderSetup() {
     <p class="muted small">The few questions a new user gets: telescope, eyepieces, and how the phone sits.</p>
 
     <h3>About</h3>
-    <p class="small">Skyward Push-To for Ten Telescopes' Skyward 150 Compact, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
+    <p class="small">Ten Push, by Ten Telescopes, for the Skyward 150 Compact, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
     <p class="muted small">Sky positions: Astronomy Engine © Don Cross (MIT). Deep-sky positions, sizes and magnitudes: OpenNGC © Mattia Verga (CC BY-SA 4.0). Globular clusters' horizontal-branch magnitudes: W. E. Harris, Catalog of Parameters for Milky Way Globular Clusters (2010 edition). Caldwell, Herschel 400, RASC double-star and bright-star selections compiled from the PiFinder project's catalog files. Star field: Hipparcos main catalogue (ESA 1997). Constellation figures: Stellarium modern sky culture. Named asterisms: Saguaro Astronomy Club asterism list v3.2. Light-pollution map: NASA Black Marble night lights. Town names: GeoNames (CC BY 4.0). Street maps (with internet): © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Dark-sky sites: RASC and DarkSky International listings. Telescope specs from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).</p>
     <p class="muted small mono" id="s-diag"></p>`;
   bindBack(el);
@@ -4011,7 +4011,7 @@ async function getGPS(quiet = false) {
   gpsError = '';
   if (!quiet) toast('Finding your location…', 8000);
   const say = (m) => { gpsError = m; if (!quiet) toast(m, 7000); return false; };
-  const OFF = 'Location is off for this app. On the iPhone: Settings → Privacy & Security → Location Services → Skyward Push-To → While Using the App.';
+  const OFF = 'Location is off for this app. On the iPhone: Settings → Privacy & Security → Location Services → Ten Push → While Using the App.';
   const done = (lat, lon, elev, acc) => {
     state.site = { lat: +lat.toFixed(5), lon: +lon.toFixed(5), elev: Math.round(elev || state.site.elev || 0), source: `GPS ±${Math.round(acc)} m, ${new Date().toLocaleString()}` };
     sky.setSite(state.site.lat, state.site.lon, state.site.elev); planRows = null; rateCache.clear(); siteMoved(); save(); if (!quiet) toast('Location set'); if (tab === 'setup') renderSetup(); if (tab === 'find') renderFind(); if (tab === 'plan') renderPlan(); if (!$('#gate').classList.contains('hidden')) renderLaunch(); if (!$('#skycheck').classList.contains('hidden') && $('#sq-lp')) openSkyCheck();
@@ -4914,7 +4914,7 @@ function renderMore() {
     <div class="seg" id="m-snd">${[['off', 'Off'], ['chime', 'Chime'], ['guide', 'Chime + ticks']].map(([k, l]) => `<button data-snd="${k}" class="${state.sound === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <p class="muted small">Chime: a tone when the target enters your eyepiece's field. Ticks get faster as you close in, so you can watch the sky instead of the phone. On an iPhone the silent switch may mute both.</p>
     <p class="muted small">Keep screen awake: ${awakeText()}.</p>
-    <p class="muted small" style="text-align:center;margin-top:14px">Skyward Push-To · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup · <a href="privacy.html" class="privlink">Privacy policy</a></p>`;
+    <p class="muted small" style="text-align:center;margin-top:14px">Ten Push · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup · <a href="privacy.html" class="privlink">Privacy policy</a></p>`;
   el.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
     const k = b.dataset.go;
     if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }
@@ -6125,7 +6125,7 @@ function renderLaunch() {
   // tonight's sky as one line that opens to the forecast; beginner mode and the phone position side by side; taller
   // tiles; no coordinates (the place and when it was found are inside tonight's line).
   const tnOpen = !!(state.ui && state.ui.tnOpen);
-  $('#launch').innerHTML = `<div class="lhead"><h1>Skyward <span>Push-To</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
+  $('#launch').innerHTML = `<div class="lhead"><h1>Ten <span>Push</span></h1><span class="lhbtns"><button class="hbtn" id="l-help" aria-label="How this app works">${ICON.help}</button><button class="hbtn shadebtn" id="l-shade" aria-label="Day or night look"></button></span></div>
     ${hlLineHTML()}
     ${first ? `<div class="welcome"><b>First time here?</b><p>Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.</p><div class="btnrow"><button id="l-tour" class="primary">See how it works</button><button id="l-skip">I'll find my way</button></div></div>` : ''}
     ${a2hsShow() ? a2hsHTML() : ''}
@@ -6305,7 +6305,7 @@ function renderOnboard() {
   const opt = (id, title, sub, attr = '') => `<button class="mntopt" ${id ? `id="${id}"` : ''} ${attr}><span class="mnttxt"><b>${title}</b><span class="muted">${sub}</span></span></button>`;
   let h = '';
   if (ob.step === 'have') {
-    h = `${head('Welcome to Skyward Push-To', 'Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.')}
+    h = `${head('Welcome to Ten Push', 'Your telescope is hand-guided: you do the steering. The phone rides on the tube and shows which way to push, and how far, to reach the targets you have selected.')}
       <button class="begrow" id="ob-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>I'm new to telescopes</b><span>See how the app shows the sky, line up your red-dot finder, then go step by step to your first find. Skip any part.</span></span><span class="chev">›</span></button>
       <h3>Or set up straight away</h3>
       ${opt('ob-yes', 'I have a telescope and know the basics', 'Tell the app which one and which eyepieces you have. No lessons.')}
@@ -6696,7 +6696,7 @@ async function savePicture(marked) {
   const c = document.createElement('canvas'); drawResult(c, r, camBore(), marked ? { labels: camLabels(r), stripes: false } : { clean: true });
   let out = c;
   if (marked) {
-    const sol = r.sol, fs = Math.max(14, Math.round(r.w / 40)), lines = [`Skyward Push-To · ${new Date(r.when || Date.now()).toLocaleString()}`,
+    const sol = r.sol, fs = Math.max(14, Math.round(r.w / 40)), lines = [`Ten Push · ${new Date(r.when || Date.now()).toLocaleString()}`,
       sol ? `RA ${raHms(sol.ra)}, Dec ${sol.dec.toFixed(1)}° · ${sol.fovW.toFixed(0)}° × ${sol.fovH.toFixed(0)}° · ${sol.n} of ${sol.of} stars recognised` : 'Not recognised',
       `${r.collected.toFixed(1)} s of light in ${r.N} frame${r.N === 1 ? '' : 's'}`];
     out = document.createElement('canvas'); out.width = c.width; out.height = c.height + Math.round(fs * 1.5 * lines.length + fs);

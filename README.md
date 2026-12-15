@@ -1,7 +1,8 @@
-<h1 align="center">Skyward Push-To</h1>
+<h1 align="center">Ten Push</h1>
 
 <p align="center">
   <strong>A phone app that shows you which way to push your telescope to find your target.</strong><br>
+  Formerly Skyward Push-To. On the App Store as Ten Telescopes Push.<br>
   Made for the Skyward 150 and Skyward 200, and works on any telescope with a phone attached. In beta.<br>
   Free, from <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario.
 </p>
