@@ -51,6 +51,21 @@ function cap(name) {
   };
   fit(); addEventListener('resize', fit);
 })();
+// Build 249: the web app moved from tentelescopes.github.io/skyward-pushto to push.tentelescopes.com, a different
+// site as far as the browser is concerned, so saved data stayed behind. The forwarding page on the old address
+// (TenTelescopes/tentelescopes.github.io, 404.html) sends it along once, as a backup in the link: #move=<base64url>.
+// It is taken in only when nothing is saved here yet, and the link is cleaned up straight away.
+const MOVED_IN = (function movedIn() {
+  const m = /^#move=([A-Za-z0-9_-]+)$/.exec(location.hash || ''); if (!m) return '';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep going */ }
+  try {
+    const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    if (!d || d.app !== 'skyward-pushto' || !d.state || typeof d.state !== 'object') return '';
+    if (localStorage.getItem(KEY)) return 'kept';
+    localStorage.setItem(KEY, JSON.stringify(d.state)); return 'moved';
+  } catch (e) { return ''; }
+})();
 async function loadState() {
   try { const P = cap('Preferences'); if (P) { const r = await P.get({ key: KEY }); if (r && r.value) return JSON.parse(r.value); } } catch (e) { /* fall through */ }
   try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -7486,6 +7501,7 @@ function wireFreshStart() {
 async function init() {
   const saved = await loadState();
   state = Object.assign(structuredClone(DEFAULTS), saved || {});
+  if (MOVED_IN) setTimeout(() => toast(MOVED_IN === 'moved' ? 'Ten Push has a new address. Your log, plans and settings came with you.' : 'Ten Push has a new address. This browser already had settings here, so they were kept.', 7000), 1500);
   if (IS_STANDALONE() && !state.a2hsDone) state.a2hsDone = true;   // Build 237: opened from the Home Screen, so it's installed
   if ((state.v || 1) < 2) {                       // v2: kit is 23/10/4 mm at 62° AFOV (user, Nov 12)
     for (const k of ['sw150c', 'sw200v']) { const p = state.profiles[k]; if (p && p.eyepieces.length === 1 && /^23 mm/.test(p.eyepieces[0].name)) p.eyepieces = structuredClone(DEFAULT_PROFILES[k].eyepieces); }

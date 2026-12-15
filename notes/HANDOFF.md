@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 249 · Dec 15
+
+(248 was skipped: App Store Connect already has a second upload of 247 numbered 248.)
+
+- **Saved data follows the move to push.tentelescopes.com.** The forwarding page on the old address (`TenTelescopes/tentelescopes.github.io/404.html`, same browser site as the old app) reads the old `skyward-pushto-v1` save and sends it once as `#move=<base64url backup>` to the new address; `MOVED_IN` near the top of main.js takes it in only when nothing is saved there yet, clears the link, and says so in a toast. The forwarding page sets `ten-push-moved` so it hands over only once. Saves over about 300 KB get a "Save a backup file" page instead (restore in More › Back up or restore).
+- Browser-tested with two local sites standing in for the old and new addresses: fresh move, already-has-data (kept), and a 4,000-entry log (backup page). Not yet tried on an iPhone Home Screen web app, which keeps its own storage apart from Safari.
+
 ## Dec 15 (no build): repo renamed
 
 - GitHub repo renamed **skyward-pushto → ten-push** (github.com/TenTelescopes/ten-push). The custom domain moved with it, so https://push.tentelescopes.com is unchanged.
