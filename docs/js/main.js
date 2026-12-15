@@ -229,7 +229,7 @@ function a2hsHTML() {
     'ios-other': [`Tap the <b>Share</b> button ${A2HS_SHARE} (in Chrome it's next to the address bar)`, 'Tap <b>Add to Home Screen</b>', 'Tap <b>Add</b>. Safari gives the most app-like result.'],
     android: ['Tap <b>⋮</b> at the top right of Chrome', 'Tap <b>Add to home screen</b>', 'Choose <b>Install</b>'],
   }[pf];
-  return `<div class="card a2hs" id="l-a2hs"><b>Put Skyward on your Home Screen</b>
+  return `<div class="card a2hs" id="l-a2hs"><b>Put Ten Push on your Home Screen</b>
     <p class="small">It then opens full screen like an app, and keeps working at a dark site with no signal once it has been opened.</p>
     ${pf === 'android' && a2hsEvent ? '<div class="btnrow"><button class="primary" id="a2hs-go">Install</button></div><p class="muted small">Or by hand:</p>' : ''}
     <ol class="a2hsteps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
@@ -238,7 +238,7 @@ function a2hsHTML() {
 function wireA2hs() {
   const g = document.getElementById('a2hs-go'), d = document.getElementById('a2hs-done');
   if (g) g.onclick = async () => { const e = a2hsEvent; if (!e) return; a2hsEvent = null; e.prompt(); try { const r = await e.userChoice; if (r && r.outcome === 'accepted') { state.a2hsDone = true; save(); } } catch {} const c = document.getElementById('l-a2hs'); if (c) c.outerHTML = state.a2hsDone ? '' : a2hsHTML(); wireA2hs(); };
-  if (d) d.onclick = () => { state.a2hsDone = true; save(); const c = document.getElementById('l-a2hs'); if (c) c.remove(); toast('Open Skyward from its Home Screen icon: it works best there.', 3500); };
+  if (d) d.onclick = () => { state.a2hsDone = true; save(); const c = document.getElementById('l-a2hs'); if (c) c.remove(); toast('Open Ten Push from its Home Screen icon: it works best there.', 3500); };
   const l = document.getElementById('a2hs-later'); if (l) l.onclick = () => { a2hsLater = true; const c = document.getElementById('l-a2hs'); if (c) c.remove(); };
 }
 function canFullscreen() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen); }
@@ -254,7 +254,7 @@ function fullscreenHelp() {
     ? `<p>iPhone Safari can't hide its own bars for a web page. Install the app on your Home Screen instead — it then opens <b>full screen</b>, works offline and keeps your settings:</p>
        <ol><li>Open this page in <b>Safari</b>.</li><li>Tap <b>Share</b> (the square with the arrow up) — on newer iOS it's under the <b>···</b> button.</li><li>Choose <b>Add to Home Screen</b> and make sure <b>Open as Web App</b> is on, then tap <b>Add</b>.</li><li>Open <b>Skyward</b> from the Home Screen and tap Start sensors → <b>Allow</b>.</li></ol>
        <p class="muted small">The Home Screen app asks for motion access separately from Safari, once.</p>`
-    : `<p>This browser won't go full screen from here. In Chrome, open the <b>⋮</b> menu → <b>Add to Home screen</b> (or <b>Install app</b>), then open Skyward from the home screen — it runs full screen.</p>`;
+    : `<p>This browser won't go full screen from here. In Chrome, open the <b>⋮</b> menu → <b>Add to Home screen</b> (or <b>Install app</b>), then open Ten Push from the home screen — it runs full screen.</p>`;
 }
 
 function onSensor(s) {
@@ -407,13 +407,13 @@ function askText(title, value = '', { hint = '', ok = 'OK', placeholder = '', ma
 /** Everything the app has saved on this phone, as one file the user can keep. */
 function backupText() { return JSON.stringify({ app: 'skyward-pushto', v: 1, saved: new Date().toISOString(), state }); }
 async function backupData() {
-  const text = backupText(), d = new Date(), name = `skyward-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  const text = backupText(), d = new Date(), name = `ten-push-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Ten Push backup' }); state.backedUp = Date.now(); save(); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); state.backedUp = Date.now(); save(); toast(`Saved as ${name}`, 4000); return true; } catch (e) { toast('Could not save a file here. Use Copy instead.', 4000); return false; }
 }
 function restoreData(text) {
-  let d; try { d = JSON.parse(text); } catch (e) { toast('That is not a Skyward backup (it could not be read).', 4500); return false; }
-  if (!d || d.app !== 'skyward-pushto' || !d.state || typeof d.state !== 'object') { toast('That is not a Skyward backup.', 4000); return false; }
+  let d; try { d = JSON.parse(text); } catch (e) { toast('That is not a Ten Push backup (it could not be read).', 4500); return false; }
+  if (!d || d.app !== 'skyward-pushto' || !d.state || typeof d.state !== 'object') { toast('That is not a Ten Push backup.', 4000); return false; }
   try { localStorage.setItem(KEY, JSON.stringify(d.state)); } catch (e) { toast('This phone would not store it.', 4000); return false; }
   location.reload(); return true;
 }
@@ -2706,7 +2706,7 @@ function renderLobby(el) {
   };
   $('#g-new').onclick = () => newGame(state.gameStyle || 'push');
   $('#g-scan').onclick = async () => { const c = await scanCode(); if (c) (c.startsWith('SKYR') ? addFriendResult(c) : loadChallenge(c)); };
-  $('#g-paste').onclick = async () => { const c = await askText('Paste a Skyward race code', '', { max: 4000, ok: 'Join' }); if (c && c.trim()) loadChallenge(c.trim()); };
+  $('#g-paste').onclick = async () => { const c = await askText('Paste a Ten Push race code', '', { max: 4000, ok: 'Join' }); if (c && c.trim()) loadChallenge(c.trim()); };
   $('#g-board').onclick = () => showBoard($('#g-boardbox'), { style: state.gameStyle || 'push' });
 }
 
@@ -3150,7 +3150,7 @@ function renderReady(el) {
     <div class="btnrow"><button id="g-back">Back</button></div>
     <div class="actionbar"><button id="g-start" class="primary">${g.ch.start ? 'Start now (on my own)' : 'Start — 3, 2, 1…'}</button></div>`;
   drawQR($('#g-qr'), g.code);
-  $('#g-copy').onclick = () => exportText(`Skyward challenge ${g.ch.id}`, g.code);
+  $('#g-copy').onclick = () => exportText(`Ten Push challenge ${g.ch.id}`, g.code);
   $('#g-start').onclick = () => startGame();
   // Shared start (Build 123): the start time goes into the code, so the QR changes; friends scan the new one.
   el.querySelectorAll('[data-gstart]').forEach((b) => b.onclick = () => {
@@ -3244,7 +3244,7 @@ function renderDone(el) {
     <div class="btnrow"><button id="g-again">Play again</button><button id="g-lobby">Done</button></div>`;
   drawQR($('#g-rqr'), code);
   $('#g-rscan').onclick = async () => { const c = await scanCode(); if (c) addFriendResult(c); };
-  $('#g-rcopy').onclick = () => exportText('Skyward result', code);
+  $('#g-rcopy').onclick = () => exportText('Ten Push result', code);
   $('#g-submit').onclick = async () => {
     if (offensive(r.player)) return toast('Please choose a different name before posting: that one can\'t go on the public leaderboard.', 4500);
     const row = scoreRow(r); const b = $('#g-submit'); b.disabled = true; b.textContent = 'Sending…';
@@ -3313,7 +3313,7 @@ function renderTest() {
   el.querySelectorAll('[data-run]').forEach((b) => b.onclick = () => startTest(b.dataset.run));
   el.querySelectorAll('li[data-h]').forEach((li) => li.onclick = () => { const h = state.history[+li.dataset.h]; test = { kind: h.test, done: true, result: h.result, view: true, when: h.when }; renderTestRun(); });
   const ex = async (txt, name) => exportText(name, txt);
-  if ($('#exp-csv')) { $('#exp-csv').onclick = () => ex(toCSV(state.history), 'skyward-sensor-tests.csv'); $('#exp-json').onclick = () => ex(JSON.stringify(state.history, null, 1), 'skyward-sensor-tests.json'); $('#clr-h').onclick = () => { if (confirmTwice('clr-h')) { state.history = []; save(); renderTest(); } }; }
+  if ($('#exp-csv')) { $('#exp-csv').onclick = () => ex(toCSV(state.history), 'ten-push-sensor-tests.csv'); $('#exp-json').onclick = () => ex(JSON.stringify(state.history, null, 1), 'ten-push-sensor-tests.json'); $('#clr-h').onclick = () => { if (confirmTwice('clr-h')) { state.history = []; save(); renderTest(); } }; }
 }
 function confirmTwice(id) { const b = $('#' + id); if (b.dataset.arm) return true; const label = b.textContent; b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = label; } }, 3000); return false; }
 async function exportText(name, text, box = $('#exp-box')) {
@@ -4171,7 +4171,7 @@ function renderLog() {
   el.querySelectorAll('[data-ldel]').forEach((b) => b.onclick = () => { state.log.splice(+b.dataset.ldel, 1); seenCache = null; save(); renderLog(); });
   if ($('#lg-more')) $('#lg-more').onclick = () => { logLimit += 100; renderLog(); };
   if ($('#lg-exp')) {
-    $('#lg-exp').onclick = () => exportText('skyward-observing-log.csv', logCSV(state.log, sky.objects), $('#lg-box'));
+    $('#lg-exp').onclick = () => exportText('ten-push-observing-log.csv', logCSV(state.log, sky.objects), $('#lg-box'));
     $('#lg-clr').onclick = () => { if (confirmTwice('lg-clr')) { state.log = []; seenCache = null; save(); renderLog(); } };
   }
 }
@@ -7444,7 +7444,7 @@ function gateProblem(kind, detail = '') {
   const fix = {
     denied: IS_IOS
       ? `<b>Your iPhone has blocked motion access for this app.</b> iOS won't ask again by itself. To reset it:<ol>
-         ${standalone ? '<li>Press and hold the Skyward icon on your home screen → <b>Remove App</b> → Delete from Home Screen.</li><li>Open <b>Safari</b> → Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>github.io</b> → Delete.</li><li>In Safari open tentelescopes.github.io/skyward-pushto, <b>Share → Add to Home Screen</b>, open it and tap Start sensors → <b>Allow</b>.</li>'
+         ${standalone ? '<li>Press and hold the Ten Push icon on your home screen → <b>Remove App</b> → Delete from Home Screen.</li><li>Open <b>Safari</b> → Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>github.io</b> → Delete.</li><li>In Safari open tentelescopes.github.io/skyward-pushto, <b>Share → Add to Home Screen</b>, open it and tap Start sensors → <b>Allow</b>.</li>'
                       : '<li>Settings app → <b>Apps → Safari → Advanced → Website Data</b> → swipe <b>github.io</b> → Delete.</li><li>Reload this page and tap Start sensors → <b>Allow</b>.</li>'}</ol>`
       : '<b>Motion access was blocked.</b> Allow motion/orientation sensors for this site in the browser\'s site settings, then reload.',
     nodata: `<b>The phone isn't sending motion data.</b> ${IS_IOS ? 'Close the app completely (swipe it away) and open it again, then tap Start sensors and choose Allow.' : 'This device may not have motion sensors (a desktop computer doesn\'t).'}`,

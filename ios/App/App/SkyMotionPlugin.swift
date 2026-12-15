@@ -1,4 +1,4 @@
-// Skyward Push-To: the phone's full orientation from Core Motion, referenced to north and straight down (Build 113).
+// Ten Push: the phone's full orientation from Core Motion, referenced to north and straight down (Build 113).
 //
 // A web page on iOS only gets one compass number (webkitCompassHeading), and which edge of the phone it describes
 // changes as the phone is tilted up, so the app's compass guess could land on the wrong side of the sky with the phone

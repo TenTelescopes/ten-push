@@ -1,4 +1,4 @@
-// Skyward Push-To: Apple Weather (WeatherKit) for the night's forecast, in the iPhone app only.
+// Ten Push: Apple Weather (WeatherKit) for the night's forecast, in the iPhone app only.
 //
 // Environment Canada's models stay the main forecast (they are the only ones with seeing and transparency). This adds,
 // hour by hour: temperature and dew point (dew on the finder and the secondary mirror), wind and gusts (a light scope

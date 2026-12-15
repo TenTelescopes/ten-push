@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 244 · Dec 15
+
+- **The rest of the visible old name** changed to Ten Push: the Home Screen card, backup messages, race-code and result titles, the remove-app hint, the iPhone camera and Photos permission messages (SkyCamPlugin, which point to Settings › Ten Push), the GitHub issue template, and export file names (`ten-push-backup-…`, `ten-push-observing-log.csv`, `ten-push-sensor-tests.*`).
+- **Kept on purpose (internal, never shown):** the storage key `skyward-pushto-v1`, the backup id `skyward-pushto` (renaming either would wipe saved settings or reject older backups), the service-worker cache name, the bundle ID `com.tentelescopes.skyward` and the App Store SKU (neither can change). The repo name and web address change in the planned move to push.tentelescopes.com.
+
 ## Build 243 · Dec 15
 
 - **In-app name is now Ten Push** (the App Store name stays Ten Telescopes Push). Start screen heading "Ten Push", splash, welcome text, the Location Services hint (iOS lists the app as "Ten Push"), backup file title, photo captions, credits line, camtest page, README title (with "Formerly Skyward Push-To").

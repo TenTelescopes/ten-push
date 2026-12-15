@@ -1,4 +1,4 @@
-// Skyward Push-To: native camera for the star finder.
+// Ten Push: native camera for the star finder.
 //
 // A web page cannot set a phone camera's exposure on iOS, and it only ever sees processed video. This plug-in:
 //   • opens the back camera, locks focus at infinity, and sets the exposure time and gain the app asks for;
@@ -146,7 +146,7 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
 
     @objc func open(_ call: CAPPluginCall) {
         AVCaptureDevice.requestAccess(for: .video) { granted in
-            guard granted else { call.reject("Camera access was not allowed. Turn it on in Settings › Skyward Push-To."); return }
+            guard granted else { call.reject("Camera access was not allowed. Turn it on in Settings › Ten Push."); return }
             self.queue.async {
                 do {
                     if !self.configured {
@@ -307,7 +307,7 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
             if st == .authorized || st == .limited { save() }
-            else { call.reject("The app is not allowed to add photos. Allow it in Settings › Apps › Skyward Push-To › Photos.") }
+            else { call.reject("The app is not allowed to add photos. Allow it in Settings › Apps › Ten Push › Photos.") }
         }
     }
 
