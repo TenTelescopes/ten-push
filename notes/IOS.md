@@ -14,7 +14,7 @@ the red text back.
    macOS is too old, update macOS first. Open Xcode once, accept the licence, and install the **iOS** platform it offers.
 2. **Command-line tools** — open Terminal and run `xcode-select --install` (if it says they are already installed, good).
 3. **Node.js 22 or newer** — download the LTS installer from https://nodejs.org and run it. Check with `node --version`.
-4. **GitHub Desktop** — sign in and clone `TenTelescopes/skyward-pushto`, the same repository the PC uses.
+4. **GitHub Desktop** — sign in and clone `TenTelescopes/ten-push` (renamed from skyward-pushto on Dec 15, 2026), the same repository the PC uses.
 
 ## 2. Create the iPhone project (once)
 

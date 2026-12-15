@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Dec 15 (no build): repo renamed
+
+- GitHub repo renamed **skyward-pushto → ten-push** (github.com/TenTelescopes/ten-push). The custom domain moved with it, so https://push.tentelescopes.com is unchanged.
+- The old address is kept alive by a new user-site repo, **TenTelescopes/tentelescopes.github.io**, whose `404.html` sends tentelescopes.github.io/skyward-pushto/... to the same page on push.tentelescopes.com (anything else to www.tentelescopes.com). Tested with /skyward-pushto/privacy.html after the rename.
+- Mac remote updated: `git remote set-url origin https://github.com/TenTelescopes/ten-push.git`. The local folder is still `~/Documents/GitHub/skyward-pushto`.
+- App Store Connect already has 1.0 (248) from a second upload; the next build number is **249**.
+
 ## Build 247 · Dec 15
 
 - **Icon balance** (asked for: the Ten logo looked too far right of "Push"): the logo moved 40 px left on the 1024 canvas, so the circle and "en" sit over "Push" and the thin left spike of the T sticks out to the left (optical, not geometric, centring). Same change in the launch picture and the red web-app icons.
