@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 245 · Dec 15
+
+- **New icon** (asked for: "just the ten logo with the word Push"): the Ten mark in white with "Push" (Inter Bold, gold #FFD680) below, on the same night-blue gradient. `native/ios/AppIcon-1024.png` (copied into AppIcon.appiconset by patch-native) and the launch picture `native/ios/splash-2732.png` (same layout, centred).
+- Web app icons (`icons/icon-192/512.png`, `apple-touch-icon.png`): the same layout in red on near-black, as before.
+
 ## Build 244 · Dec 15
 
 - **The rest of the visible old name** changed to Ten Push: the Home Screen card, backup messages, race-code and result titles, the remove-app hint, the iPhone camera and Photos permission messages (SkyCamPlugin, which point to Settings › Ten Push), the GitHub issue template, and export file names (`ten-push-backup-…`, `ten-push-observing-log.csv`, `ten-push-sensor-tests.*`).
