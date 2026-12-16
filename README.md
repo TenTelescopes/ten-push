@@ -23,7 +23,7 @@
 ---
 
 The phone rides on the telescope, and the app shows which way to push, and how far, to reach the target you picked.
-It is made for Ten Telescopes' **Skyward 150 Compact** and **Skyward 200 Visual**. On any other telescope, enter your
+It is made for Ten Telescopes' **Skyward 150 Visual** and **Skyward 200 Visual**. On any other telescope, enter your
 own aperture, focal length and eyepieces. With no telescope at all, hold the phone up to the sky and it shows what is there.
 New to all of it? **Beginner mode** (a button on the start screen) picks the brightest, easiest things up tonight and goes
 step by step: find it with your eyes, point the phone at it, then the red-dot finder, putting the phone on the telescope

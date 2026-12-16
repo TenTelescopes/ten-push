@@ -5,7 +5,7 @@ Start here in a fresh session. Read this, then `HANDOFF.md` (build-by-build hist
 
 ## What the app is
 
-An offline push-to guide for Ten Telescopes' open-source, 3D-printed Skyward telescopes (Skyward 150 Compact,
+An offline push-to guide for Ten Telescopes' open-source, 3D-printed Skyward telescopes (Skyward 150 Visual,
 Skyward 200 Visual f/4). The phone sits on the telescope; its motion sensors show where the telescope points and
 arrows lead to targets. Also: planner, observing log, Messier marathon and games, phone check-up, blocked-sky
 tracing, camera star finder (plate solving with frame stacking), guided camera / eyepiece / red-dot finder line-up,
@@ -56,7 +56,7 @@ Camera / plate solving
 App / UX
 - `docs/camtest.html` was to be removed (owner: "ditch camtest").
 - No landscape layout (side-mounted phones); iPad not designed for — make the iOS target iPhone-only.
-- Collimation page uses drawings from the original Skyward 150 manual; the Compact may differ. The owner may have
+- Collimation page uses drawings from the original Skyward 150 manual; the Visual may differ. The owner may have
   a newer manual with a laser-collimation section.
 - Open items in `AUDIT.md`: plan edit mode, toasts over content, rise/transit/set times, help/feedback entry.
 
