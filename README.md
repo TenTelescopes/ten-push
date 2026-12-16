@@ -22,25 +22,20 @@
 
 ---
 
-A phone app for any telescope with a phone attached. The phone rides on the telescope, and the app shows which way to push, and
-how far, to reach the target you picked. It is made for Ten Telescopes' **Skyward 150 Compact** and
-**Skyward 200 Visual**, and works on any telescope with a phone attached: enter your own aperture, focal length and eyepieces.
-With no telescope at all, hold the phone up to the sky and it shows what is there.
+The phone rides on the telescope, and the app shows which way to push, and how far, to reach the target you picked.
+It is made for Ten Telescopes' **Skyward 150 Compact** and **Skyward 200 Visual**. On any other telescope, enter your
+own aperture, focal length and eyepieces. With no telescope at all, hold the phone up to the sky and it shows what is there.
 New to all of it? **Beginner mode** (a button on the start screen) picks the brightest, easiest things up tonight and goes
 step by step: find it with your eyes, point the phone at it, then the red-dot finder, putting the phone on the telescope
 and lining up. Then the arrows guide you to three easy targets, with a focus check at the eyepiece.
 
-**Status: beta.** The [web app](https://push.tentelescopes.com/) is the version to test (GitHub Pages, served from `docs/` at the custom domain in `docs/CNAME`; the old tentelescopes.github.io/skyward-pushto address forwards to it). An iPhone app (the same code in a Capacitor shell) is in
-TestFlight testing and headed for the App Store. Most checking so far has been in a desktop browser with simulated
-sensors; [`notes/HANDOFF.md`](notes/HANDOFF.md) records, build by build, what was and was not tried on a real phone.
+**Status: beta.** Try the [web app](https://push.tentelescopes.com/) on your phone; nothing to install. The iPhone app
+is in TestFlight testing and headed for the App Store. We'd love to hear how it goes on
+[Discord](https://discord.gg/kwv2z3wfGd).
 
 The catalogue, star positions, planets, Moon and all the pointing math run on the phone, so observing needs no signal.
-A few extras use the network when it is there: the evening forecast (Environment and Climate Change Canada open data;
-cloud is averaged over two of its models and the area around you, so one lucky gap is not called a clear hour; it covers
-North America from the Arctic to northern South America and the Caribbean, plus Greenland, Iceland, the UK and Scandinavia;
-everywhere else cloud, temperature, dew and wind come from [Open-Meteo](https://open-meteo.com/), with clear air estimated
-from the humidity high up and no seeing forecast),
-this week's highlights and the aurora outlook, and the online leaderboard.
+A few extras use the network when it is there: the evening forecast, this week's highlights, the aurora outlook and the
+online leaderboard.
 
 ## What's in it
 
@@ -203,6 +198,11 @@ has a **Coma corrector fitted** switch (Setup, and on the full-screen view) that
 
 ## Build the iOS and Android apps
 
+The web app is served by GitHub Pages from `docs/`, at the custom domain in `docs/CNAME`. The old
+tentelescopes.github.io/skyward-pushto address forwards to it. The iPhone app is the same code in a Capacitor shell.
+Most checking so far has been in a desktop browser with simulated sensors; [`notes/HANDOFF.md`](notes/HANDOFF.md)
+records, build by build, what was and was not tried on a real phone.
+
 You need Node 20+, then **Xcode** on a Mac for iOS and **Android Studio** for Android.
 
 ```bash
@@ -260,5 +260,9 @@ npm run catalog
 - QR codes: qrcode-generator © Kazuhiko Arase (MIT); jsQR (Apache-2.0).
 - Star field: Hipparcos main catalogue (ESA 1997), stars to V 8.0 with proper motion applied to J2000.
 - Constellation figures: Stellarium 'modern' sky culture. Constellation boundaries: IAU (B1875). Named asterisms: Saguaro Astronomy Club asterism list v3.2 (names, positions and sizes only).
-- Forecast data: Environment and Climate Change Canada (see the licence link shown with the forecast in the app).
+- Forecast data: Environment and Climate Change Canada open data (see the licence link shown with the forecast in the
+  app). Cloud is averaged over two of its models and the area around you, so one lucky gap is not called a clear hour.
+  It covers North America from the Arctic to northern South America and the Caribbean, plus Greenland, Iceland, the UK
+  and Scandinavia. Everywhere else, cloud, temperature, dew and wind come from [Open-Meteo](https://open-meteo.com/),
+  with clear air estimated from the humidity high up and no seeing forecast.
 - Scope specs come from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).
