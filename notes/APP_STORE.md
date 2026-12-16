@@ -36,7 +36,7 @@ telescope,dobsonian,astronomy,stargazing,push-to,star finder,planets,moon,messie
 
 Ten Telescopes Push turns your phone into a guide for a hand-pushed telescope. Put the phone on the tube, pick a target, and the app shows which way to push, and how far. A chime tells you when it is in the eyepiece.
 
-It's made for the Ten Telescopes Skyward 150 Visual and Skyward 200, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
+It's made for the Ten Telescopes Skyward 150 and Skyward 200, and works with any hand-guided telescope: enter your own aperture, focal length and eyepieces.
 
 NEW TO ALL THIS?
 Beginner mode starts with your own eyes. It shows you how to read the sky, helps you line up the red-dot finder in daylight, and walks you step by step to your first find. No telescope yet? Hold the phone up like a camera and see what's in the sky.
