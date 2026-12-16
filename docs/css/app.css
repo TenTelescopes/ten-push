@@ -360,7 +360,7 @@ body::before, #gate::before { content: ""; position: fixed; inset: 0; z-index: -
 /* route preview: whole-sky map on the left, what the stop looks like in the eyepiece on the right */
 .rtgrid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; align-items: center; }
 canvas.rtmap { width: 100%; display: block; }
-.rtviews { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rtviews { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .rtviews figure { margin: 0; text-align: center; width: 100%; max-width: 116px; }
 .rtviews canvas { width: 100%; aspect-ratio: 1; display: block; background: #000; border-radius: 50%; border: 1px solid var(--line); }
 .rtviews figcaption { font-size: 11.5px; color: var(--dim); margin-top: 3px; line-height: 1.25; }

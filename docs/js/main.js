@@ -2897,10 +2897,16 @@ function renderRoute() {
   $('#rt-prevb').onclick = () => { go(route.i - 1); route.f = 1; route.t0 = performance.now() - ROUTE_MOVE; routeCard(); };
   $('#rt-nextb').onclick = () => { go(route.i + 1); };
   $('#rt-play').onclick = () => { if (!route.playing && route.i >= S.length - 1) go(0); route.playing = !route.playing; route.t0 = performance.now() - (route.f >= 1 ? ROUTE_MOVE : 0); routeCard(); };
+  // Build 254 (asked for: "make it stop jumping around in the Preview"): stops differ in height (two or three lines of
+  // text, one eyepiece view or two), so the map and the buttons moved with every stop. Each part is measured for every
+  // stop once (without drawing) and kept at its tallest.
+  const keep = route.i; let ch = 0, vh = 0;
+  for (let i = 0; i < S.length; i++) { route.i = i; routeCard(true); ch = Math.max(ch, $('#rt-card').offsetHeight); vh = Math.max(vh, $('#rt-views').offsetHeight); }
+  route.i = keep; $('#rt-card').style.minHeight = `${ch}px`; $('#rt-views').style.minHeight = `${vh}px`;
   routeCard(); drawRouteMap();
 }
-/** The card under the map: what this stop is and what it looks like in the eyepiece. */
-function routeCard() {
+/** The card under the map: what this stop is and what it looks like in the eyepiece. `measure`: lay it out only. */
+function routeCard(measure = false) {
   const box = $('#rt-card'); if (!box || !route) return;
   const S = route.stops, s = S[route.i], o = s.o, p = profile();
   const eps = p.eyepieces.slice().sort((a, b) => b.fl - a.fl), wide = eps[0], best = s.kind === 'target' && s.ep ? (p.eyepieces.find((e) => e.fl === s.ep.fl) || s.ep) : null;
@@ -2913,6 +2919,7 @@ function routeCard() {
     ${s.kind === 'align' ? '<div class="muted small">Centre it and confirm. Two stars teach the app how the phone sits on the tube.</div>' : s.kind === 'sync' ? '<div class="muted small">Centre it and tap Sync, so the next pushes land closer.</div>' : s.row && s.row.desc ? `<div class="muted small">${esc(s.row.desc)}</div>` : ''}`;
   const vb = $('#rt-views');
   vb.innerHTML = views.map(([e, cap], j) => `<figure><canvas width="240" height="240" data-j="${j}"></canvas><figcaption><b>${cap}</b><br>${esc(e.name)} · ${mag(e)}×</figcaption></figure>`).join('<div class="rtarrow" aria-hidden="true">↓</div>');
+  if (measure) return;
   vb.querySelectorAll('canvas').forEach((cv) => {
     try {
       const e = views[+cv.dataset.j][0], tg = sky.altAz(o, s.t);

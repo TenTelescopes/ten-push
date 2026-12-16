@@ -723,6 +723,10 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 254 · Dec 16
+
+- Route preview no longer jumps between stops. Stops differ in height (2–3 lines of text, one or two eyepiece views), so the map and the Back/Pause/Next buttons moved with every stop. On opening, `renderRoute` lays out every stop once (`routeCard(true)` skips drawing) and fixes `#rt-card` and `#rt-views` at the tallest height. Browser test: map, views and buttons at the same position for every stop.
+
 ## Build 253 · Dec 16
 
 (250–252 were Xcode's automatic numbers for repeat uploads of 249; 252 is the build in App Review for 1.0.)
