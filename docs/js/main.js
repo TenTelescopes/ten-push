@@ -104,7 +104,7 @@ function scopeErr(ap, fl) {
  *  may still hold an earlier one), your own scope says so. (Build 122) */
 const scopeNote = (p) => (!p.custom && DEFAULT_PROFILES[state.active] ? DEFAULT_PROFILES[state.active].source : p.source) || '';
 const DEFAULT_PROFILES = {
-  sw150c: { name: 'Skyward 150 Compact', aperture: 150, fl: 750,
+  sw150c: { name: 'Skyward 150 Visual', aperture: 150, fl: 750,
     source: 'Skyward 150 mirror: 150 mm across, 750 mm focal length (sold as "D150F750": D for diameter, F for focal length). Edit if yours is marked differently.', focuser: 90,
     eyepieces: [{ name: '23 mm', fl: 23, afov: 62, verified: false }, { name: '10 mm', fl: 10, afov: 62, verified: false }, { name: '4 mm', fl: 4, afov: 62, verified: false }], cal: null },
   sw200v: { name: 'Skyward 200 Visual', aperture: 200, fl: 800,
@@ -3697,7 +3697,7 @@ function renderSetup() {
     <p class="muted small">The few questions a new user gets: telescope, eyepieces, and how the phone sits.</p>
 
     <h3>About</h3>
-    <p class="small">Ten Push, by Ten Telescopes, for the Skyward 150 Compact, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
+    <p class="small">Ten Push, by Ten Telescopes, for the Skyward 150 Visual, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
     <p class="muted small">Sky positions: Astronomy Engine © Don Cross (MIT). Deep-sky positions, sizes and magnitudes: OpenNGC © Mattia Verga (CC BY-SA 4.0). Globular clusters' horizontal-branch magnitudes: W. E. Harris, Catalog of Parameters for Milky Way Globular Clusters (2010 edition). Caldwell, Herschel 400, RASC double-star and bright-star selections compiled from the PiFinder project's catalog files. Star field: Hipparcos main catalogue (ESA 1997). Constellation figures: Stellarium modern sky culture. Named asterisms: Saguaro Astronomy Club asterism list v3.2. Light-pollution map: NASA Black Marble night lights. Town names: GeoNames (CC BY 4.0). Street maps (with internet): © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Dark-sky sites: RASC and DarkSky International listings. Telescope specs from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).</p>
     <p class="muted small mono" id="s-diag"></p>`;
   bindBack(el);
@@ -6293,7 +6293,7 @@ function tileTick() {
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
 // Asked for: a first-time flow that has the user select and equip their telescope, so the app stops assuming a Skyward
-// 150 Compact with the kit eyepieces. Four short cards on the start panel, before the start screen, the first time the
+// 150 Visual with the kit eyepieces. Four short cards on the start panel, before the start screen, the first time the
 // app is opened (never for someone with saved data; Setup has "Run first-time set-up again"):
 //   1 Do you have a telescope?  2 Which one (the list, or your own figures)?  3 Which eyepieces?  4 How does the phone sit?
 // then a summary. "Not yet" at card 1 sets hand-held use and goes straight to the summary. Every card can be skipped;
@@ -7534,6 +7534,12 @@ async function init() {
   if (!state.catPicked && state.catFilter === 'M') state.catFilter = 'ALL';   // Build 122: the old default (Messier) becomes All, unless someone picked it
   for (const k of ['sw150c', 'sw200v', 'sw400']) if (state.profiles[k] && state.profiles[k].focuser == null) state.profiles[k].focuser = 90;   // Skyward: focuser always on the right
   for (const [k, v] of Object.entries(DEFAULT_PROFILES)) if (!state.profiles[k]) state.profiles[k] = structuredClone(v);
+  // Build 255 (asked for): the Skyward 150 Compact is now called the Skyward 150 Visual. Saved copies and log entries
+  // with the old name take the new one; a name someone typed themselves is left alone.
+  { const OLD = 'Skyward 150 Compact', NEW = 'Skyward 150 Visual';
+    if (state.profiles.sw150c && state.profiles.sw150c.name === OLD) state.profiles.sw150c.name = NEW;
+    for (const e of state.log || []) if (e && e.scope === OLD) e.scope = NEW;
+    for (const h of state.history || []) if (h && h.scope === OLD) h.scope = NEW; }
   setSeeing(seeingNow());
   // The 200 Visual was first entered as 203 mm / 812 mm. It is 200 mm f/4: correct a saved copy that still has the old figures.
   { const q = state.profiles.sw200v; if (q && q.aperture === 203 && q.fl === 812) { q.aperture = 200; q.fl = 800; q.source = DEFAULT_PROFILES.sw200v.source; } }

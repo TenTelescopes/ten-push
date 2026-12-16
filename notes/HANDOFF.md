@@ -723,6 +723,10 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 255 · Dec 16
+
+- The Skyward 150 Compact is now called the Skyward 150 Visual in the app: built-in scope name, About text. On load, a saved copy still named "Skyward 150 Compact" and log/test-history entries with that scope name take the new name; a name someone typed themselves is left alone. The profile key stays `sw150c` so saved data keeps working. Browser test: an old save shows "Scope: 150 Visual".
+
 ## Build 254 · Dec 16
 
 - Route preview no longer jumps between stops. Stops differ in height (2–3 lines of text, one or two eyepiece views), so the map and the Back/Pause/Next buttons moved with every stop. On opening, `renderRoute` lays out every stop once (`routeCard(true)` skips drawing) and fixes `#rt-card` and `#rt-views` at the tallest height. Browser test: map, views and buttons at the same position for every stop.
