@@ -244,11 +244,13 @@ function a2hsHTML() {
     'ios-other': [`Tap the <b>Share</b> button ${A2HS_SHARE} (in Chrome it's next to the address bar)`, 'Tap <b>Add to Home Screen</b>', 'Tap <b>Add</b>. Safari gives the most app-like result.'],
     android: ['Tap <b>⋮</b> at the top right of Chrome', 'Tap <b>Add to home screen</b>', 'Choose <b>Install</b>'],
   }[pf];
-  return `<div class="card a2hs" id="l-a2hs"><b>Put Ten Push on your Home Screen</b>
+  // Build 253 (UI review: this card and "First time here?" filled the first screen, pushing the main tiles down):
+  // one line until it is opened.
+  return `<details class="card a2hs" id="l-a2hs"><summary><b>Put Ten Push on your Home Screen</b><span class="muted small">How</span></summary>
     <p class="small">It then opens full screen like an app, and keeps working at a dark site with no signal once it has been opened.</p>
     ${pf === 'android' && a2hsEvent ? '<div class="btnrow"><button class="primary" id="a2hs-go">Install</button></div><p class="muted small">Or by hand:</p>' : ''}
     <ol class="a2hsteps">${steps.map((t) => `<li>${t}</li>`).join('')}</ol>
-    <div class="btnrow"><button class="mini" id="a2hs-later">Not now</button><button class="mini" id="a2hs-done">I've already added it</button></div></div>`;
+    <div class="btnrow"><button class="mini" id="a2hs-later">Not now</button><button class="mini" id="a2hs-done">I've already added it</button></div></details>`;
 }
 function wireA2hs() {
   const g = document.getElementById('a2hs-go'), d = document.getElementById('a2hs-done');
@@ -1936,9 +1938,11 @@ function drawReticle(cur, tgt, o, opt = {}) {
   if (limited && !guess && U) c.fillText(`Auto zoom stops at the phone's accuracy (±${fmt.am(U)})`, 12, noteY);
   else if (pastPhone) c.fillText(guess ? 'Closer than the rough position allows: align first' : U ? `Closer than the phone's accuracy (±${fmt.am(U)})` : '', 12, noteY);
   // Unmistakable label whenever the chart is not showing a known pointing: a best guess, or no pointing at all.
-  const banner = opt.noBanner ? null : guess ? ['Rough position: not aligned yet',
-    src === 'hand' ? 'Direction set by hand · align to make it accurate' : src === 'assumed' ? 'No compass reading, assuming south · align to fix it'
-      : U ? `From the compass (±${fmt.am(U)}) · align to make it accurate` : 'From the compass · align to make it accurate'] : opt.banner || null;
+  // Build 253 (UI review: "not aligned" was said six times on Observe, and the banner and the label on the cross hid
+  // stars): a compass guess no longer gets a banner across the chart or a label on the cross. The status line above
+  // the chart (with its Align button), the top-bar pill and "(guess)" on the turn chip say it. The dashed cross stays.
+  // Banners for other cases (e.g. no compass reading at all) are kept.
+  const banner = opt.noBanner || guess ? null : opt.banner || null;
   if (banner) {
     const fit = (txt, px, weight = '') => { c.font = `${weight} ${px}px system-ui`; const w = c.measureText(txt).width; if (w > W - 40) c.font = `${weight} ${Math.floor(px * (W - 40) / w)}px system-ui`; };
     c.fillStyle = 'rgba(0,0,0,0.75)'; c.fillRect(0, 44, W, 74);
@@ -1952,7 +1956,7 @@ function drawReticle(cur, tgt, o, opt = {}) {
   if (scope && U) { c.strokeStyle = col(200, 40, 15); c.lineWidth = 2; c.setLineDash([8, 8]); c.beginPath(); c.arc(scope.x, scope.y, U / 60 * s, 0, 7); c.stroke(); c.setLineDash([]); }
   if (scope) {
     c.strokeStyle = col(230, 50, 25); c.lineWidth = 3; if (guess) c.setLineDash([10, 8]); c.beginPath(); c.arc(scope.x, scope.y, Math.max(5, half * s), 0, 7); c.stroke(); c.setLineDash([]);
-    if (guess) { c.fillStyle = col(230, 50, 25); c.font = f(28, 'bold'); c.textAlign = 'center'; c.fillText(opt.noBanner ? 'Not aligned yet (compass)' : 'Not aligned yet', scope.x, scope.y + Math.max(28, half * s + 26)); c.textAlign = 'left'; }
+    if (guess && opt.noBanner) { c.fillStyle = col(230, 50, 25); c.font = f(28, 'bold'); c.textAlign = 'center'; c.fillText('Not aligned yet (compass)', scope.x, scope.y + Math.max(28, half * s + 26)); c.textAlign = 'left'; }
     if (half * s > 40) { c.fillStyle = col(230, 50, 25); c.font = f(24); c.textAlign = 'center'; c.fillText(eyepiece().name, scope.x, scope.y - half * s - 10); c.textAlign = 'left'; }
     const L = Math.max(14, half * s * 0.35); c.beginPath(); c.moveTo(scope.x - L, scope.y); c.lineTo(scope.x + L, scope.y); c.moveTo(scope.x, scope.y - L); c.lineTo(scope.x, scope.y + L); c.stroke();
   }

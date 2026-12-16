@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 253 · Dec 16
+
+(250–252 were Xcode's automatic numbers for repeat uploads of 249; 252 is the build in App Review for 1.0.)
+
+UI review (asked for: "UI assessments and recommendations"). Nine screens captured at iPhone 13 size and measured: tap targets against Apple's 44 × 44 pt, text against the iOS 11 pt minimum, and text contrast (all passed 4.5:1 / 3:1 except one invisible element). Changes:
+- **"Not aligned" said once.** A compass guess no longer draws the "Rough position: not aligned yet" banner across the chart or the "Not aligned yet" label under the cross (both hid stars). The status line with its Align button, the top-bar pill and "(guess)" on the turn chip remain; the cross stays dashed. Other chart banners (no compass reading) are unchanged.
+- **Start screen:** the Home Screen card (web app only) is a one-line `<details>` that opens for the steps, so the "What are we up to?" tiles show on the first screen.
+- **Tap targets to 44 px:** top-bar icon buttons (38 → 44 wide), segmented buttons (40 → 44), highlight "About …" links, "Tonight in detail" and other `details.more` rows, the Privacy policy link. Check boxes already sit in full-width tappable rows. The star labels on the beginner sky picture stay small; the buttons under the picture do the same job.
+- **Text:** "Scope:" 10.5 → 12 px.
+- Reviewed and left: the beginner "Let's find …" button is sticky in the page flow, so nothing is hidden behind it once scrolled.
+
 ## Build 249 · Dec 15
 
 (248 was skipped: App Store Connect already has a second upload of 247 numbered 248.)
