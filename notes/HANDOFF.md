@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 261 · Dec 16
+
+- Asked for: "a daily log from noon to noon". New `docs/js/nightlog.js`: entries grouped by night (`nightOf`: the local date of the noon that starts it), kept in localStorage under `ten-push-nightlog-v1`, separate from the settings; last 7 nights, at most 2500 entries a night; numbers rounded to 0.1; written 2 s after the last entry and on pagehide / hidden. Never throws into the app.
+- Recorded (main.js): `app-open` (build, web or iPhone app, scope, eyepiece, phone position, mode, site rounded to 0.1°); `screen` changes; every toast as `msg`; `phone-pos` changes; `app-hidden` / `app-shown`; `snapshot` every minute while visible and at once when sensors, target or alignment change (alt, app azimuth, compass azimuth, compass source, alignment, target, screen); `align-try` (object position, phone height and compass azimuth, star n of N, forced, from which screen), `align-no` (the "Is that …?" message), `align-ok` (fit in arcmin); `what-list` (the Align-on-this list as shown, with positions and distances; logged when it changes) and `what-go`; `sync-try`; `bg-align-try` and `beginner` (step and what it said); `error` (window errors and unhandled rejections).
+- More › Your records › **Night logs**: one row per night ("Wed, Dec 16 – Thu, Dec 17 · 342 entries · 7:02 PM to 11:19 PM"), **Share** sends `ten-push-night-YYYY-MM-DD.txt` (share sheet with the file; else text share, clipboard, or a text box), **Delete all** (tap twice). Header: build, app or web, user agent, current setup.
+- privacy.html: night logs added to "What stays on your phone".
+- Browser test: simulated session (sensors on, Observe a minute, Align on this → Saturn) exported as 23 lines with the open, snapshots, list, tap, align-try/ok and message. `nightOf` checked across noon and midnight (TZ Toronto).
+
 ## Build 260 · Dec 16
 
 - Reported: the phone-position pictures were "super super wide like you couldn't read them" (earlier in the evening; not every time). Reproduced on the start screen: "Change" on the phone-position tile switches `.lpair` to one `1fr` column, a plain `1fr` grows to its content, and the seven-card swipe row made the row 1022 px and each card 840 px on a 390 px phone. Fix: `.lpair` columns `minmax(0, 1fr)`, `min-width: 0` on `.lpair > *`, `.mntrow`, `.mr-pick`, and `max-width: 100%` on `.mntcar`. After: carousel 332 px, card 272 px; beginner, Observe and Align pickers 269–284 px.

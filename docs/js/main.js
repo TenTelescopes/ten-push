@@ -27,6 +27,7 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
+import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog } from './nightlog.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
@@ -144,7 +145,7 @@ function tick() { try { const H = window.Capacitor && window.Capacitor.Plugins &
 /** A hint shown once per session at most (repeats are noise). */
 const toastOnce = new Set();
 function onceToast(id, msg, ms) { if (toastOnce.has(id)) return; toastOnce.add(id); toast(msg, ms); }
-function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); t.onclick = () => t.classList.add('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), ms); }
+function toast(msg, ms = 2600) { nlog('msg', String(msg)); const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); t.onclick = () => t.classList.add('hidden'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hidden'), ms); }
 // Icons are drawn, not typed: several arrow and sun characters turn into colour emoji on iPhones, which ruins a red screen.
 const svg = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -370,6 +371,7 @@ function guessUncertainty() { const ph = state.phonePerf; return ph && ph.compas
 const PARENT = { help: 'more', align: 'more', log: 'more', test: 'more', setup: 'more', horizon: 'more', route: 'plan', camera: 'more', collim: 'more', sim: 'more' };
 const scrollPos = {}; let pendingScroll = null;
 function showTab(t) {
+  if (t !== tab) nlog('screen', t);
   const m = $('main'); if (tab && m) scrollPos[tab] = m.scrollTop;
   if (PARENT[t] && tab && !PARENT[tab]) backTo = tab;       // remember where a sub-screen was opened from
   if (tab === 'camera' && t !== 'camera') closeCamera();     // never leave the camera running behind another screen
@@ -433,6 +435,29 @@ function restoreData(text) {
   if (!d || d.app !== 'skyward-pushto' || !d.state || typeof d.state !== 'object') { toast('That is not a Ten Push backup.', 4000); return false; }
   try { localStorage.setItem(KEY, JSON.stringify(d.state)); } catch (e) { toast('This phone would not store it.', 4000); return false; }
   location.reload(); return true;
+}
+/** Build 261 (asked for: "a daily log from noon to noon"): the night logs, one per night, each shared as a text file. */
+function openNightLogs() {
+  flushNightLog();
+  const L = nightList(), tm = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  dlgCard().innerHTML = `<h3 style="margin-top:0">Night logs</h3>
+    <p class="small">A record of each night, noon to noon: the screens you used, what the app said, what the phone's sensors read, and why an alignment was taken or turned down. Send one with a question and the answer can come from what happened, not a guess.</p>
+    <p class="muted small">It stays on this phone and leaves only when you share it. The last ${7} nights are kept. Your location is rounded to about 10 km.</p>
+    ${L.length ? `<ul class="list">${L.map((x) => `<li><div class="main"><div class="t1">${esc(nightName(x.night))}</div><div class="t2">${x.n} entr${x.n === 1 ? 'y' : 'ies'}${x.first ? ` · ${tm(x.first)} to ${tm(x.last)}` : ''}</div></div><button class="mini" data-nl="${x.night}">Share</button></li>`).join('')}</ul>` : '<p class="muted small">Nothing logged yet.</p>'}
+    <textarea id="nl-box" class="dlgin hidden" rows="6" readonly></textarea>
+    <div class="btnrow">${L.length ? '<button id="nl-clear">Delete all</button>' : ''}<button id="nl-close" class="primary">Close</button></div>`;
+  dlg().classList.remove('hidden');
+  dlgCard().querySelectorAll('[data-nl]').forEach((b) => b.onclick = () => shareNight(b.dataset.nl));
+  $('#nl-close').onclick = closeDlg;
+  if ($('#nl-clear')) $('#nl-clear').onclick = () => { if (!confirmTwice('nl-clear')) return; clearNightLogs(); toast('Night logs deleted'); openNightLogs(); };
+}
+async function shareNight(night) {
+  nlog('snapshot', nightSnap());
+  flushNightLog();
+  const head = [`Build: ${(($('#build') || {}).textContent || '').trim()} · ${window.Capacitor ? 'iPhone app' : 'web app'}`, `Phone: ${navigator.userAgent}`, `Setup now: ${JSON.stringify(nightSetup())}`];
+  const text = nightText(night, head), name = `ten-push-night-${night}.txt`;
+  try { const f = new File([text], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  exportText(name, text, $('#nl-box'));
 }
 function openBackup() {
   const n = { log: (state.log || []).length, plans: (state.plans || []).length + (state.plan && state.plan.items && state.plan.items.length ? 1 : 0), places: (state.places || []).length };
@@ -2044,6 +2069,7 @@ function undoSync() {
 }
 function doSync(o) {
   const ob = makeObs(o); if (!ob) return toast('No sensor data');
+  { const r = altAzFromVec(mulMV(ob.R, model.axis())), pt = pointing(); nlog('sync-try', { on: o.label, star: [ob.alt, ob.az], phone: { alt: r.alt, appAz: pt ? pt.az : null } }); }
   if (state.mode === 'compass') {
     const co = sensors.compassOffset(); if (co == null) return toast('No compass reading');
     const raw = altAzFromVec(mulMV(ob.R, model.axis()));
@@ -2136,9 +2162,13 @@ function confirmCentred(o, verb, go) {
 }
 function addAlignStar(o, force, opt = {}) {
   const c = profile().cal;
-  const rerender = () => (tab === 'align' ? renderAlign() : showTab('align'));
+  const rerender = () => { nlog('align-no', assist.pending ? assist.pending.msg : ''); return tab === 'align' ? renderAlign() : showTab('align'); };
   const ob = makeObs(o); if (!ob) return toast('No sensor data yet');
   if (ALIGN_EXTRA[o.key]) ob.label = ALIGN_EXTRA[o.key].label;                  // Build 259
+  { // Build 261 night log: what was tapped, and what the phone read at that moment
+    const r = altAzFromVec(mulMV(ob.R, model.axis())), gp = guessPointing();
+    nlog('align-try', { on: o.label, star: [ob.alt, ob.az], phone: { alt: r.alt, compassAz: gp ? gp.az : null }, star_n: align.obs.length + 1, of: alignNeeded(), force: !!force, from: tab });
+  }
   if (!force) {
     const raw = altAzFromVec(mulMV(ob.R, model.axis()));
     const ca = checkAltitude(raw.alt, ob.alt, c ? 2.5 : 3.5);
@@ -2164,6 +2194,7 @@ function addAlignStar(o, force, opt = {}) {
     }
   }
   assist.pending = null; align.obs.push(ob); align.confirm.push({ ...ob, kind: 'align' }); refit();
+  nlog('align-ok', { on: ob.label, stars: align.obs.length, of: alignNeeded(), fit_arcmin: align.fit && align.fit.rms != null ? align.fit.rms * 60 : null });
   if (align.obs.length === 1 && $('#a-finck') && $('#a-finck').checked) { profile().finder = { star: o.label, t: Date.now() }; save(); }
   if (align.obs.length === alignNeeded()) {
     cue.onTarget(); toast(`Aligned on ${align.obs.map((x) => x.label).join(' and ')}`, 3000);
@@ -2232,6 +2263,10 @@ function openWhatsThis(from = tab) {
     const sure = r.how === 'aligned' || (r.how === 'facing' && facingTapped);
     if (!r.list.some((c) => c.o.key === sel)) sel = sure && r.list[0] ? r.list[0].o.key : null;
     whatMarks = { keys: r.list.map((c) => c.o.key), sel };
+    { // Build 261 night log: the list as shown (only when it changes, since it redraws often)
+      const sig = r.list.map((c) => c.o.key).join(',') + '|' + sel;
+      if (sig !== P.dataset.logged) { P.dataset.logged = sig; const gq = guessPointing(); nlog('what-list', { phoneAlt: r.alt, compassAz: gq ? gq.az : null, how: r.how, facing, picked: sel, list: r.list.map((c) => [alignLabel(c.o), c.o.alt, c.o.az, c.sep]) }); }
+    }
     const g = r.how !== 'aligned' ? guessPointing() : null, so = r.list.find((c) => c.o.key === sel);
     P.innerHTML = `<div class="wthead"><h3>What is the scope pointing at?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
       ${r.alt == null ? '<p class="small">No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
@@ -2248,6 +2283,7 @@ function openWhatsThis(from = tab) {
     if ($('#wt-mc')) $('#wt-mc').onclick = () => { closeWhatsThis(); showTab('align'); };
     if ($('#wt-go')) $('#wt-go').onclick = () => {
       const o = sky.objects.find((x) => x.key === sel); closeWhatsThis(); if (!o) return;
+      nlog('what-go', { on: o.label, verb: needAlign ? 'align' : 'sync' });
       if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
       else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
     };
@@ -4184,6 +4220,7 @@ function resumeWithCompass(away) {
   wait();
 }
 document.addEventListener('visibilitychange', () => {
+  nlog(document.visibilityState === 'hidden' ? 'app-hidden' : 'app-shown');
   if (document.visibilityState === 'hidden') {
     hiddenAt = Date.now();
     sleepCompass = align.fit && state.mode === 'gyro' ? { off: compassNow(), src: sensors && sensors.compassSource } : null;
@@ -4972,6 +5009,7 @@ function renderMore() {
     ${item('test', 'Phone check-up and sensor tests', chk ? `This phone: ${V[chk.result.verdict] || esc(chk.result.verdict)} · ${shortDate(chk.when)}` : 'Find out how accurate this phone can be. 4 minutes')}
     <h3>Your records</h3>
     ${item('log', 'Observing log', st.total ? `${st.total} object${st.total === 1 ? '' : 's'} seen · Messier ${st.messier} of ${st.messierTotal}` : 'Nothing logged yet. Your Messier count and milestones live here')}
+    ${(() => { const L = nightList(); return item('nightlog', 'Night logs', L.length ? `${L.length} night${L.length === 1 ? '' : 's'} on this phone · what the app did and read, to send for help` : 'What the app did and read each night, to send for help'); })()}
     ${item('backup', 'Back up or restore', state.backedUp ? `Last backup ${shortDate(state.backedUp)} · your log, plans and places` : 'Keep a copy of your log, plans and places. They live only on this phone')}
     <h3>Setup</h3>
     ${item('setup', 'Telescope, eyepieces, location and phone mount', `${esc(profile().name)} · ${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].label : 'phone mount')}`)}
@@ -4985,7 +5023,7 @@ function renderMore() {
     <p class="muted small" style="text-align:center;margin-top:14px">Ten Push · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup · <a href="privacy.html" class="privlink">Privacy policy</a></p>`;
   el.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
     const k = b.dataset.go;
-    if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }
+    if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'nightlog') openNightLogs(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }
   });
   $('#m-br').oninput = (e) => { state.bright = parseFloat(e.target.value); applyTheme(); save(); };
   $('#m-day').onchange = (e) => setShade(e.target.checked ? 0 : 1);
@@ -5469,7 +5507,9 @@ const BG_CHIPK = ['phone', 'find', 'scope', 'push'], BG_STEPS_SHORT = ['Ready', 
 // Build 235: a stage gets its ✓ from what has really been done (state.bgProg), not from coming before the current one.
 const bgStepChip = (n, practiceEnd = false) => `${bg && bg.at ? `<div class="bgprac">Practice for tonight at ${hm(bg.at)}</div>` : ''}<div class="bgsteps">${BG_STEPS.map((t, i) => { const on = i === n && !practiceEnd, dn = !!(state.bgProg || {})[BG_CHIPK[i]], lab = `${dn ? '✓ ' : ''}${BG_STEPS_SHORT[i]}`;
   return on ? `<span class="on" aria-current="step">${lab}</span>` : `<button class="${dn ? 'done' : ''}" data-bgchip="${BG_CHIPK[i]}" aria-label="Step ${i + 1}: ${t}">${lab}</button>`; }).join('')}</div>`;
+let bgLogged = '';   // Build 261 night log: beginner steps and what they said
 function renderBeginner() {
+  if (bg) { const sig = `${bg.step}|${bg.cur || ''}|${bg.done || ''}`; if (sig !== bgLogged) { bgLogged = sig; nlog('beginner', { step: bg.step, on: bg.cur || null, said: bg.done ? String(bg.done).replace(/<[^>]+>/g, '') : null }); } }
   const L = $('#launch'); L.classList.remove('gatehelp', 'onboard'); L.classList.add('beginner');
   if (!bg) bg = { step: 'home', list: bgTargets(), i: 0, at: null };
   const t = bgT(), sun = sky.sunAlt(), leave = '<div class="bgleave"><button class="mini" id="bg-leave">Leave beginner mode</button></div>';
@@ -5986,6 +6026,7 @@ function bgAlign() {
   const t = bgT(), ob = makeObs(t);
   if (!ob) { bg.done = 'The motion sensors aren\'t on yet. Go back to the start screen and tap a button there.'; renderBeginner(); return; }
   const raw = altAzFromVec(mulMV(ob.R, model.axis())), ca = checkAltitude(raw.alt, ob.alt, 4);
+  { const gp = guessPointing(); nlog('bg-align-try', { on: t.label, star: [ob.alt, ob.az], phone: { alt: raw.alt, compassAz: gp ? gp.az : null }, star_n: align.obs.length + 1 }); }
   if (!ca.ok) { bg.done = `<b>Hmm.</b> The phone says the telescope points ${Math.round(raw.alt)}° up, but ${bgName(t)} is ${Math.round(ob.alt)}° up. Is ${bgName(t)} really the one in the eyepiece? Did the phone slip in its holder? Check, then try again.`; renderBeginner(); return; }
   if (align.obs.length) {
     const p0 = align.obs[0], r0 = altAzFromVec(mulMV(p0.R, model.axis())), cp = checkPair(r0, raw, { alt: p0.alt, az: p0.az }, { alt: ob.alt, az: ob.az });
@@ -7266,6 +7307,7 @@ function mountPickerHTML() {
 }
 function setMounting(k) {
   if (!MOUNTINGS[k] || k === state.mounting) return false;
+  nlog('phone-pos', { from: state.mounting, to: k });
   state.mounting = k;
   for (const pr of Object.values(state.profiles)) delete pr.cal;      // a remembered tilt belongs to the old position
   applyModelSettings(); align = { obs: [], fit: null, syncs: [], confirm: [] }; save(); return true;
@@ -7615,7 +7657,30 @@ async function init() {
   if (state.pendingScores && state.pendingScores.length) flush();
   window.addEventListener('online', flush);
   requestAnimationFrame(loop);
+  startNightLog();
   if ('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+/** Build 261: the night log's opening line, a snapshot of the sensors every minute (and at once when the sensors come on
+ *  or go off, the target changes or the alignment changes), and any error the app runs into. */
+const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
+function nightSetup() {
+  const p = profile();
+  return { scope: p.name, eyepiece: p.eyepieces && p.eyepieces[state.ep] ? p.eyepieces[state.ep].name : null, phonePos: state.handheld ? 'in the hand' : state.mounting, mode: state.mode, site: state.site ? [r1(state.site.lat), r1(state.site.lon)] : null };
+}
+function nightSnap() {
+  const fresh = !!(sensors && sensors.fresh()), pt = fresh ? pointing() : null, gp = fresh ? guessPointing() : null;
+  return { sensors: fresh, alt: pt ? pt.alt : null, appAz: pt && pt.ready ? pt.az : null, compassAz: gp ? gp.az : null, compass: sensors ? sensors.compassSource || null : null,
+    aligned: alignedNow() ? align.obs.map((o) => o.label) : align.obs.length ? `${align.obs.length} of ${alignNeeded()}` : false, target: state.target || null, screen: tab };
+}
+function startNightLog() {
+  nlog('app-open', { build: (($('#build') || {}).textContent || '').trim(), app: window.Capacitor ? 'iPhone app' : 'web', ...nightSetup() });
+  let last = '', lastFull = 0;
+  setInterval(() => {
+    const s = nightSnap(), sig = `${s.sensors}|${s.target}|${JSON.stringify(s.aligned)}`;
+    if (sig !== last || Date.now() - lastFull > 60e3) { if (document.visibilityState !== 'hidden') nlog('snapshot', s); last = sig; lastFull = Date.now(); }
+  }, 5000);
+  addEventListener('error', (e) => nlog('error', `${e.message || e} ${e.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''}`));
+  addEventListener('unhandledrejection', (e) => nlog('error', `promise: ${(e.reason && (e.reason.message || e.reason)) || ''}`));
 }
 init();
 wireFreshStart();
