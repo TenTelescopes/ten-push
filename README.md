@@ -7,8 +7,15 @@
   Free, from <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario.
 </p>
 
+<h2 align="center"><a href="https://push.tentelescopes.com/">Try it on your phone: push.tentelescopes.com</a></h2>
+
 <p align="center">
-  <a href="https://push.tentelescopes.com/">Try it on a phone</a> ·
+  Open the link in your phone's browser. Nothing to install.<br>
+  On a computer? Point your phone's camera at this code.<br><br>
+  <a href="https://push.tentelescopes.com/"><img src="media/qr-push.png" alt="QR code for push.tentelescopes.com" width="160"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/TenTelescopes/Skyward150">Skyward 150</a> ·
   <a href="https://github.com/TenTelescopes/Skyward200">Skyward 200</a> ·
   <a href="https://discord.gg/kwv2z3wfGd">Discord</a>
