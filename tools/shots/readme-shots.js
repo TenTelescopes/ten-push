@@ -3,9 +3,15 @@
 const { open } = require('./lib.js');
 (async () => {
   // a big-city test location (Toronto), so no screenshot carries a private place
-  const t = await open({ sim: true, skip: true, h: 844, geo: { latitude: 43.65, longitude: -79.38 } }); const { p, tick } = t;
+  // the clock is a real evening, so the forecast and the week's highlight load; change it to tonight when retaking
+  const t = await open({ sim: true, skip: true, h: 844, time: '2026-12-18T02:30:00Z', geo: { latitude: 43.65, longitude: -79.38 } }); const { p, tick } = t;
   const quiet = () => p.evaluate(() => { const x = document.querySelector('#toast'); if (x) x.style.display = 'none'; });
-  await p.waitForTimeout(2500); await quiet();
+  await p.waitForTimeout(2500);
+  // a returning user's start screen: the welcome card answered, the Home Screen card put off (Dec 17)
+  await p.locator('#launch .welcome button', { hasText: 'find my way' }).click().catch(() => {}); await tick(300);
+  await p.click('#l-a2hs summary').catch(() => {}); await tick(200); await p.click('#a2hs-later').catch(() => {}); await tick(300);
+  for (let i = 0; i < 20 && /Getting the forecast/.test(await t.txt('#launch')); i++) { await p.waitForTimeout(1000); await tick(200); }   // forecast and highlights come over the network
+  await quiet();
   await p.evaluate(() => { document.querySelector('#gate-sim').style.visibility = 'hidden'; });   // the desktop-only test button
   await p.screenshot({ path: 'out/start.png' });
   await p.evaluate(() => { document.querySelector('#gate-sim').style.visibility = ''; });
@@ -16,7 +22,8 @@ const { open } = require('./lib.js');
   await p.evaluate(() => { const h = [...document.querySelectorAll('#tab-plan *')].find((e) => /^Your plan/.test(e.textContent || '') && e.children.length <= 2); const m = document.querySelector('main'); if (h) m.scrollTop += h.getBoundingClientRect().top - m.getBoundingClientRect().top + 2; });
   await tick(300); await quiet(); await p.screenshot({ path: 'out/plan.png' });
   await p.click('[data-tab="push"]'); await tick(900);
-  await p.locator('#tab-push .svpicks button').nth(1).click(); await tick(1500);
+  const sat = p.locator('#tab-push .svpicks button', { hasText: 'Saturn' });
+  await ((await sat.count()) ? sat.first() : p.locator('#tab-push .svpicks button').nth(1)).click(); await tick(1500);
   // part way through the push: aim the scope 14° short of the target
   const name = await t.txt('#tab-push .target-h .name');
   await p.evaluate((s) => window.simGoto(s, -4, 7), name); await tick(6000);
