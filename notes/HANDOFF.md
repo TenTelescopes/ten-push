@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 262 · Dec 17
+
+- App Store version 1.1 (`MARKETING_VERSION` 1.0 → 1.1). Uploading build 261 as 1.0 failed: "Invalid Pre-Release Train. The train version '1.0' is closed" and "must contain a higher version than that of the previously approved version [1.0]" — Apple approved 1.0 (build 252). 1.1 carries Builds 253–261 (UI review, route preview, 150 Visual, alignment fixes, Pleiades/Trapezium, picker width, night logs).
+- Xcode warning on upload, for later: built with the iOS 26.5 SDK; from April 2027 uploads need the iOS 27 SDK (Xcode 27).
+
 ## Build 261 · Dec 16
 
 - Asked for: "a daily log from noon to noon". New `docs/js/nightlog.js`: entries grouped by night (`nightOf`: the local date of the noon that starts it), kept in localStorage under `ten-push-nightlog-v1`, separate from the settings; last 7 nights, at most 2500 entries a night; numbers rounded to 0.1; written 2 s after the last entry and on pagehide / hidden. Never throws into the app.
