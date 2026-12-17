@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 256 · Dec 16
+
+- "Align on this" no longer swaps in a different star. Reported: Saturn centred, the panel offered Capella. Cause: before alignment the panel took its facing direction from the compass (often wrong near a telescope), dropped everything outside ±35° of it, and pre-selected the top match, so the main button read "<other star> is centred: align". The altitude check can't catch it when the two are at the same height (Dec 16, 7:34 PM Guelph: Saturn 47° S, Capella 44° ENE, Deneb 46° WNW, Moon 41° SSW).
+- Now: (1) nothing is pre-selected unless the app is aligned or the person tapped a direction themselves; (2) before alignment, the Moon and planets at the right height are always listed, first, whatever the compass says.
+- Browser test with the compass 125° off: old build listed Deneb and Polaris (no Saturn) with "Deneb is centred: align"; new build lists Saturn first (and the Moon first when on the Moon), button "Tap the one you see".
+
 ## Build 255 · Dec 16
 
 - The Skyward 150 Compact is now called the Skyward 150 Visual in the app: built-in scope name, About text. On load, a saved copy still named "Skyward 150 Compact" and log/test-history entries with that scope name take the new name; a name someone typed themselves is left alone. The profile key stays `sw150c` so saved data keeps working. Browser test: an old save shows "Scope: 150 Visual".

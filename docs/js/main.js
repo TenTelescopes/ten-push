@@ -2167,11 +2167,16 @@ function pointedCandidates(n = 4, facing = null) {
     if (!((o.planet || o.key.startsWith('st:')) && (o.mag ?? 9) <= 3)) continue;     // bright enough to be sure of by eye (not Uranus or Neptune)
     const dAlt = Math.abs(o.alt - cur.alt); if (dAlt > altTol) continue;
     let dAz = null;
-    if (az != null) { dAz = Math.abs(wrap180(o.az - az)) * Math.cos(o.alt * D2R); if (dAz > azTol) continue; }
-    const score = dAlt / 1.5 + (dAz != null ? dAz / (azTol / 4) + (o.mag ?? 2) * 0.35 : 0);   // no direction known: go by height only, never by brightness
+    // Build 256 (asked for, after Saturn was lined up and "Align on this" offered Capella): before alignment the
+    // direction is only the compass (or a guess at it), and the compass is often thrown off near a telescope. The Moon
+    // and the planets can't be mistaken in the eyepiece, so at the right height they are always listed, and first,
+    // whatever the compass says.
+    const sureThing = o.planet && !aligned;
+    if (az != null) { dAz = Math.abs(wrap180(o.az - az)) * Math.cos(o.alt * D2R); if (dAz > azTol && !sureThing) continue; }
+    const score = (sureThing ? -100 : 0) + dAlt / 1.5 + (dAz != null && !sureThing ? dAz / (azTol / 4) + (o.mag ?? 2) * 0.35 : 0);   // no direction known: go by height only, never by brightness
     list.push({ o, dAlt, dAz, sep: az != null ? sepDeg(cur.alt, az, o.alt, o.az) : null, score });
   }
-  return { list: list.sort((x, y) => x.score - y.score).slice(0, n), alt: cur.alt, how };
+  return { list: list.sort((x, y) => x.score - y.score).slice(0, n + list.filter((c) => c.score < -50).length), alt: cur.alt, how };
 }
 /** "What am I pointing at?": the app's best guesses, and one tap to align or sync on the right one.
  * Build 173: a panel at the bottom instead of a full-screen dialog, so the live chart stays in view above it. Each guess
@@ -2181,7 +2186,7 @@ function closeWhatsThis() { const p = $('#wtsheet'); if (p) p.remove(); whatMark
 function openWhatsThis(from = tab) {
   // The phone's compass is often thrown off by the telescope itself (metal, motors, a mount), so the panel asks which
   // way the scope faces: one tap, and objects at the right height on the other side drop out.
-  let facing = null, sel = null;
+  let facing = null, sel = null, facingTapped = false;   // Build 256: a direction the person tapped, not the compass's
   { const g = !pointing()?.ready ? guessPointing() : null; if (g) facing = Math.round(g.az / 45) % 8 * 45; }   // start from the compass; one tap changes it
   closeWhatsThis(); closeDlg();
   const P = document.createElement('div'); P.id = 'wtsheet'; P.className = 'card wtsheet'; document.body.appendChild(P);
@@ -2190,7 +2195,9 @@ function openWhatsThis(from = tab) {
   const draw = () => {
     const r = pointedCandidates(facing != null ? 4 : 6, facing), needAlign = state.mode !== 'compass' && align.obs.length < alignNeeded();
     const verb = needAlign ? 'align' : 'sync';
-    const sure = r.how === 'aligned' || r.how === 'facing';
+    // Build 256: pick one by itself only when the app is aligned or the person tapped the direction. A compass guess
+    // never picks for them: they tap the one they see, so a wrong compass can't turn the button into another star.
+    const sure = r.how === 'aligned' || (r.how === 'facing' && facingTapped);
     if (!r.list.some((c) => c.o.key === sel)) sel = sure && r.list[0] ? r.list[0].o.key : null;
     whatMarks = { keys: r.list.map((c) => c.o.key), sel };
     const g = r.how !== 'aligned' ? guessPointing() : null, so = r.list.find((c) => c.o.key === sel);
@@ -2204,7 +2211,7 @@ function openWhatsThis(from = tab) {
       <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(so.o.label)} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
       ${so ? `<p class="small muted wtnote">Tap it once ${esc(so.o.label)} is in the middle of the eyepiece.</p>` : ''}`;
     P.querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => { sel = b.dataset.wk; tick(); draw(); });
-    P.querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; draw(); });
+    P.querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; facingTapped = facing != null; draw(); });
     $('#wt-again').onclick = () => { refreshSky(true); draw(); }; $('#wt-close').onclick = closeWhatsThis;
     if ($('#wt-mc')) $('#wt-mc').onclick = () => { closeWhatsThis(); showTab('align'); };
     if ($('#wt-go')) $('#wt-go').onclick = () => {
