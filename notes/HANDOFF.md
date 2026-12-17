@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 257 · Dec 16
+
+- Reported (camera-forward, compass good to a couple of degrees, no alignment yet): Saturn centred, the alignment took Capella; the Moon wouldn't align either. Reproduced on the Align page: its main button names the app's suggested star ("Capella is centred: align"), and the only check was height (Saturn 47°, Capella 44°), so it was accepted without a question. Camera-forward itself is not the cause: the same test with the phone on top behaves the same, and "Align on this" offered Saturn correctly with a good compass.
+- `alignCands`: the Moon is offered after dark too (left out since before Build 236, no reason recorded). It is now the first suggestion when up (brightest).
+- `addAlignStar`, before the first star: if the compass puts the scope more than 50° from the star, ask ("The compass says the telescope faces S, but Capella is in the ENE").
+- On either "Is that …?" question, the Moon or a planet at the scope's height (and in the compass's direction, if any) is offered with one tap: "It's Saturn: align on it".
+- Browser tests, Dec 16 7:34 PM Guelph, camera-forward: old build, Saturn centred + "Capella is centred" → accepted silently. New: Moon suggested + Saturn centred → "Is that the Moon? … Saturn is about where it points" → one tap aligns on Saturn; Capella suggested + Saturn centred → compass question + Saturn offered; Moon centred → accepted.
+
 ## Build 256 · Dec 16
 
 - "Align on this" no longer swaps in a different star. Reported: Saturn centred, the panel offered Capella. Cause: before alignment the panel took its facing direction from the compass (often wrong near a telescope), dropped everything outside ±35° of it, and pre-selected the top match, so the main button read "<other star> is centred: align". The altitude check can't catch it when the two are at the same height (Dec 16, 7:34 PM Guelph: Saturn 47° S, Capella 44° ENE, Deneb 46° WNW, Moon 41° SSW).

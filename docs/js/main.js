@@ -2090,7 +2090,7 @@ function alignCands() {
     if (!(o.alt > 15 && o.alt < 80)) return false;
     if (ss && sepDeg(o.alt, o.az, ss.alt, ss.az) < 20) return false;
     if (sun > -1) return o.planet && (o.id === 'Moon' || (o.id === 'Venus' && (o.mag ?? 9) <= -3.5));
-    if (o.planet && o.id === 'Moon') return false;
+    // Build 257 (asked for): the Moon is fine to align on after dark too (it used to be left out, with no reason noted).
     if (!(o.key.startsWith('st:') || o.planet)) return false;
     return (o.mag ?? 9) < (sun > -6 ? 0.5 : 2.6);
   });
@@ -2131,7 +2131,21 @@ function addAlignStar(o, force, opt = {}) {
   if (!force) {
     const raw = altAzFromVec(mulMV(ob.R, model.axis()));
     const ca = checkAltitude(raw.alt, ob.alt, c ? 2.5 : 3.5);
-    if (!ca.ok) { assist.pending = { ob, o, msg: `The scope is at ${raw.alt.toFixed(0)}° altitude, but ${o.label} is at ${ob.alt.toFixed(0)}° right now — ${Math.abs(ca.diff).toFixed(0)}° ${ca.diff < 0 ? 'lower' : 'higher'} than expected. It may be a different star.` }; return rerender(); }
+    // Build 257: the Moon or a planet the scope seems to be on instead (right height, and the compass's direction if
+    // there is one), offered with one tap when the check below says no.
+    const g = !align.obs.length && state.mode !== 'compass' ? guessPointing() : null;
+    const near = sky.objects.filter((x) => x.planet && x.key !== o.key && (x.mag ?? 9) <= 2 && Math.abs(x.alt - raw.alt) <= 3.5 && (!g || sepDeg(raw.alt, g.az, x.alt, x.az) < 25))
+      .sort((a, b) => Math.abs(a.alt - raw.alt) - Math.abs(b.alt - raw.alt))[0] || null;
+    const nm = (x) => (x.id === 'Moon' ? 'the Moon' : x.label), alsoNear = near ? ` ${cap1(nm(near))} is about where it points.` : '';
+    if (!ca.ok) { assist.pending = { ob, o, other: near, msg: `The scope is at ${raw.alt.toFixed(0)}° altitude, but ${nm(o)} is at ${ob.alt.toFixed(0)}° right now — ${Math.abs(ca.diff).toFixed(0)}° ${ca.diff < 0 ? 'lower' : 'higher'} than expected.${alsoNear} It may be something else.` }; return rerender(); }
+    // Build 257 (asked for: Saturn was centred, the Align page's button said Capella, and the app took it): height alone
+    // can't tell apart two things at the same height on opposite sides of the sky (Saturn 47° S, Capella 44° ENE). Before
+    // the first star the compass is all the app has for direction: if it puts the scope far from this one, ask, and
+    // offer the Moon or a planet it does point at.
+    if (g && sepDeg(raw.alt, g.az, ob.alt, ob.az) > 50) {
+      assist.pending = { ob, o, other: near, msg: `The compass says the telescope faces ${compassName(g.az)}, but ${nm(o)} is in the ${compassName(ob.az)}.${alsoNear} It may be something else.` };
+      return rerender();
+    }
     if (align.obs.length) {
       const p0 = align.obs[0], r0 = altAzFromVec(mulMV(p0.R, model.axis()));
       const cp = checkPair(r0, raw, { alt: p0.alt, az: p0.az }, { alt: ob.alt, az: ob.az });
@@ -2379,8 +2393,8 @@ function renderAlign() {
   const s = done < need ? suggestedStar() : null;
   let assistHTML;
   if (assist.pending) {
-    assistHTML = `<div class="card verdict v-poor"><div class="vbig" style="font-size:22px">Is that ${esc(assist.pending.ob.label)}?</div><p>${esc(assist.pending.msg)}</p>
-      <div class="btnrow"><button id="a-retry" class="primary">Try again</button><button id="a-force">It is — use it</button></div></div>`;
+    assistHTML = `<div class="card verdict v-poor"><div class="vbig" style="font-size:22px">Is that ${assist.pending.o.id === 'Moon' ? 'the Moon' : esc(assist.pending.ob.label)}?</div><p>${esc(assist.pending.msg)}</p>
+      <div class="btnrow">${assist.pending.other ? `<button id="a-other" class="primary">It's ${assist.pending.other.id === 'Moon' ? 'the Moon' : esc(assist.pending.other.label)}: align on it</button>` : ''}<button id="a-retry" class="${assist.pending.other ? '' : 'primary'}">Try again</button><button id="a-force">It is ${assist.pending.o.id === 'Moon' ? 'the Moon' : esc(assist.pending.ob.label)} — use it</button></div></div>`;
   } else if (s) {
     assistHTML = `<div class="muted small">Step ${done + 1} of ${need}${need === 2 && done === 0 ? ' · two stars teach the app how the phone sits on the tube' : ''}</div>
       <div class="target-h" style="margin:2px 0"><span class="name">${esc(s.label)}</span><span class="muted">${s.id === 'Moon' ? 'the Moon' : s.planet ? 'a planet' : 'a bright star'}</span></div>
@@ -2435,6 +2449,7 @@ function renderAlign() {
   if ($('#a-skip')) $('#a-skip').onclick = () => { assist.skip.add(s.key); if (assist.pick === s.key) assist.pick = null; renderAlign(); };
   if ($('#a-retry')) $('#a-retry').onclick = () => { assist.pending = null; renderAlign(); };
   if ($('#a-force')) $('#a-force').onclick = () => { const p = assist.pending; addStar(p.o, true); };
+  if ($('#a-other')) $('#a-other').onclick = () => { const p = assist.pending; assist.pending = null; addStar(p.other, false); };
   $('#cal').onchange = (e) => { state.calibrate = e.target.checked; save(); refit(); renderAlign(); };
   $('#unsync').onclick = () => { if (undoSync()) renderAlign(); };
   $('#clr').onclick = () => { align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null }; renderAlign(); };
