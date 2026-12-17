@@ -2084,6 +2084,15 @@ let assist = { skip: new Set(), pending: null };
 // Build 235 (asked for): only things that can really be seen at the time. In daylight, the Moon and Venus (stars and
 // the other planets are invisible); in twilight, the brightest planets and stars (magnitude 0.5 or brighter); once it's
 // dark, as before. While the Sun is up or near the horizon, nothing within 20° of it.
+// Build 259 (asked for: "Can messier objects like the Pleiades also work as alignment targets?"): two deep-sky objects
+// with a sharp point to centre, named the way people know them. The Pleiades use Alcyone, their brightest star; the
+// Orion Nebula entry (NGC 1976) sits on θ¹ Orionis C, the brightest of the four Trapezium stars. Fuzzy objects (M31,
+// M13 and the like) are left out: their middles are hard to judge by eye.
+const ALIGN_EXTRA = {
+  'st:Alcyone': { label: 'Pleiades (Alcyone)', kind: 'a star cluster', how: 'Centre Alcyone, the brightest star of the Pleiades, not the middle of the cluster' },
+  'dso:NGC 1976': { label: 'Orion Nebula (Trapezium)', kind: 'a nebula', how: 'Centre the Trapezium, the tight group of four stars in the heart of the Orion Nebula' },
+};
+const alignLabel = (o) => (o ? (ALIGN_EXTRA[o.key] ? ALIGN_EXTRA[o.key].label : o.id === 'Moon' ? 'the Moon' : o.label) : '');
 function alignCands() {
   const sun = sky.sunAlt(), ss = sun > -6 ? sky.sunAltAz() : null;
   return sky.objects.filter((o) => {
@@ -2091,6 +2100,7 @@ function alignCands() {
     if (ss && sepDeg(o.alt, o.az, ss.alt, ss.az) < 20) return false;
     if (sun > -1) return o.planet && (o.id === 'Moon' || (o.id === 'Venus' && (o.mag ?? 9) <= -3.5));
     // Build 257 (asked for): the Moon is fine to align on after dark too (it used to be left out, with no reason noted).
+    if (ALIGN_EXTRA[o.key]) return sun <= -6;                                    // Build 259: in the dark only
     if (!(o.key.startsWith('st:') || o.planet)) return false;
     return (o.mag ?? 9) < (sun > -6 ? 0.5 : 2.6);
   });
@@ -2128,15 +2138,16 @@ function addAlignStar(o, force, opt = {}) {
   const c = profile().cal;
   const rerender = () => (tab === 'align' ? renderAlign() : showTab('align'));
   const ob = makeObs(o); if (!ob) return toast('No sensor data yet');
+  if (ALIGN_EXTRA[o.key]) ob.label = ALIGN_EXTRA[o.key].label;                  // Build 259
   if (!force) {
     const raw = altAzFromVec(mulMV(ob.R, model.axis()));
     const ca = checkAltitude(raw.alt, ob.alt, c ? 2.5 : 3.5);
     // Build 257: the Moon or a planet the scope seems to be on instead (right height, and the compass's direction if
     // there is one), offered with one tap when the check below says no.
     const g = !align.obs.length && state.mode !== 'compass' ? guessPointing() : null;
-    const near = sky.objects.filter((x) => x.planet && x.key !== o.key && (x.mag ?? 9) <= 2 && Math.abs(x.alt - raw.alt) <= 3.5 && (!g || sepDeg(raw.alt, g.az, x.alt, x.az) < 25))
+    const near = sky.objects.filter((x) => ((x.planet && (x.mag ?? 9) <= 2) || ALIGN_EXTRA[x.key]) && x.alt > 5 && x.key !== o.key && Math.abs(x.alt - raw.alt) <= 3.5 && (!g || sepDeg(raw.alt, g.az, x.alt, x.az) < 25))
       .sort((a, b) => Math.abs(a.alt - raw.alt) - Math.abs(b.alt - raw.alt))[0] || null;
-    const nm = (x) => (x.id === 'Moon' ? 'the Moon' : x.label), alsoNear = near ? ` ${cap1(nm(near))} is about where it points.` : '';
+    const nm = alignLabel, alsoNear = near ? ` ${cap1(nm(near))} is about where it points.` : '';
     if (!ca.ok) { assist.pending = { ob, o, other: near, msg: `The scope is at ${raw.alt.toFixed(0)}° altitude, but ${nm(o)} is at ${ob.alt.toFixed(0)}° right now — ${Math.abs(ca.diff).toFixed(0)}° ${ca.diff < 0 ? 'lower' : 'higher'} than expected.${alsoNear} It may be something else.` }; return rerender(); }
     // Build 257 (asked for: Saturn was centred, the Align page's button said Capella, and the app took it): height alone
     // can't tell apart two things at the same height on opposite sides of the sky (Saturn 47° S, Capella 44° ENE). Before
@@ -2160,7 +2171,7 @@ function addAlignStar(o, force, opt = {}) {
     if (!flowStepDone('align')) showTab(state.target ? 'push' : 'find');
     return;
   }
-  toast(`Added ${o.label}. ${alignNeeded() - align.obs.length === 1 ? 'One more: point at another bright one far from it.' : ''}`, 4000);
+  toast(`Added ${alignLabel(o)}. ${alignNeeded() - align.obs.length === 1 ? 'One more: point at another bright one far from it.' : ''}`, 4000);
   if (opt.stay) { if (tab === 'push') renderPush(); return; }
   renderAlign();
 }
@@ -2178,7 +2189,7 @@ function pointedCandidates(n = 4, facing = null) {
   const list = [];
   for (const o of sky.objects) {
     if (o.alt == null || o.alt < 2) continue;
-    if (!((o.planet || o.key.startsWith('st:')) && (o.mag ?? 9) <= 3)) continue;     // bright enough to be sure of by eye (not Uranus or Neptune)
+    if (!(((o.planet || o.key.startsWith('st:')) && (o.mag ?? 9) <= 3) || ALIGN_EXTRA[o.key])) continue;     // bright enough to be sure of by eye (not Uranus or Neptune); Build 259: the Pleiades and the Orion Nebula too
     const dAlt = Math.abs(o.alt - cur.alt); if (dAlt > altTol) continue;
     let dAz = null;
     if (az != null) dAz = Math.abs(wrap180(o.az - az)) * Math.cos(o.alt * D2R);
@@ -2193,7 +2204,7 @@ function pointedCandidates(n = 4, facing = null) {
     // at the right height is ranked by how far it is from where the height and the compass put the scope. Height comes
     // from gravity and is good to a degree or so, so it counts three times as much; the Moon and planets get a small
     // lead (they are what people usually have centred), brightness only breaks near-ties.
-    const score = az == null ? dAlt / 1.5 : dAlt * 3 + dAz + (o.planet ? -4 : 0) + (o.mag ?? 2) * 0.3;   // no direction known: go by height only, never by brightness
+    const score = az == null ? dAlt / 1.5 : dAlt * 3 + dAz + (o.planet || ALIGN_EXTRA[o.key] ? -4 : 0) + Math.min(o.mag ?? 2, 3) * 0.3;   // no direction known: go by height only, never by brightness
     if (az != null && dAz > 100) continue;                                                              // the other side of the sky
     list.push({ o, dAlt, dAz, sep: az != null ? sepDeg(cur.alt, az, o.alt, o.az) : null, score });
   }
@@ -2226,11 +2237,11 @@ function openWhatsThis(from = tab) {
       ${r.alt == null ? '<p class="small">No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
       <p class="small wtnow">Scope <b>${r.alt.toFixed(0)}° up</b>${g ? `, compass says <b>${compassName(g.az)}</b>` : ''}. Compare the ringed stars on the chart with what you see through the eyepiece (check that it is centred).</p>
       ${r.how !== 'aligned' ? `<div class="dirs wtdirs" aria-label="Which way the scope faces">${DIRS.map((d, i) => `<button data-wdir="${i * 45}" class="${facing === i * 45 ? 'on' : ''}">${d}</button>`).join('')}</div>` : ''}
-      ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(c.o.label)}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c.sep != null && r.how !== 'aligned' ? ` · ${Math.round(c.sep)}° off` : ''}${c === r.list[0] && (sure || r.how !== 'height') ? (sure ? ' · best' : ' · most likely') : ''}</span></button>`).join('')}</div>`
+      ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(cap1(alignLabel(c.o)))}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c.sep != null && r.how !== 'aligned' ? ` · ${Math.round(c.sep)}° off` : ''}${c === r.list[0] && (sure || r.how !== 'height') ? (sure ? ' · best' : ' · most likely') : ''}</span></button>`).join('')}</div>`
       : `<p class="small">Nothing bright (stars brighter than magnitude 3, planets, the Moon) is at that height${r.how !== 'height' ? ' in that direction' : ''}. ${facing != null ? 'Try the next direction over.' : 'Is the phone sitting firmly on the tube?'}</p>`}`}
       ${mountChecked() || align.obs.length ? '' : `<p class="small muted wtnote">Phone position on the tube not checked yet. <a id="wt-mc">Check it</a></p>`}
-      <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(so.o.label)} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
-      ${so ? `<p class="small muted wtnote">Tap it once ${esc(so.o.label)} is in the middle of the eyepiece.</p>` : ''}`;
+      <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(cap1(alignLabel(so.o)))} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
+      ${so ? `<p class="small muted wtnote">${ALIGN_EXTRA[so.o.key] ? esc(ALIGN_EXTRA[so.o.key].how) + ', then tap it.' : `Tap it once ${esc(alignLabel(so.o))} is in the middle of the eyepiece.`}</p>` : ''}`;
     P.querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => { sel = b.dataset.wk; tick(); draw(); });
     P.querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; facingTapped = facing != null; draw(); });
     $('#wt-again').onclick = () => { refreshSky(true); draw(); }; $('#wt-close').onclick = closeWhatsThis;
@@ -2401,15 +2412,15 @@ function renderAlign() {
   let assistHTML;
   if (assist.pending) {
     assistHTML = `<div class="card verdict v-poor"><div class="vbig" style="font-size:22px">Is that ${assist.pending.o.id === 'Moon' ? 'the Moon' : esc(assist.pending.ob.label)}?</div><p>${esc(assist.pending.msg)}</p>
-      <div class="btnrow">${assist.pending.other ? `<button id="a-other" class="primary">It's ${assist.pending.other.id === 'Moon' ? 'the Moon' : esc(assist.pending.other.label)}: align on it</button>` : ''}<button id="a-retry" class="${assist.pending.other ? '' : 'primary'}">Try again</button><button id="a-force">It is ${assist.pending.o.id === 'Moon' ? 'the Moon' : esc(assist.pending.ob.label)} — use it</button></div></div>`;
+      <div class="btnrow">${assist.pending.other ? `<button id="a-other" class="primary">It's ${esc(alignLabel(assist.pending.other))}: align on it</button>` : ''}<button id="a-retry" class="${assist.pending.other ? '' : 'primary'}">Try again</button><button id="a-force">It is ${assist.pending.o.id === 'Moon' ? 'the Moon' : esc(assist.pending.ob.label)} — use it</button></div></div>`;
   } else if (s) {
     assistHTML = `<div class="muted small">Step ${done + 1} of ${need}${need === 2 && done === 0 ? ' · two stars teach the app how the phone sits on the tube' : ''}</div>
-      <div class="target-h" style="margin:2px 0"><span class="name">${esc(s.label)}</span><span class="muted">${s.id === 'Moon' ? 'the Moon' : s.planet ? 'a planet' : 'a bright star'}</span></div>
-      <p style="margin:2px 0">${esc(cap1(starHelp(s)))}. Look ${esc(whereWords(s.alt, s.az))}.</p>
+      <div class="target-h" style="margin:2px 0"><span class="name">${esc(ALIGN_EXTRA[s.key] ? ALIGN_EXTRA[s.key].label : s.label)}</span><span class="muted">${ALIGN_EXTRA[s.key] ? ALIGN_EXTRA[s.key].kind : s.id === 'Moon' ? 'the Moon' : s.planet ? 'a planet' : 'a bright star'}</span></div>
+      <p style="margin:2px 0">${esc(ALIGN_EXTRA[s.key] ? ALIGN_EXTRA[s.key].how : cap1(starHelp(s)))}. Look ${esc(whereWords(s.alt, s.az))}.</p>
       <div class="alguide" id="a-guide" aria-live="polite"><svg viewBox="0 0 100 100" class="alarrow" id="a-arrow" aria-hidden="true"><path class="ar" d="M50 6 L84 46 L62 46 L62 94 L38 94 L38 46 L16 46 Z"/><g class="ok"><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="8"/></g></svg><div><div class="algbig" id="a-live">Waiting for sensors…</div><div class="small" id="a-sub">${esc(s.label)}</div></div></div>
       <canvas id="a-chart" class="chart" width="600" height="600"></canvas>
       ${done === 0 ? fig8HTML('a-fig8') + finderHowHTML(s.label, !profile().finder, 'a-finck') : ''}
-      <p class="muted small">Get it in the red-dot finder first, then centre it in the eyepiece and tap <b>${esc(s.label)} is centred</b>. Not sure it's the right star? Tap <b>Different star</b>.</p>`;
+      <p class="muted small">Get it in the red-dot finder first, then centre it in the eyepiece and tap <b>${esc(cap1(alignLabel(s)))} is centred</b>. Not sure it's the right star? Tap <b>Different star</b>.</p>`;
   } else if (done >= need) {
     assistHTML = `<div class="card"><b>✓ Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')}.</b>
       ${f.solvedAxis && !c ? '<div class="btnrow"><button id="savecal2">Remember how the phone sits — next time one star is enough</button></div>' : ''}<p class="muted small">Tap Sync on anything you centre to keep it accurate. Before a long push, the app suggests a star to check on the way.</p>
@@ -2441,9 +2452,9 @@ function renderAlign() {
     <label class="row"><span>Work out how the phone sits on the tube (needs 2+ stars)</span><input type="checkbox" id="cal" ${state.calibrate ? 'checked' : ''}></label>
     </details>
     <details class="more"><summary>Choose any star yourself (it becomes the star to go to)</summary>
-    <ul class="list">${alignCands().sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9)).map((o) => `<li data-k="${esc(o.key)}"><div class="main"><div class="t1">${esc(o.label)}</div><div class="t2">${esc(o.sub || '')}</div></div><div class="r num">mag ${(+o.mag).toFixed(1)}</div><div class="r num" style="min-width:64px">${o.alt.toFixed(0)}° ${compassName(o.az)}</div></li>`).join('')}</ul></details>
+    <ul class="list">${alignCands().sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9)).map((o) => `<li data-k="${esc(o.key)}"><div class="main"><div class="t1">${esc(ALIGN_EXTRA[o.key] ? ALIGN_EXTRA[o.key].label : o.label)}</div><div class="t2">${esc(ALIGN_EXTRA[o.key] ? ALIGN_EXTRA[o.key].kind : o.sub || '')}</div></div><div class="r num">mag ${(+o.mag).toFixed(1)}</div><div class="r num" style="min-width:64px">${o.alt.toFixed(0)}° ${compassName(o.az)}</div></li>`).join('')}</ul></details>
     </details>
-    ${s && !assist.pending ? `<div class="actionbar"><button id="a-ok" class="primary wide">${esc(s.label)} is centred: align</button><button id="a-skip">Different star</button></div>` : ''}`;
+    ${s && !assist.pending ? `<div class="actionbar"><button id="a-ok" class="primary wide">${esc(cap1(alignLabel(s)))} is centred: align</button><button id="a-skip">Different star</button></div>` : ''}`;
   bindBack(el);
   $('#a-tools').ontoggle = (e) => { state.alignTools = e.target.open; save(); };
   if ($('#a-find')) $('#a-find').onclick = () => showTab('find');

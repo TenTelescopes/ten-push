@@ -41,6 +41,7 @@ export function whereWords(alt, az) {
  * brighter than this one within 20° (from the Hipparcos field), or null if unknown.
  */
 export function recogniseWords(star, stars, brighterNearby) {
+  if (star.id === 'Moon') return 'The Moon — centre the middle of it, or a small crater near the middle';   // Build 259: not "a planet"
   if (star.planet) return `${star.id} — a bright planet, steady (doesn't twinkle like stars)`;
   if (brighterNearby === 0) return 'the brightest star in that part of the sky';
   const same = stars.filter((s) => s.con === star.con && s.mag != null).sort((a, b) => a.mag - b.mag);

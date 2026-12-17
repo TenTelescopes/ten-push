@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 259 · Dec 16
+
+- Asked for: "Can messier objects like the Pleiades also work as alignment targets?" Two deep-sky objects with a sharp point to centre are now alignment targets (`ALIGN_EXTRA`), after dark only (Sun below −6°):
+  - **Pleiades (Alcyone)** — `st:Alcyone` (mag 2.8, used to be listed only as "Alcyone"; now also on the Align page, which needed mag < 2.6). "Centre Alcyone, the brightest star of the Pleiades, not the middle of the cluster." The cluster (~1.8°) fills the 23 mm field on the 150, so its middle is not a sharp point.
+  - **Orion Nebula (Trapezium)** — `dso:NGC 1976`, whose catalogue position (RA 83.8187°, Dec −5.3897°) is θ¹ Ori C. "Centre the Trapezium, the tight group of four stars in the heart of the Orion Nebula."
+  - Fuzzy objects (M31, M13 …) left out on purpose: their middles are hard to judge by eye.
+  - Shown with these names and hints in "Align on this" (same small lead as planets in the ranking), on the Align page, its "Choose any star yourself" list, the confirm button, and the "It's …: align on it" offer.
+- The Align page called the Moon "a bright planet, steady"; now "The Moon — centre the middle of it, or a small crater near the middle" (`assist.js` `recogniseWords`).
+- Browser tests, Dec 16 10:30 PM Guelph, camera-forward: "Align on this" on the Trapezium → "Orion Nebula (Trapezium) · 0° off · most likely"; on Alcyone → "Pleiades (Alcyone) · most likely"; picking either from the list and confirming → aligned (step 2 of 2); Moon suggested while on the Trapezium → "It's Orion Nebula (Trapezium): align on it" → aligned.
+
 ## Build 258 · Dec 16
 
 - "Align on this" before alignment (compass only), asked for: "put the top five possible alignment candidates with the most likely at the top. I don't want you to completely ignore the Compass data because I think it's actually reasonably good."
