@@ -2181,16 +2181,23 @@ function pointedCandidates(n = 4, facing = null) {
     if (!((o.planet || o.key.startsWith('st:')) && (o.mag ?? 9) <= 3)) continue;     // bright enough to be sure of by eye (not Uranus or Neptune)
     const dAlt = Math.abs(o.alt - cur.alt); if (dAlt > altTol) continue;
     let dAz = null;
-    // Build 256 (asked for, after Saturn was lined up and "Align on this" offered Capella): before alignment the
-    // direction is only the compass (or a guess at it), and the compass is often thrown off near a telescope. The Moon
-    // and the planets can't be mistaken in the eyepiece, so at the right height they are always listed, and first,
-    // whatever the compass says.
-    const sureThing = o.planet && !aligned;
-    if (az != null) { dAz = Math.abs(wrap180(o.az - az)) * Math.cos(o.alt * D2R); if (dAz > azTol && !sureThing) continue; }
-    const score = (sureThing ? -100 : 0) + dAlt / 1.5 + (dAz != null && !sureThing ? dAz / (azTol / 4) + (o.mag ?? 2) * 0.35 : 0);   // no direction known: go by height only, never by brightness
+    if (az != null) dAz = Math.abs(wrap180(o.az - az)) * Math.cos(o.alt * D2R);
+    if (aligned) {
+      if (dAz > azTol) continue;
+      list.push({ o, dAlt, dAz, sep: sepDeg(cur.alt, az, o.alt, o.az), score: dAlt / 1.5 + dAz / (azTol / 4) + (o.mag ?? 2) * 0.35 });
+      continue;
+    }
+    // Build 258 (asked for: "put the top five possible alignment candidates with the most likely at the top. I don't
+    // want you to completely ignore the Compass data because I think it's actually reasonably good"). Before alignment
+    // nothing is cut off by the compass any more (Build 256 kept planets regardless and cut stars at ±35–45°): everything
+    // at the right height is ranked by how far it is from where the height and the compass put the scope. Height comes
+    // from gravity and is good to a degree or so, so it counts three times as much; the Moon and planets get a small
+    // lead (they are what people usually have centred), brightness only breaks near-ties.
+    const score = az == null ? dAlt / 1.5 : dAlt * 3 + dAz + (o.planet ? -4 : 0) + (o.mag ?? 2) * 0.3;   // no direction known: go by height only, never by brightness
+    if (az != null && dAz > 100) continue;                                                              // the other side of the sky
     list.push({ o, dAlt, dAz, sep: az != null ? sepDeg(cur.alt, az, o.alt, o.az) : null, score });
   }
-  return { list: list.sort((x, y) => x.score - y.score).slice(0, n + list.filter((c) => c.score < -50).length), alt: cur.alt, how };
+  return { list: list.sort((x, y) => x.score - y.score).slice(0, n), alt: cur.alt, how };
 }
 /** "What am I pointing at?": the app's best guesses, and one tap to align or sync on the right one.
  * Build 173: a panel at the bottom instead of a full-screen dialog, so the live chart stays in view above it. Each guess
@@ -2207,7 +2214,7 @@ function openWhatsThis(from = tab) {
   document.documentElement.classList.add('wt-open');
   if (from === 'push' && $('main')) $('main').scrollTop = 0;             // the chart is at the top of the screen
   const draw = () => {
-    const r = pointedCandidates(facing != null ? 4 : 6, facing), needAlign = state.mode !== 'compass' && align.obs.length < alignNeeded();
+    const r = pointedCandidates(5, facingTapped ? facing : null), needAlign = state.mode !== 'compass' && align.obs.length < alignNeeded();
     const verb = needAlign ? 'align' : 'sync';
     // Build 256: pick one by itself only when the app is aligned or the person tapped the direction. A compass guess
     // never picks for them: they tap the one they see, so a wrong compass can't turn the button into another star.
@@ -2219,7 +2226,7 @@ function openWhatsThis(from = tab) {
       ${r.alt == null ? '<p class="small">No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
       <p class="small wtnow">Scope <b>${r.alt.toFixed(0)}° up</b>${g ? `, compass says <b>${compassName(g.az)}</b>` : ''}. Compare the ringed stars on the chart with what you see through the eyepiece (check that it is centred).</p>
       ${r.how !== 'aligned' ? `<div class="dirs wtdirs" aria-label="Which way the scope faces">${DIRS.map((d, i) => `<button data-wdir="${i * 45}" class="${facing === i * 45 ? 'on' : ''}">${d}</button>`).join('')}</div>` : ''}
-      ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(c.o.label)}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c === r.list[0] && sure ? ' · best' : ''}</span></button>`).join('')}</div>`
+      ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(c.o.label)}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c.sep != null && r.how !== 'aligned' ? ` · ${Math.round(c.sep)}° off` : ''}${c === r.list[0] && (sure || r.how !== 'height') ? (sure ? ' · best' : ' · most likely') : ''}</span></button>`).join('')}</div>`
       : `<p class="small">Nothing bright (stars brighter than magnitude 3, planets, the Moon) is at that height${r.how !== 'height' ? ' in that direction' : ''}. ${facing != null ? 'Try the next direction over.' : 'Is the phone sitting firmly on the tube?'}</p>`}`}
       ${mountChecked() || align.obs.length ? '' : `<p class="small muted wtnote">Phone position on the tube not checked yet. <a id="wt-mc">Check it</a></p>`}
       <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(so.o.label)} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>

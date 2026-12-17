@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 258 · Dec 16
+
+- "Align on this" before alignment (compass only), asked for: "put the top five possible alignment candidates with the most likely at the top. I don't want you to completely ignore the Compass data because I think it's actually reasonably good."
+  - `pointedCandidates`, not aligned: no compass cut-off (was ±35–45°, with Build 256's planets-always-first override). Everything bright at the scope's height (±4°) is ranked by `dAlt·3 + dAz·cos(alt)` (height from gravity is the reliable part), Moon/planets −4, magnitude ×0.3 as a tie-break; only things more than 100° round the sky are dropped. Top five shown.
+  - The exact compass reading is used unless the person taps a direction (the highlighted direction button is the compass rounded to 45°).
+  - Each row says how far it is from where the compass puts the scope ("· 3° off"); the first is labelled "most likely". Still nothing is picked until the person taps one (Build 256).
+- Browser tests, Dec 16 7:34 PM Guelph, camera-forward, scope on Saturn / Moon / Capella / Deneb: compass exact or 20° off → the right one first every time; compass 125° off → the right one still listed (3rd–5th).
+
 ## Build 257 · Dec 16
 
 - Reported (camera-forward, compass good to a couple of degrees, no alignment yet): Saturn centred, the alignment took Capella; the Moon wouldn't align either. Reproduced on the Align page: its main button names the app's suggested star ("Capella is centred: align"), and the only check was height (Saturn 47°, Capella 44°), so it was accepted without a question. Camera-forward itself is not the cause: the same test with the phone on top behaves the same, and "Align on this" offered Saturn correctly with a good compass.
