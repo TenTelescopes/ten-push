@@ -1325,7 +1325,7 @@ function renderPush() {
       ${ZOOM_ROW()}
       <div class="btnrow"><button id="p-hz" class="mini">${placeLabel() ? hzLine() : `Blocked sky: ${hzLine()}`}</button></div>
       <p class="muted small">${state.handheld ? 'The chart follows the phone: hold it up and aim its back camera at the sky.' : `The chart follows the scope. In your hand, ${handHint()}.`} When it says you're near something, tap the name to read about it.</p>
-      <div class="actionbar"><button id="sv-find" class="primary">Find a target</button><button id="sv-what">${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync on this' : 'Align on this'}</button>${align.fit || state.mode === 'compass' ? '' : '<button id="sv-align">Align</button>'}</div>`;
+      <div class="actionbar"><button id="sv-find" class="primary">Find a target</button><button id="sv-what"${mountRowOpen === 'push' ? ' disabled' : ''}>${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync on this' : 'Align on this'}</button>${align.fit || state.mode === 'compass' ? '' : `<button id="sv-align"${mountRowOpen === 'push' ? ' disabled' : ''}>Align</button>`}</div>`;
     chartCentre = 'scope';
     bindChartControls(); wireMountRow(renderPush, el, 'push');
     $('#sv-find').onclick = () => showTab('find');
@@ -2338,7 +2338,9 @@ function handHint() {
 function wireMountRow(redraw, root = document, at = 'align') {
   const ask = $('.mr-ask', root); if (ask) { ask.onclick = () => askMount(() => redraw()); return; }
   const b = $('.mr-change', root), pick = $('.mr-pick', root); if (!b || !pick) return;
-  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; const pr = b.closest('.lpair'); if (pr) pr.classList.toggle('wide', open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; if (open) mountCarInit(pick); };
+  b.onclick = () => { const open = pick.classList.toggle('hidden') === false; mountRowOpen = open ? at : null; const pr = b.closest('.lpair'); if (pr) pr.classList.toggle('wide', open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Done' : 'Change'; if (open) mountCarInit(pick);
+    // Build 260 (asked for): no aligning while the phone position is being chosen; the buttons come back with Done.
+    if (at === 'push') ['#sv-what', '#sv-align'].forEach((s) => { const e = $(s); if (e) e.disabled = open; }); };
   wireMountPicker(pick, (ch) => {
     if (ch) { state.mountOk = { mount: state.mounting, t: Date.now(), manual: true }; save(); toast(state.handheld ? 'No telescope: hold the phone up, back camera toward the sky.' : `Phone on the scope: ${MOUNTINGS[state.mounting].label.toLowerCase()}. Align again.`, 3500); }
     redraw();

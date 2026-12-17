@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 260 · Dec 16
+
+- Reported: the phone-position pictures were "super super wide like you couldn't read them" (earlier in the evening; not every time). Reproduced on the start screen: "Change" on the phone-position tile switches `.lpair` to one `1fr` column, a plain `1fr` grows to its content, and the seven-card swipe row made the row 1022 px and each card 840 px on a 390 px phone. Fix: `.lpair` columns `minmax(0, 1fr)`, `min-width: 0` on `.lpair > *`, `.mntrow`, `.mr-pick`, and `max-width: 100%` on `.mntcar`. After: carousel 332 px, card 272 px; beginner, Observe and Align pickers 269–284 px.
+- The "Chosen" tag sat over the "points here" label (screenshot); it now sits above the pictures, centred.
+- Asked for: "Align on this" (and "Align") greyed out on Observe while the phone-position picker is open; back on with Done. Browser test: on → grey (open) → grey (after a pick) → on (Done).
+
 ## Build 259 · Dec 16
 
 - Asked for: "Can messier objects like the Pleiades also work as alignment targets?" Two deep-sky objects with a sharp point to centre are now alignment targets (`ALIGN_EXTRA`), after dark only (Sun below −6°):
