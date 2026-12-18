@@ -27,7 +27,8 @@ import { project as projectStar } from './solve.js';
 import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
-import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog } from './nightlog.js';
+import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
+import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
 
@@ -293,7 +294,7 @@ function avgR(sec) {
 }
 /** Azimuth offset currently in use, or null if the active mode isn't ready. */
 function azOffset() {
-  if (state.mode === 'compass') { const co = sensors && sensors.compassOffset(); return co == null ? null : co + state.compassCorr; }
+  if (state.mode === 'compass') { const co = sensors && sensors.compassOffset(); return co == null ? null : co + compassExtra(); }
   return align.fit ? model.thetaAt() : null;
 }
 /** Current telescope pointing. */
@@ -333,7 +334,7 @@ function guessPointing() {
   if (!sensors || !sensors.fresh()) return null;
   const co = sensors.compassOffset(); if (co == null) return null;
   const R = avgR(state.smooth) || sensors.R; const raw = altAzFromVec(mulMV(R, model.axis()));
-  return { raw, alt: raw.alt, az: wrap360(raw.az + co + (state.compassCorr || 0)), ready: true, guess: true, src: 'compass' };
+  return { raw, alt: raw.alt, az: wrap360(raw.az + co + compassExtra()), ready: true, guess: true, src: 'compass' };
 }
 /**
  * When the app can't know which way the scope points, the Push chart is steered by hand, so there is always a sky to look at:
@@ -2104,7 +2105,7 @@ function doSync(o) {
   if (state.mode === 'compass') {
     const co = sensors.compassOffset(); if (co == null) return toast('No compass reading');
     const raw = altAzFromVec(mulMV(ob.R, model.axis()));
-    state.compassCorr = wrap180(ob.az - raw.az - co); save(); return toast(`Compass correction set to ${state.compassCorr.toFixed(2)}°`);
+    state.compassCorr = wrap180(ob.az - raw.az - co - learned()); save(); return toast(`Compass correction set to ${state.compassCorr.toFixed(2)}°`);
   }
   // Guard against a stray tap. Height comes from gravity and does not drift, so if the scope's tilt is nowhere near the
   // object's height it cannot be centred, whatever the heading says. That one is refused outright.
@@ -2135,6 +2136,30 @@ function doSync(o) {
     if (then) { state.target = then.key; save(); const U = pointingUncertainty(sky.altAz(then)); toast(`${msg}. Now push to ${then.label}${U ? ` — estimated error ±${fmt.am(U)}` : ''}`, 4500); renderPush(); return true; }
   }
   toast(msg); return true;
+}
+// Build 265 (asked for): the compass offset learned from alignments (rules in compasslearn.js), one record per
+// telescope and phone position, added on top of the hand-set compass correction wherever the compass gives direction.
+const learnKey = () => `${state.active}|${state.handheld ? 'hand' : state.mounting}`;
+const learnRec = () => (state.compassLearn && state.compassLearn[learnKey()]) || null;
+const learned = () => { const r = learnRec(); return r && r.off != null ? r.off : 0; };
+const compassExtra = () => (state.compassCorr || 0) + learned();
+/** Fold every record's finished night (at start-up, so last night counts before tonight's first look). */
+function foldLearnedNights() {
+  if (!state.compassLearn) return; const today = logNight(); let ch = false;
+  for (const [k, r] of Object.entries(state.compassLearn)) { const o = clClose(r, today); if (o) { state.compassLearn[k] = o.rec; ch = true; nlog('compass-learn', { setup: k, night: o.night, samples: o.n, used: o.used, why: o.why, offset: o.rec.off }); } }
+  if (ch) save();
+}
+/** After an alignment the app accepted: one sample, if it can be trusted. Returns why not, or null when taken. */
+function learnFromAlign(ob, force) {
+  const raw = altAzFromVec(mulMV(ob.R, model.axis())), co = sensors && sensors.compassOffset ? sensors.compassOffset() : null;
+  const why = force ? 'forced through' : co == null ? 'no compass' : raw.alt > 70 ? 'telescope above 70°' : performance.now() - sensorT0 < 10000 ? 'sensors just started' : null;
+  const err = co == null ? null : wrap180(ob.az - (raw.az + co + (state.compassCorr || 0)));
+  nlog('compass-sample', { on: ob.label, err, taken: !why, why: why || undefined, setup: learnKey() });
+  if (why) return why;
+  state.compassLearn = state.compassLearn || {};
+  const { rec, folded } = clAdd(state.compassLearn[learnKey()] || emptyLearn(), logNight(), err);
+  if (folded) nlog('compass-learn', { setup: learnKey(), night: folded.night, samples: folded.n, used: folded.used, why: folded.why, offset: folded.rec.off });
+  state.compassLearn[learnKey()] = rec; save(); return null;
 }
 /** iOS / system "Reduce Motion": animations hold still. (Build 264) */
 const REDUCE_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2228,7 +2253,7 @@ function addAlignStar(o, force, opt = {}) {
       if (!cp.ok) { assist.pending = { ob, o, msg: `The scope moved ${cp.measured.toFixed(0)}° from ${p0.label}, but ${o.label} is ${cp.expected.toFixed(0)}° from it. One of the two may be the wrong star.` }; return rerender(); }
     }
   }
-  assist.pending = null; align.obs.push(ob); align.confirm.push({ ...ob, kind: 'align' }); refit();
+  assist.pending = null; learnFromAlign(ob, force); align.obs.push(ob); align.confirm.push({ ...ob, kind: 'align' }); refit();
   nlog('align-ok', { on: ob.label, stars: align.obs.length, of: alignNeeded(), fit_arcmin: align.fit && align.fit.rms != null ? align.fit.rms * 60 : null });
   if (align.obs.length === 1 && $('#a-finck') && $('#a-finck').checked) { profile().finder = { star: o.label, t: Date.now() }; save(); }
   if (align.obs.length === alignNeeded()) {
@@ -2341,7 +2366,7 @@ function mountCheckRead() {
   const screenUp = asin(up[2]);                                                  // screen facing the sky
   // Build 159: the compass direction too, so the reading can be said in words ("45° above the southwestern horizon").
   const cmp = sensors.compassOffset ? sensors.compassOffset() : null, raw = altAzFromVec(mulMV(R, MOUNTINGS[state.mounting].d));
-  const az = cmp == null ? null : wrap360(raw.az + cmp + (state.compassCorr || 0));
+  const az = cmp == null ? null : wrap360(raw.az + cmp + compassExtra());
   return { cur, best, screenUp, az, words: pointingWords(cur, az) };
 }
 /**
@@ -3157,7 +3182,7 @@ function handPointing() {
   if (!sensors || !sensors.fresh()) return null;
   const co = sensors.compassOffset(); if (co == null) return null;
   const R = avgR(state.smooth) || sensors.R, raw = altAzFromVec(mulMV(R, [0, 1, 0]));
-  return { alt: raw.alt, az: wrap360(raw.az + co + (state.compassCorr || 0)), ready: true };
+  return { alt: raw.alt, az: wrap360(raw.az + co + compassExtra()), ready: true };
 }
 /** Start a skyline trace, switching the motion sensors on first if they are off (the tap is the permission gesture iOS needs). */
 async function beginTrace() {
@@ -3788,6 +3813,8 @@ function renderSetup() {
     <label class="row"><span>Phone dock</span><select id="s-dock"><option value="yes" ${state.dock !== 'no' ? 'selected' : ''}>Yes, on a bridge mount</option><option value="no" ${state.dock === 'no' ? 'selected' : ''}>No, strapped to the tube</option></select></label>
     <label class="row"><span>Azimuth source</span><select id="s-mode"><option value="gyro" ${state.mode === 'gyro' ? 'selected' : ''}>Gyro + star alignment (recommended)</option><option value="compass" ${state.mode === 'compass' ? 'selected' : ''}>Compass (no alignment)</option></select></label>
     <label class="row"><span>Compass correction, true − magnetic (°)</span><input id="s-cc" type="number" inputmode="decimal" step="0.1" value="${(+state.compassCorr).toFixed(2)}"></label>
+    ${(() => { const r = learnRec(), sp = clSpread(r), last = r && r.hist && r.hist.length ? r.hist[r.hist.length - 1] : null;   // Build 265
+      return `<div class="row" id="s-learn"><span>Learned from your alignments<br><span class="muted small">${r && r.off != null ? `${r.off >= 0 ? '+' : ''}${r.off.toFixed(1)}° from ${r.nights} night${r.nights === 1 ? '' : 's'}${sp != null ? ` (they agree to ±${sp.toFixed(1)}°)` : ''}${last && !last.used ? ` · last night's ${last.med >= 0 ? '+' : ''}${last.med}° was set aside as too different` : ''}` : r && r.open ? `Learning: ${r.open.s.length} sample${r.open.s.length === 1 ? '' : 's'} tonight, used from tomorrow` : 'Nothing yet: each alignment teaches it a little'}. For this telescope and phone position, added to the correction above.</span></span>${r ? '<button id="s-learn-reset" class="mini">Reset</button>' : ''}</div>`; })()}
     <label class="row"><span>Apply measured gyro drift between syncs</span><input type="checkbox" id="s-rate" ${state.useRate ? 'checked' : ''}></label>
     <label class="row"><span>Smoothing (s)</span><select id="s-smooth">${[0.2, 0.4, 0.6, 1, 1.5, 2].map((v) => `<option ${v === state.smooth ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <div class="btnrow"><button id="s-clrcal" ${p.cal ? '' : 'disabled'}>Forget saved mount tilt for ${esc(p.name)}</button></div>
@@ -3861,6 +3888,7 @@ function renderSetup() {
   wireMountRow(renderSetup, el, 'setup');
   $('#s-mode').onchange = (e) => { state.mode = e.target.value; save(); };
   $('#s-cc').onchange = () => { state.compassCorr = num('#s-cc') || 0; save(); };
+  if ($('#s-learn-reset')) $('#s-learn-reset').onclick = () => { if (!confirmTwice('s-learn-reset')) return; delete state.compassLearn[learnKey()]; nlog('compass-learn', { setup: learnKey(), reset: true }); save(); toast('Learned compass offset cleared'); renderSetup(); };
   $('#s-rate').onchange = (e) => { state.useRate = e.target.checked; model.useRate = state.useRate; save(); };
   $('#s-smooth').onchange = (e) => { state.smooth = parseFloat(e.target.value); save(); };
   $('#s-clrcal').onclick = () => { p.cal = null; applyModelSettings(); save(); renderSetup(); };
@@ -5889,7 +5917,7 @@ function renderBeginner() {
 /** Where the phone's back, top edge and screen point (compass direction, so rough), or null. */
 function bgPhone() {
   if (!sensors || !sensors.fresh()) return null;
-  const R = avgR(state.smooth) || sensors.R, co = sensors.compassOffset(), off = co == null ? null : co + (state.compassCorr || 0);
+  const R = avgR(state.smooth) || sensors.R, co = sensors.compassOffset(), off = co == null ? null : co + compassExtra();
   // Build 187: height from the gravity direction (Core Motion in the iPhone app, else the accelerometer), quick and
   // steady even with the phone upright; direction still from the orientation and compass.
   const up = (sensors.upVec && sensors.upVec()) || [sensors.R[2][0], sensors.R[2][1], sensors.R[2][2]];
@@ -6723,7 +6751,7 @@ function helpDemoTick(d) {
     return;
   }
   const R = avgR(0.25) || sensors.R, raw = altAzFromVec(mulMV(R, model.axis())), cmp = sensors.compassOffset();
-  const co = azOffset() ?? (cmp == null ? null : cmp + (state.compassCorr || 0));   // the alignment, else the compass
+  const co = azOffset() ?? (cmp == null ? null : cmp + compassExtra());   // the alignment, else the compass
   if (co == null && d.off == null) d.off = wrap180((tgt ? tgt.az - 25 : 180) - raw.az);
   const cur = { alt: raw.alt, az: wrap360(raw.az + (co ?? d.off)), ready: true };
   if (!o) { drawReticle(cur, cur, { label: '' }, { canvas: cv, view: 30, noBanner: true, noTarget: true }); say('The sky where the phone is pointing', 'right now'); return; }
@@ -7732,6 +7760,7 @@ function nightSnap() {
     aligned: alignedNow() ? align.obs.map((o) => o.label) : align.obs.length ? `${align.obs.length} of ${alignNeeded()}` : false, target: state.target || null, screen: tab };
 }
 function startNightLog() {
+  try { foldLearnedNights(); } catch (e) { /* never block the start */ }
   nlog('app-open', { build: (($('#build') || {}).textContent || '').trim(), app: window.Capacitor ? 'iPhone app' : 'web', ...nightSetup() });
   let last = '', lastFull = 0;
   setInterval(() => {

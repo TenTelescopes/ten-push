@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 265 · Dec 18 (still App Store version 1.2)
+
+- Asked for: save the small, steady compass-vs-sky difference ("a trend table that slowly corrects the sensors"), without strong errors skewing it. New `docs/js/compasslearn.js` (rules, unit-tested in `test/compasslearn.test.mjs`): per telescope and phone position (`learnKey`: profile | mounting or 'hand'), `state.compassLearn[key] = { off, nights, hist, pend, open }`.
+  - Samples: each alignment star the app accepts (`learnFromAlign` in `addAlignStar`), err = true azimuth − (raw compass + hand-set correction). Skipped: forced through ("It is — use it"), no compass, telescope above 70°, sensors started under 10 s ago. Every sample, taken or not, goes in the night log (`compass-sample`).
+  - A night's value is the median of its samples; folded at the next start (`foldLearnedNights`) or the next night's first sample. First night sets it; later nights move it ⅓ of the way, at most 3°; a night more than 25° away is set aside unless the next one agrees within 10° (then both replace it). `compass-learn` entries in the night log.
+  - Used everywhere the compass gives direction (`compassExtra()` = hand-set + learned); a compass-mode sync that sets the hand-set value now leaves the learned part out.
+  - Setup › Phone mount and sensors: "Learned from your alignments: −7.9° from 1 night (they agree to ±…)", a note when last night was set aside, Reset (tap twice).
+- Browser test, compass made 8° wrong: aligning on Saturn stored −7.9°; at the next night's start it became the learned value, and "Align on this" then put Saturn 0° off (before: the compass said SW, after: SSW, Saturn's true direction).
+
 ## Build 264 · Dec 18 (App Store version 1.2)
 
 - 1.1 (uploaded as build 263: Xcode numbers the upload itself) passed review and went live Dec 18, 1:03 AM. Build numbers from here: ≥264, and above whatever Xcode last uploaded.
