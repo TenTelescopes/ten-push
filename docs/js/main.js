@@ -105,7 +105,7 @@ function scopeErr(ap, fl) {
  *  may still hold an earlier one), your own scope says so. (Build 122) */
 const scopeNote = (p) => (!p.custom && DEFAULT_PROFILES[state.active] ? DEFAULT_PROFILES[state.active].source : p.source) || '';
 const DEFAULT_PROFILES = {
-  sw150c: { name: 'Skyward 150 Visual', aperture: 150, fl: 750,
+  sw150c: { name: 'Skyward 150', aperture: 150, fl: 750,
     source: 'Skyward 150 mirror: 150 mm across, 750 mm focal length (sold as "D150F750": D for diameter, F for focal length). Edit if yours is marked differently.', focuser: 90,
     eyepieces: [{ name: '23 mm', fl: 23, afov: 62, verified: false }, { name: '10 mm', fl: 10, afov: 62, verified: false }, { name: '4 mm', fl: 4, afov: 62, verified: false }], cal: null },
   sw200v: { name: 'Skyward 200 Visual', aperture: 200, fl: 800,
@@ -1999,13 +1999,44 @@ function drawReticle(cur, tgt, o, opt = {}) {
     const reach = Math.min(Rpx, (W / 2 - 4) / Math.max(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang))));   // the circle's rim, or the window's edge where the rim is cut off
     x = cx + Math.cos(ang) * reach; y = cy - Math.sin(ang) * reach;
   }
-  c.strokeStyle = col(255, 60, 30); c.fillStyle = col(255, 60, 30); c.lineWidth = 4;
   const sz = o.maj ? Math.max(10, (o.maj / 60) * s / 2) : 12;
-  if (inside) { c.beginPath(); c.arc(x, y, sz, 0, 7); c.stroke(); }
-  else { const a = Math.atan2(cy - y, x - cx); c.save(); c.translate(x, y); c.rotate(-a); c.beginPath(); c.moveTo(0, 0); c.lineTo(-30, -16); c.lineTo(-30, 16); c.closePath(); c.fill(); c.restore(); }
-  c.font = f(38, 'bold');
-  if (inside) { c.textAlign = 'left'; c.fillText(o.label, Math.min(x + sz + 12, W - c.measureText(o.label).width - 8), y + 8); }
-  else { c.textAlign = 'center'; const hw = c.measureText(o.label).width / 2 + 8; c.fillText(o.label, Math.min(W - hw, Math.max(hw, x)), y > cy ? y - 34 : y + 54); }
+  // Build 264 (asked for: the target "is hard to see. It could use more emphasis. Also, some sort of series of flashing
+  // arrows prompting the user to move, the angle would be good"). A trail of chevrons runs from the telescope's cross
+  // toward the target (or the arrow at the chart's edge), lighting up one after another in the direction to push;
+  // the target gets a heavier ring and a breathing halo, and its name a dark outline so it reads over stars and lines.
+  // With Reduce Motion on, nothing moves: the chevrons stay lit and the halo still.
+  const now = performance.now(), still = REDUCE_MOTION.matches, from = scope || { x: cx, y: cy };
+  const ddx = x - from.x, ddy = y - from.y, dist = Math.hypot(ddx, ddy);
+  const gap = inside ? sz + 26 : 40;                      // stop short of the ring, or of the edge arrow
+  if (!opt.canvas && dist > gap + 70) {
+    const ux = ddx / dist, uy = ddy / dist, step = 46, n = Math.floor((dist - gap - 34) / step), ang = Math.atan2(ddy, ddx);
+    c.save(); c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
+    for (let k = 0; k < n; k++) {
+      const d = 34 + step * (k + 0.5), px = from.x + ux * d, py = from.y + uy * d;
+      // a wave of light running toward the target, about 1.1 s from end to end
+      const ph = still ? 1 : 0.5 + 0.5 * Math.cos(2 * Math.PI * ((now / 1100) - (k / Math.max(n, 1))));
+      c.strokeStyle = col(255, 60, 30, 0.18 + 0.82 * ph * ph);
+      c.save(); c.translate(px, py); c.rotate(ang);
+      c.beginPath(); c.moveTo(-9, -13); c.lineTo(5, 0); c.lineTo(-9, 13); c.stroke(); c.restore();
+    }
+    c.restore();
+  }
+  c.strokeStyle = col(255, 60, 30); c.fillStyle = col(255, 60, 30);
+  if (inside) {
+    const breathe = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 320);
+    c.save(); c.lineWidth = 10; c.strokeStyle = col(255, 60, 30, 0.12 + 0.18 * breathe);
+    c.beginPath(); c.arc(x, y, sz + 10 + 8 * breathe, 0, 7); c.stroke(); c.restore();
+    c.lineWidth = 6; c.beginPath(); c.arc(x, y, sz + 2, 0, 7); c.stroke();
+    // four short ticks round the ring, like a gunsight, so the target never reads as just another star
+    c.lineWidth = 4; c.beginPath();
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(x + a * (sz + 8), y + b * (sz + 8)); c.lineTo(x + a * (sz + 22), y + b * (sz + 22)); }
+    c.stroke();
+  } else { const a = Math.atan2(cy - y, x - cx); c.save(); c.translate(x, y); c.rotate(-a); c.beginPath(); c.moveTo(0, 0); c.lineTo(-34, -19); c.lineTo(-34, 19); c.closePath(); c.fill(); c.restore(); }
+  c.font = f(40, 'bold'); c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(0,0,0,0.85)';
+  const lab = (t, lx, ly) => { c.strokeText(t, lx, ly); c.fillText(t, lx, ly); };
+  if (inside) { c.textAlign = 'left'; lab(o.label, Math.min(x + sz + 26, W - c.measureText(o.label).width - 8), y + 10); }
+  else { c.textAlign = 'center'; const hw = c.measureText(o.label).width / 2 + 8; lab(o.label, Math.min(W - hw, Math.max(hw, x)), y > cy ? y - 34 : y + 54); }
+  c.textAlign = 'left';
 }
 
 // ---------------------------------------------------------------- ALIGN + SYNC
@@ -2105,6 +2136,10 @@ function doSync(o) {
   }
   toast(msg); return true;
 }
+/** iOS / system "Reduce Motion": animations hold still. (Build 264) */
+const REDUCE_MOTION = matchMedia('(prefers-reduced-motion: reduce)');
+/** A scope's name without "Skyward" where space is short, except when only a number would be left ("Skyward 150"). (Build 264) */
+const shortScope = (n) => (/^Skyward\s+\d+$/.test(n) ? n : n.replace(/^Skyward\s+/, ''));
 const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 let assist = { skip: new Set(), pending: null };
 // Build 235 (asked for): only things that can really be seen at the time. In daylight, the Moon and Venus (stars and
@@ -3775,7 +3810,7 @@ function renderSetup() {
     <p class="muted small">The few questions a new user gets: telescope, eyepieces, and how the phone sits.</p>
 
     <h3>About</h3>
-    <p class="small">Ten Push, by Ten Telescopes, for the Skyward 150 Visual, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
+    <p class="small">Ten Push, by Ten Telescopes, for the Skyward 150, Skyward 200 Visual and Skyward 400, and for other telescopes such as an 80 mm refractor.</p>
     <p class="muted small">Sky positions: Astronomy Engine © Don Cross (MIT). Deep-sky positions, sizes and magnitudes: OpenNGC © Mattia Verga (CC BY-SA 4.0). Globular clusters' horizontal-branch magnitudes: W. E. Harris, Catalog of Parameters for Milky Way Globular Clusters (2010 edition). Caldwell, Herschel 400, RASC double-star and bright-star selections compiled from the PiFinder project's catalog files. Star field: Hipparcos main catalogue (ESA 1997). Constellation figures: Stellarium modern sky culture. Named asterisms: Saguaro Astronomy Club asterism list v3.2. Light-pollution map: NASA Black Marble night lights. Town names: GeoNames (CC BY 4.0). Street maps (with internet): © OpenStreetMap contributors (ODbL), openstreetmap.org/copyright. Dark-sky sites: RASC and DarkSky International listings. Telescope specs from the TenTelescopes Skyward150 and Skyward200 repositories (CC BY-NC 4.0).</p>
     <p class="muted small mono" id="s-diag"></p>`;
   bindBack(el);
@@ -4157,7 +4192,7 @@ function pointState() {
   return align.suspect ? 'resync' : 'aligned';
 }
 function updateStatus() {
-  const short = profile().name.replace(/^Skyward\s+/, ''), sc = $('#st-scope'); if (sc.dataset.name !== short) { sc.dataset.name = short; sc.innerHTML = `<small>Scope:</small><span>${esc(short)}</span>`; sc.setAttribute('aria-label', `Scope: ${short} — telescope settings`); }
+  const short = shortScope(profile().name), sc = $('#st-scope'); if (sc.dataset.name !== short) { sc.dataset.name = short; sc.innerHTML = `<small>Scope:</small><span>${esc(short)}</span>`; sc.setAttribute('aria-label', `Scope: ${short} — telescope settings`); }
   const st = pointState();
   const txt = { off: 'Turn sensors on', nodata: 'No sensor data', compass: 'Compass mode', unaligned: 'Tap to align',
     resync: 'Re-sync on a star', aligned: cap1(syncAgo()) }[st];
@@ -4268,7 +4303,7 @@ function renderLog() {
     <div class="badges">${MILESTONES.map((m) => { const h = Math.min(m.need, m.have(st)), got = h >= m.need; return `<div class="badge ${got ? 'got' : ''}"><b>${got ? '★ ' : ''}${esc(m.name)}</b>${esc(m.what)}${got ? '' : ` — ${m.need - h} to go`}</div>`; }).join('')}</div>
     ${entries.length ? `<h3>Entries</h3>
       <ul class="list">${entries.slice(0, logLimit).map(({ e, i }) => { const o = objByKey(e.key); return `<li><div class="main" data-lk="${esc(e.key)}"><div class="t1">${o ? nameHTML(o) : esc(e.label)}</div>
-        <div class="t2">${shortDate(e.t)} · ${RESULT[e.seen] || esc(e.seen)} · ${esc((e.scope || '').replace(/^Skyward\s+/, ''))}${e.ep ? ' · ' + esc(e.ep) : ''}</div></div><button class="ibtn" data-ldel="${i}" aria-label="Delete entry">✕</button></li>`; }).join('')}</ul>
+        <div class="t2">${shortDate(e.t)} · ${RESULT[e.seen] || esc(e.seen)} · ${esc(shortScope(e.scope || ''))}${e.ep ? ' · ' + esc(e.ep) : ''}</div></div><button class="ibtn" data-ldel="${i}" aria-label="Delete entry">✕</button></li>`; }).join('')}</ul>
       ${entries.length > logLimit ? `<div class="btnrow"><button id="lg-more">Show more (${entries.length - logLimit})</button></div>` : ''}
       <div class="btnrow"><button id="lg-exp">Share / export</button><button id="lg-clr">Clear log</button></div><textarea id="lg-box" class="hidden" readonly></textarea>` : ''}`;
   bindBack(el);
@@ -4550,8 +4585,8 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !==
 /** Tonight at a glance: a few chips instead of paragraphs (forecast · dark · Moon · sky · steady air). */
 /** Build 200: tonight in one short line for the start screen: the forecast's verdict, when it gets dark, the Moon and the
  *  seeing, taken from the same chips the forecast shows (so the two never disagree). */
-function tonightSum(rec, n) {
-  const box = document.createElement('div'); box.innerHTML = glanceHTML(rec, n);
+function tonightSum(rec, n, t = new Date()) {
+  const box = document.createElement('div'); box.innerHTML = glanceHTML(rec, n, t);
   const chips = [...box.querySelectorAll('.gchips > span')].map((x) => x.textContent.trim()).filter(Boolean);
   const pick = (re) => chips.find((c) => re.test(c));
   const moon = chips.find((c) => /^\d+%$/.test(c));
@@ -6134,6 +6169,25 @@ function bgPanoTick() {
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
+// Build 264 (asked for: "one night at a time in the weather forecast … at least three nights"). The start screen's
+// forecast card steps between tonight and the nights after it, as far as the forecast models reach (Environment
+// Canada's regional model runs about 3½ days ahead, so tonight and the next two nights at least; ensureForecast takes
+// any night that starts within 3.3 days).
+let fcNight = 0;                                   // 0 tonight, 1 tomorrow night …
+/** A moment in night i: now for tonight, 9 PM of that evening for a later night. Counted from tonight's sunset, so
+ *  in the morning "tomorrow night" is not the coming evening (that is still tonight). */
+function fcNightT(i) {
+  if (!i) return new Date();
+  const n0 = sky.nightAt(new Date()), d = new Date((n0.set || new Date()).getTime()); d.setDate(d.getDate() + i); d.setHours(21, 0, 0, 0); return d;
+}
+/** Tonight and the next two nights: the regional model reaches about 3½ days, so those three are covered in full
+ *  (a fourth would be cut off partway through). Only nights that ensureForecast will fetch (start within 3.3 days). */
+function fcNights() {
+  const out = [0];
+  for (let i = 1; i <= 2; i++) { const n = sky.nightAt(fcNightT(i)), from = n.naut || n.set; if (from && from.getTime() - Date.now() <= 3.3 * 864e5) out.push(i); }
+  return out;
+}
+const fcNightName = (i, long = false) => (!i ? 'Tonight' : i === 1 && long ? 'Tomorrow night' : fcNightT(i).toLocaleDateString([], { weekday: long ? 'long' : 'short' }) + (long ? ' night' : ''));
 function renderLaunch() {
   if (helpFrom === 'start' || ob) return;              // the tour or the first-time set-up is open on this panel: background redraws (forecast, location) wait
   if (state.beginner) { renderBeginner(); return; }     // Build 177: beginner mode has its own start screen
@@ -6246,18 +6300,22 @@ function renderLaunch() {
       <button class="begtile" id="l-beg"><span class="begstar" aria-hidden="true">✦</span><span><b>Beginner mode</b><span>Step by step</span></span></button>
       ${mountRowHTML(true, 'start')}
     </div>
-    ${(() => { const rec = ensureForecast(state.site, new Date(), () => { const f = fcFor(state.site, new Date()), n = sky.nightAt(new Date()); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n); });
-      const n = sky.nightAt(new Date());
+    ${(() => { const NS = fcNights(); if (!NS.includes(fcNight)) fcNight = 0;
+      const T = fcNightT(fcNight), ni = fcNight;
+      const rec = ensureForecast(state.site, T, () => { if (fcNight !== ni) return; const f = fcFor(state.site, T), n = sky.nightAt(T); const el = $('#l-fc'), g = $('#l-glance'), sm = $('#l-tnsum'); if (el) el.innerHTML = outlookHTML(f); if (g) g.outerHTML = glanceHTML(f, n, T).replace('class="glance"', 'class="glance" id="l-glance"'); if (sm) sm.innerHTML = tonightSum(f, n, T); });
+      const n = sky.nightAt(T);
       // Build 201 (asked for: "bring back" the hourly sky conditions): the hour-by-hour bar always shows; the title line
       // opens the chips, the tonight sentence, the forecast in detail and the location.
-      return `<div class="tnight${tnOpen ? ' open' : ''}" id="l-tn"><button class="tnhead" id="l-tnh" aria-expanded="${tnOpen}"><b>Tonight</b><span id="l-tnsum" class="tnsum">${tonightSum(rec, n)}</span><span class="chev" aria-hidden="true">›</span></button>
-      ${glanceHTML(rec, n).replace('class="glance"', 'class="glance" id="l-glance"')}
-      <div class="tnmore"><p class="tonight small">${esc(tonightLine())}</p>
-      <details class="more tdetail"><summary>The forecast in detail</summary><div id="l-fc">${outlookHTML(fcFor(state.site, new Date()))}</div></details>
+      return `<div class="tnight${tnOpen ? ' open' : ''}" id="l-tn"><button class="tnhead" id="l-tnh" aria-expanded="${tnOpen}"><b>${fcNightName(fcNight, true)}</b><span id="l-tnsum" class="tnsum">${tonightSum(rec, n, T)}</span><span class="chev" aria-hidden="true">›</span></button>
+      ${NS.length > 1 ? `<div class="seg fcnights" role="group" aria-label="Which night's forecast">${NS.map((i) => `<button data-fcn="${i}" class="${i === fcNight ? 'on' : ''}" aria-pressed="${i === fcNight}">${fcNightName(i)}</button>`).join('')}</div>` : ''}
+      ${glanceHTML(rec, n, T).replace('class="glance"', 'class="glance" id="l-glance"')}
+      <div class="tnmore">${fcNight ? '' : `<p class="tonight small">${esc(tonightLine())}</p>`}
+      <details class="more tdetail"><summary>The forecast in detail</summary><div id="l-fc">${outlookHTML(fcFor(state.site, T))}</div></details>
       <div class="whereline"><span class="muted small">${ICON.pin}${whereText(false)}</span><button id="l-loc" class="mini">Update location</button></div></div></div>`; })()}
     <button class="linkrow" id="l-how">${ICON.help}<span><b>How this app works</b><span class="muted">A two-minute read: what it does, a first night, and astronomy terms explained</span></span></button>`;
   wireMountRow(renderLaunch, $('#launch'), 'start');
   wireHlLine(); if (highlights === undefined) fillHlLine();
+  $('#launch').querySelectorAll('[data-fcn]').forEach((b) => b.onclick = () => { fcNight = +b.dataset.fcn; nlog('forecast-night', fcNightName(fcNight, true)); const g = $('#gate'), y = g ? g.scrollTop : 0; renderLaunch(); if (g) g.scrollTop = y; });
   $('#l-tnh').onclick = () => { const on = $('#l-tn').classList.toggle('open'); $('#l-tnh').setAttribute('aria-expanded', on); state.ui = state.ui || {}; state.ui.tnOpen = on; save(); };
   // The tour opens on top of the start screen, not inside the app (Build 126). Before, it left the start screen, and
   // a newcomer who then tapped a tab at the bottom was in the app without ever tapping Start, so the motion sensors
@@ -6376,7 +6434,7 @@ function tileTick() {
 }
 // ---------------------------------------------------------------- FIRST-TIME SET-UP (Build 131)
 // Asked for: a first-time flow that has the user select and equip their telescope, so the app stops assuming a Skyward
-// 150 Visual with the kit eyepieces. Four short cards on the start panel, before the start screen, the first time the
+// Skyward 150 with the kit eyepieces. Four short cards on the start panel, before the start screen, the first time the
 // app is opened (never for someone with saved data; Setup has "Run first-time set-up again"):
 //   1 Do you have a telescope?  2 Which one (the list, or your own figures)?  3 Which eyepieces?  4 How does the phone sit?
 // then a summary. "Not yet" at card 1 sets hand-held use and goes straight to the summary. Every card can be skipped;
@@ -7620,10 +7678,11 @@ async function init() {
   for (const [k, v] of Object.entries(DEFAULT_PROFILES)) if (!state.profiles[k]) state.profiles[k] = structuredClone(v);
   // Build 255 (asked for): the Skyward 150 Compact is now called the Skyward 150 Visual. Saved copies and log entries
   // with the old name take the new one; a name someone typed themselves is left alone.
-  { const OLD = 'Skyward 150 Compact', NEW = 'Skyward 150 Visual';
-    if (state.profiles.sw150c && state.profiles.sw150c.name === OLD) state.profiles.sw150c.name = NEW;
-    for (const e of state.log || []) if (e && e.scope === OLD) e.scope = NEW;
-    for (const h of state.history || []) if (h && h.scope === OLD) h.scope = NEW; }
+  // Build 264 (asked for): in the app it is plain "Skyward 150" ("Visual" only where it needs telling apart).
+  { const OLD = ['Skyward 150 Compact', 'Skyward 150 Visual'], NEW = 'Skyward 150';
+    if (state.profiles.sw150c && OLD.includes(state.profiles.sw150c.name)) state.profiles.sw150c.name = NEW;
+    for (const e of state.log || []) if (e && OLD.includes(e.scope)) e.scope = NEW;
+    for (const h of state.history || []) if (h && OLD.includes(h.scope)) h.scope = NEW; }
   setSeeing(seeingNow());
   // The 200 Visual was first entered as 203 mm / 812 mm. It is 200 mm f/4: correct a saved copy that still has the old figures.
   { const q = state.profiles.sw200v; if (q && q.aperture === 203 && q.fl === 812) { q.aperture = 200; q.fl = 800; q.source = DEFAULT_PROFILES.sw200v.source; } }

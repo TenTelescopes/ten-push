@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 264 · Dec 18 (App Store version 1.2)
+
+- 1.1 (uploaded as build 263: Xcode numbers the upload itself) passed review and went live Dec 18, 1:03 AM. Build numbers from here: ≥264, and above whatever Xcode last uploaded.
+- Asked for: plain "Skyward 150" ("Visual" only where it needs telling apart). Built-in name `sw150c` → 'Skyward 150'; About text; saved copies, log and test-history entries named "Skyward 150 Compact" or "Skyward 150 Visual" take the new name. `shortScope()`: the header and the log drop "Skyward " except when only a number would be left ("Skyward 150").
+- Asked for: "one night at a time in the weather forecast … at least three nights". Start screen forecast card: a Tonight | Sat | Sun switch (`fcNight`, `fcNightT`, `fcNights`); the head reads "Tonight" / "Tomorrow night" / "Sunday night", the hour tiles, chips and the forecast in detail follow the chosen night; tonight's sentence shows on Tonight only. Nights count from tonight's sunset (an early test counted from midnight and gave the same night twice before noon). Three nights: Environment Canada's RDPS reaches about 3½ days, so a fourth would be cut off. Browser test with Open-Meteo stubbed, at 10:40 AM, 9 PM and 1 AM: each tab asks for its own night's hours (UTC 23:00→11:00), Moon 68/78/86%.
+- Asked for: the target "is hard to see … more emphasis", and "a series of flashing arrows prompting the user to move, the angle". `drawReticle`: chevrons from the scope's cross to the target (or to the edge arrow), 46 px apart, a wave of light running toward the target (~1.1 s end to end); the target ring heavier with gunsight ticks and a breathing halo; the label outlined in black. None within ~70 px of the target. Still with Reduce Motion (`REDUCE_MOTION`).
+- To do with 1.2: retake the six App Store screenshots (they still show "Scope: 150 Compact"), the start screen first (asked for).
+
 ## Build 262 · Dec 17
 
 - App Store version 1.1 (`MARKETING_VERSION` 1.0 → 1.1). Uploading build 261 as 1.0 failed: "Invalid Pre-Release Train. The train version '1.0' is closed" and "must contain a higher version than that of the previously approved version [1.0]" — Apple approved 1.0 (build 252). 1.1 carries Builds 253–261 (UI review, route preview, 150 Visual, alignment fixes, Pleiades/Trapezium, picker width, night logs).
