@@ -4,7 +4,7 @@
   <strong>A phone app that shows you which way to push your telescope to find your target.</strong><br>
   Formerly Skyward Push-To. On the App Store as Ten Telescopes Push.<br>
   Made for the Skyward 150 and Skyward 200, and works on any telescope with a phone attached. In beta.<br>
-  Free. Part of <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario. Start here: <a href="https://www.tentelescopes.com/?utm_source=github&utm_medium=referral&utm_campaign=start_here">tentelescopes.com</a>
+  Free. Part of <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario. Start here: <a href="https://www.tentelescopes.com/start-here?utm_source=github&utm_medium=referral&utm_campaign=start_here">tentelescopes.com</a>
 </p>
 
 <h2 align="center"><a href="https://push.tentelescopes.com/">Try it on your phone: push.tentelescopes.com</a></h2>
@@ -264,7 +264,7 @@ npm run catalog
 - **Documentation:** a step by step manual for each design, and a Teacher Edition for classes and clubs.
 - **Community:** people who have built these answer questions and share their builds on [Discord](https://discord.gg/kwv2z3wfGd).
 
-Start here: [tentelescopes.com](https://www.tentelescopes.com/?utm_source=github&utm_medium=referral&utm_campaign=start_here)
+Start here: [tentelescopes.com](https://www.tentelescopes.com/start-here?utm_source=github&utm_medium=referral&utm_campaign=start_here)
 
 ## Credits and licences
 
