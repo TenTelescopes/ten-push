@@ -4,7 +4,7 @@
   <strong>A phone app that shows you which way to push your telescope to find your target.</strong><br>
   Formerly Skyward Push-To. On the App Store as Ten Telescopes Push.<br>
   Made for the Skyward 150 and Skyward 200, and works on any telescope with a phone attached. In beta.<br>
-  Free, from <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario.
+  Free. Part of <a href="https://www.tentelescopes.com">Ten Telescopes</a> in Guelph, Ontario. Start here: <a href="https://www.tentelescopes.com/start-here?utm_source=github&utm_medium=referral&utm_campaign=start_here">tentelescopes.com</a>
 </p>
 
 <h2 align="center"><a href="https://push.tentelescopes.com/">Try it on your phone: push.tentelescopes.com</a></h2>
@@ -256,6 +256,15 @@ npm run catalog
 - Each build bumps the label in `docs/index.html` ("Build NN · Mon DD") and the cache name in `docs/sw.js`.
 - `media/shots/` holds phone-size screenshots used here and in posts. It is outside `docs/` so it is not part of the
   app. The scripts that take them are in `tools/shots/`.
+
+## Part of Ten Telescopes
+
+- **Hardware:** the [Skyward 150](https://github.com/TenTelescopes/Skyward150), the [Skyward 200](https://github.com/TenTelescopes/Skyward200) and the [2 inch focuser](https://github.com/TenTelescopes/Ten-Telescopes-2-Inch-Focuser), free to build. Ten Telescopes kits, sold at [tundra3d.ca](https://tundra3d.ca/?utm_source=github&utm_medium=referral&utm_campaign=readme), have the optics and hardware. You print the parts or have them printed.
+- **Software:** [Ten Push](https://github.com/TenTelescopes/ten-push), a free phone app that shows where to point the telescope. Made for the Skywards, and works on any telescope with a phone attached. In beta. [Try it on a phone](https://push.tentelescopes.com/).
+- **Documentation:** a step by step manual for each design, and a Teacher Edition for classes and clubs.
+- **Community:** people who have built these answer questions and share their builds on [Discord](https://discord.gg/kwv2z3wfGd).
+
+Start here: [tentelescopes.com](https://www.tentelescopes.com/start-here?utm_source=github&utm_medium=referral&utm_campaign=start_here)
 
 ## Credits and licences
 
