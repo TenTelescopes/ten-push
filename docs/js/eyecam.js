@@ -17,6 +17,10 @@ import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposu
 // shorter exposures", "align and stack exposures … Maximum of 5 minutes of 1 second exposures. Continuously stacking …
 // a modestly corrected preview … Progress bar and current focus and exposure settings as well").
 const MAX_T = 1, STACK_LENGTHS = [10, 30, 60, 120, 300];   // seconds; 5 minutes at most
+// Build 272 (asked for: "stacking can be enabled or disabled. when not stacking it should offer to take many photos.
+// Exposure can be overridden."): stacking on or off; off takes a series of separate full-size photos; the exposure
+// sliders and presets stay live during either, each frame or photo taking what is set when it is taken.
+const SERIES_COUNTS = [5, 10, 25, 50, 100], SERIES_GAPS = [0, 2, 5, 10], SAVE_S = 0.7;   // seconds a photo takes to save, roughly
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fmtT = (s) => (s >= 0.5 ? `${s.toFixed(1)} s` : `1/${Math.round(1 / s)} s`);
 const PRESETS = [   // starting points only; the sliders take it from there
@@ -89,16 +93,23 @@ export async function renderEyecam(el, ctx) {
       <p class="muted small" style="margin:4px 0 0">Or tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out.</p>
     </div>
     <div class="card" id="ec-stackc">
-      <b>Stack</b> <span class="muted small">many exposures lined up and added together: smoother, more detail</span>
-      <div class="seg" id="ec-len" role="group" aria-label="How long to stack">${STACK_LENGTHS.map((s) => `<button data-len="${s}" class="${(st.len || 60) === s ? 'on' : ''}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div>
+      <b>Many shots</b>
+      <div class="ecrow"><span class="small">Stacking</span><div class="seg" id="ec-mode" role="group" aria-label="Stacking" style="flex:1"><button data-mode="stack" class="${st.series ? '' : 'on'}" aria-pressed="${!st.series}">On</button><button data-mode="series" class="${st.series ? 'on' : ''}" aria-pressed="${!!st.series}">Off</button></div></div>
+      <p class="muted small" id="ec-modeis" style="margin:2px 0 6px"></p>
+      <div id="ec-stackopts" class="${st.series ? 'hidden' : ''}"><div class="seg" id="ec-len" role="group" aria-label="How long to stack">${STACK_LENGTHS.map((s) => `<button data-len="${s}" class="${(st.len || 60) === s ? 'on' : ''}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div></div>
+      <div id="ec-seropts" class="${st.series ? '' : 'hidden'}">
+        <div class="seg" id="ec-count" role="group" aria-label="How many photos">${SERIES_COUNTS.map((n) => `<button data-count="${n}" class="${(st.count || 10) === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+        <div class="seg" id="ec-gap" role="group" aria-label="Time between photos" style="margin-top:6px">${SERIES_GAPS.map((n) => `<button data-gap="${n}" class="${(st.gap || 0) === n ? 'on' : ''}">${n ? `${n} s apart` : 'Back to back'}</button>`).join('')}</div>
+      </div>
       <p class="small muted" id="ec-lennow" style="margin:2px 0 0"></p>
       <p class="small" id="ec-drift" style="margin:6px 0 2px"></p>
       <div class="btnrow"><button id="ec-uselen" class="mini hidden"></button></div>
       <div class="ecprog hidden" id="ec-prog"><i id="ec-bar"></i></div>
       <p class="small" id="ec-stat" style="margin:4px 0"></p>
       <p class="small muted" id="ec-set" style="margin:0"></p>
-      <div class="btnrow"><button id="ec-stack" class="primary">Start stacking</button></div>
-      <p class="muted small" style="margin:4px 0 0">The Earth's turning carries the target across the view, and your telescope doesn't follow it. So before you start, watch the arrow on the picture: it shows which way the target drifts. The dashed box is the part of the picture that stays in view for the whole stack at the length you've picked: push the telescope so the target sits inside the box, just in from the edge it's coming from, and it drifts across the middle while the stack runs; in the stack, edges fewer frames reached are shaded. Frames the app can't line up (a bump, a cloud, the target gone) or that are much blurrier than the rest are set aside. The finished stack goes to ${where}.</p>
+      <div class="btnrow"><button id="ec-stack" class="primary"></button></div>
+      <p class="muted small" style="margin:4px 0 0">The Earth's turning carries the target across the view, and your telescope doesn't follow it. So before you start, watch the arrow on the picture: it shows which way the target drifts. The dashed box is the part of the picture that stays in view for the whole run at the length you've picked: push the telescope so the target sits inside the box, just in from the edge it's coming from, and it drifts across the middle while the run goes on. You can change the exposure while it runs; each frame or photo takes what's set then.</p>
+      <p class="muted small" id="ec-modehelp" style="margin:4px 0 0"></p>
     </div>
     <div class="actionbar"><button id="ec-snap" class="primary wide">Take photo</button><button id="ec-timer">${st.timer ? `${st.timer} s delay` : 'No delay'}</button></div>
     <p id="ec-msg" class="small muted" aria-live="polite"></p>`;
@@ -118,6 +129,7 @@ export async function renderEyecam(el, ctx) {
     t = Math.min(t, MAX_T);                                  // never longer than 1 s (Build 269)
     const r = await withTime(plug.setExposure({ seconds: t, iso }), 8000 + 2000 * t, 'exposure');
     info.exposure = r.exposure; info.iso = r.iso; st.t = r.exposure; st.iso = r.iso; save(); showExp();
+    if (st.series) { showLen(); showDrift(); }   // the series' length depends on the shutter
   };
   const showFocus = (pos) => { $('#ec-focus').value = pos; $('#ec-fval').textContent = `lens at ${pos.toFixed(3)} (0 near, 1 far)`; };
   const setFocus = async (pos) => {
@@ -158,17 +170,18 @@ export async function renderEyecam(el, ctx) {
   // ---- drift (Build 269): measured from live frames about a second apart; else estimated from the optics
   let drift = null, prevD = null; const vs = [];
   const optics = () => { const o = ctx.optics || {}; return driftAcross({ scopeFl: o.scopeFl, epFl: o.epFl, afov: o.afov, lensFov: info && info.fieldOfView, crop: st.mag ? 0.15 : 1, dec: ctx.targetDec ?? 0 }); };
-  const lenNow = () => st.len || 60;
+  const seriesLen = () => (st.count || 10) * ((info ? info.exposure : 0.1) + (st.gap || 0) + SAVE_S) - (st.gap || 0);
+  const lenNow = () => (st.series ? seriesLen() : st.len || 60);
   const showDrift = () => {
     const est = optics(), cross = drift ? drift.cross : est ? est.seconds : null;
     if (!cross) { $('#ec-drift').textContent = ''; $('#ec-uselen').classList.add('hidden'); return; }
     const rec = Math.max(5, Math.min(300, Math.round(0.66 * cross)));
-    $('#ec-drift').innerHTML = `The target crosses the view in about <b>${mmss(cross)}</b> ${drift ? '(measured from the picture)' : `(worked out from your ${ctx.optics ? `${Math.round(est.mag)}× view` : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`}. Best stack: up to <b>${mmss(rec)}</b>, two-thirds of that${cross * 0.66 > 300 ? ', and 5 minutes at most' : ''}.`;
+    $('#ec-drift').innerHTML = `The target crosses the view in about <b>${mmss(cross)}</b> ${drift ? '(measured from the picture)' : `(worked out from your ${ctx.optics ? `${Math.round(est.mag)}× view` : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`}. ${st.series ? 'Keep the whole run under' : 'Best stack: up to'} <b>${mmss(rec)}</b>, two-thirds of that${cross * 0.66 > 300 ? ', and 5 minutes at most' : ''}.`;
     if (drift) { const L = lenNow(); if (Math.abs(drift.vx * L) >= drift.w || Math.abs(drift.vy * L) >= drift.h) $('#ec-drift').innerHTML += ` <b>At ${mmss(L)} the target drifts right out of the view: nothing would stay in every frame.</b> Pick a shorter stack, or nudge the telescope back during it.`; }
-    const u = $('#ec-uselen'); u.textContent = `Use ${mmss(rec)}`; u.classList.toggle('hidden', rec === lenNow()); u.onclick = () => { st.len = rec; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', +x.dataset.len === rec)); showLen(); showDrift(); };
+    const u = $('#ec-uselen'); u.textContent = `Use ${mmss(rec)}`; u.classList.toggle('hidden', !!st.series || rec === lenNow()); u.onclick = () => { st.len = rec; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', +x.dataset.len === rec)); showLen(); showDrift(); };
     showLen();
   };
-  const showLen = () => { const l = lenNow(); $('#ec-lennow').textContent = STACK_LENGTHS.includes(l) ? '' : `Stack length: ${mmss(l)}`; };
+  const showLen = () => { const l = lenNow(); $('#ec-lennow').textContent = st.series ? `About ${mmss(Math.max(1, l))} for all of them at the current exposure.` : STACK_LENGTHS.includes(l) ? '' : `Stack length: ${mmss(l)}`; };
   const measureDrift = (px, w, h) => {
     const now = performance.now(), p = prep(px, w, h, 1, 128);
     if (prevD && prevD.w === w && prevD.h === h && now - prevD.t > 700) {
@@ -241,7 +254,8 @@ export async function renderEyecam(el, ctx) {
     spot.until = performance.now() + 4000; busy = false;
   };
   cv.addEventListener('click', (e) => {
-    if (!info || busy || stacking) return;
+    if (stacking) { msg('Tap to meter before you start. While it runs, use the shutter and ISO sliders or a preset.'); return; }
+    if (!info || busy) return;
     const b = cv.getBoundingClientRect();
     meter(((e.clientX - b.left) * cv.width) / b.width, ((e.clientY - b.top) * cv.height) / b.height);
   });
@@ -299,45 +313,80 @@ export async function renderEyecam(el, ctx) {
   });
   // ---- stacking (Build 269)
   let stacking = null;
-  const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-mag, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-pre button, #ec-t, #ec-iso, #ec-snap, #ec-len button').forEach((b) => { b.disabled = on; }); };
+  const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-mag, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-snap, #ec-len button, #ec-mode button, #ec-count button, #ec-gap button').forEach((b) => { b.disabled = on; }); };
   const settingsLine = () => { const l = lenses.find((x) => x.id === info.lens), wide = lenses.find((x) => x.kind === 'wide'); return `${l ? lensLabel(l, wide) : ''} lens · focus ${(+$('#ec-focus').value).toFixed(3)} · ${fmtT(info.exposure)} · ISO ${Math.round(info.iso)}${st.mag ? ' · middle only' : ''}`; };
   el.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { st.len = +b.dataset.len; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
   $('#ec-mag').addEventListener('click', () => { drift = null; prevD = null; vs.length = 0; showDrift(); });   // a different view: measure again
+  const showMode = () => {
+    el.querySelectorAll('[data-mode]').forEach((x) => { const on = (x.dataset.mode === 'series') === !!st.series; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    $('#ec-stackopts').classList.toggle('hidden', !!st.series); $('#ec-seropts').classList.toggle('hidden', !st.series);
+    $('#ec-modeis').textContent = st.series ? 'Separate full-size photos, one after another, each saved as it is.' : 'Many exposures lined up and added together into one picture: smoother, more detail.';
+    $('#ec-modehelp').textContent = st.series ? `Each photo goes to ${where} as it's taken. Good for picking the sharpest moments of the Moon or a planet later, or for stacking on a computer.` : `In the stack, edges fewer frames reached are shaded. Frames the app can't line up (a bump, a cloud, the target gone) or that are much blurrier than the rest are set aside. The finished stack goes to ${where}.`;
+    if (!stacking) $('#ec-stack').textContent = st.series ? 'Start the photos' : 'Start stacking';
+    showLen(); showDrift();
+  };
+  el.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { if (stacking) return; st.series = b.dataset.mode === 'series'; save(); showMode(); });
+  el.querySelectorAll('[data-count]').forEach((b) => b.onclick = () => { st.count = +b.dataset.count; save(); el.querySelectorAll('[data-count]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
+  el.querySelectorAll('[data-gap]').forEach((b) => b.onclick = () => { st.gap = +b.dataset.gap; save(); el.querySelectorAll('[data-gap]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
+  const runSeries = async () => {
+    const n = st.count || 10, gap = st.gap || 0, run = stacking = { stop: false }; busy = true; lockControls(true);
+    const b = $('#ec-stack'); b.textContent = 'Stop'; b.disabled = false; $('#ec-prog').classList.remove('hidden'); $('#ec-bar').style.width = '0%';
+    let done = 0;
+    nlog('eyecam-series-start', { count: n, gap, lens: info.lensKind, exposure: info.exposure, iso: info.iso, focus: +$('#ec-focus').value });
+    try {
+      for (let s = st.timer; s > 0 && !run.stop && !me.stop; s--) { $('#ec-stat').textContent = `Hands off… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
+      while (done < n && !run.stop && !me.stop) {
+        $('#ec-stat').textContent = `Taking ${done + 1} of ${n}…`; $('#ec-set').textContent = settingsLine();
+        await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo');
+        done++; $('#ec-bar').style.width = `${(100 * done / n).toFixed(1)}%`;
+        $('#ec-stat').textContent = `${done} of ${n} taken`;
+        for (let w = gap; w > 0 && done < n && !run.stop && !me.stop; w--) { $('#ec-stat').textContent = `${done} of ${n} taken · next in ${w} s`; await new Promise((r) => setTimeout(r, 1000)); }
+      }
+      msg(`${done} photo${done === 1 ? '' : 's'} saved to ${where}${done < n ? ` (stopped at ${done} of ${n})` : ''}.`); if (done) toast(`${done} photo${done === 1 ? '' : 's'} saved`);
+    } catch (e) { msg(`The photos stopped after ${done}: ${e.message || e}`); }
+    nlog('eyecam-series', { taken: done, of: n });
+    stacking = null; busy = false; lockControls(false); if (!info.manualFocus) ['#ec-focus', '#ec-fm', '#ec-fp', '#ec-inf', '#ec-infhere'].forEach((s) => { $(s).disabled = true; });
+    $('#ec-prog').classList.add('hidden'); showMode();
+  };
   $('#ec-stack').onclick = async () => {
     if (stacking) { stacking.stop = true; return; }
     if (busy || !info) return;
+    if (st.series) return runSeries();
     const len = Math.min(300, lenNow()), run = stacking = { stop: false }; busy = true; lockControls(true);
     const b = $('#ec-stack'); b.textContent = 'Stop'; b.disabled = false; $('#ec-prog').classList.remove('hidden');
-    const t0 = performance.now(); let S = null, lastNote = '';
+    const t0 = performance.now(); let S = null, lastNote = '', E0 = 0, light = 0;
     nlog('eyecam-stack-start', { seconds: len, lens: info.lensKind, exposure: info.exposure, iso: info.iso, focus: +$('#ec-focus').value, middle: st.mag });
     try {
       while (!run.stop && !me.stop) {
         const el2 = (performance.now() - t0) / 1000; if (el2 >= len) break;
+        const fe = info.exposure, E = info.exposure * info.iso;   // what is set as this frame is asked for
         const f = await withTime(plug.rgbFrame({ crop: st.mag ? 0.15 : 1, max: 960 }), 4000 + 2000 * info.exposure, 'colour frame');
         if (run.stop || me.stop) break;
         const bin = atob(f.data), px = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) px[i] = bin.charCodeAt(i);
+        // the exposure was changed during the stack: bring this frame to the first frame's brightness (gamma 2.2)
+        if (!E0) E0 = E; else if (Math.abs(E / E0 - 1) > 0.02) { const k = Math.pow(E0 / E, 1 / 2.2); for (let i = 0; i < px.length; i++) px[i] = Math.min(255, Math.round(px[i] * k)); }
         if (!S || S.w !== f.width || S.h !== f.height) S = new Stacker(f.width, f.height, 3);
         const r = S.add(px);
-        if (!r.used) lastNote = `last set aside: ${r.why}`;
+        if (!r.used) lastNote = `last set aside: ${r.why}`; else light += fe;
         if (cv.width !== S.w || cv.height !== S.h) { cv.width = S.w; cv.height = S.h; }
         g.putImageData(new ImageData(S.render(true), S.w, S.h), 0, 0);
         const t = Math.min(len, (performance.now() - t0) / 1000), aside = S.tried - S.n;
         $('#ec-bar').style.width = `${(100 * t / len).toFixed(1)}%`;
         $('#ec-stat').textContent = `${S.n} frame${S.n === 1 ? '' : 's'} stacked${aside ? ` · ${aside} set aside` : ''} · ${mmss(t)} of ${mmss(len)}${lastNote && aside ? ` (${lastNote})` : ''}`;
         $('#ec-set').textContent = settingsLine();
-        $('#ec-sharp').textContent = `${(S.n * info.exposure).toFixed(S.n * info.exposure < 10 ? 2 : 0)} s of light stacked`;
+        $('#ec-sharp').textContent = `${light.toFixed(light < 10 ? 2 : 0)} s of light stacked`;
       }
       if (S && S.n) {
         const out = document.createElement('canvas'); out.width = S.w; out.height = S.h; out.getContext('2d').putImageData(new ImageData(S.render(true), S.w, S.h), 0, 0);
         const data = out.toDataURL('image/png').split(',')[1];
         await withTime(plug.savePhoto({ data }), 15000, 'save');
         const why = Object.entries(S.why).map(([k, v]) => `${v} ${k}`).join(', ');
-        msg(`Stacked ${S.n} frame${S.n === 1 ? '' : 's'} (${(S.n * info.exposure).toFixed(1)} s of light)${why ? `; set aside: ${why}` : ''}. Saved to ${where}.`); toast(`Stack saved to ${where}`);
+        msg(`Stacked ${S.n} frame${S.n === 1 ? '' : 's'} (${light.toFixed(1)} s of light)${why ? `; set aside: ${why}` : ''}. Saved to ${where}.`); toast(`Stack saved to ${where}`);
         nlog('eyecam-stack', { stacked: S.n, tried: S.tried, setAside: S.why, seconds: (performance.now() - t0) / 1000, size: [S.w, S.h] });
       } else msg('Nothing was stacked: no frame could be used. Is the target in view, and in focus?');
     } catch (e) { msg(`Stacking stopped: ${e.message || e}`); nlog('eyecam-stack', { error: String(e.message || e) }); }
     stacking = null; busy = false; lockControls(false); if (!info.manualFocus) ['#ec-focus', '#ec-fm', '#ec-fp', '#ec-inf', '#ec-infhere'].forEach((s) => { $(s).disabled = true; });
-    $('#ec-stack').textContent = 'Start stacking'; $('#ec-prog').classList.add('hidden');
+    $('#ec-prog').classList.add('hidden'); showMode();
   };
   $('#ec-timer').onclick = () => { st.timer = st.timer === 3 ? 10 : st.timer === 10 ? 0 : 3; save(); $('#ec-timer').textContent = st.timer ? `${st.timer} s delay` : 'No delay'; };
   $('#ec-snap').onclick = async () => {
@@ -352,6 +401,6 @@ export async function renderEyecam(el, ctx) {
     b.textContent = 'Take photo'; busy = false;
   };
   await openLens(st.lens);
-  showDrift();
+  showMode();
   loop();
 }

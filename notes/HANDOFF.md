@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 272 · Dec 21 (still App Store version 1.2) — stacking on or off; a series of photos; exposure live during runs
+
+- Asked for: "stacking can be enabled or disabled. when not stacking it should offer to take many photos. Exposure can be overridden."
+- Eyepiece camera › Many shots: Stacking On / Off (`st.series`). On: the stack as before. Off: separate full-size photos (`plug.snap()`, same as Take photo): 5, 10, 25, 50 or 100 of them (`st.count`), back to back or 2, 5 or 10 s apart (`st.gap`); the shutter delay counts down first; progress bar, "3 of 25 taken · next in 4 s", settings line, Stop; "About 0:12 for all of them at the current exposure"; drift box and warning use that length ("Keep the whole run under 0:37"). Night-log `eyecam-series`.
+- Exposure stays live in both: shutter and ISO sliders and presets are no longer locked during a run; each frame or photo takes what is set when it is asked for. Tap-to-meter is refused during a run (it reads its own frames) with a message pointing at the sliders. Stacking: frames taken at a different exposure × ISO from the first are scaled to its brightness (gamma 2.2) before adding; "s of light" counts each frame's own shutter time.
+- Browser test (stand-in plug-in): exposure changed mid-stack: same frames matched as with no change (82 either way; the stand-in's target leaves the picture, hence the set-asides); series of 5, 2 s apart, preset changed after the first: [1/250 ISO 32, then 1/60 ISO 400 ×4]; Stop after 1: "1 photo saved (stopped at 1 of 5)".
+
 ## Build 271 · Dec 21 (still App Store version 1.2) — eyepiece camera in Chrome on Android
 
 - Asked for: "will it work with android?", then "yes, let's try to add that android code".
