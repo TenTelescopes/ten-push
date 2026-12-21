@@ -35,7 +35,8 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         CAPPluginMethod(name: "lenses", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "autoFocus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "snap", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "snap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rgbFrame", returnType: CAPPluginReturnPromise)
     ]
 
     private let session = AVCaptureSession()
@@ -61,6 +62,9 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
     // Build 267 (eyepiece camera): a centre crop for the preview (1 = whole picture), and processed photos for Photos.
     private var frameCrop = 1.0                        // only on `queue`
     private var snapCalls: [Int64: CAPPluginCall] = [:] // snap() calls by capture id; only on `queue`
+    // Build 269 (stacking at the eyepiece): colour preview frames
+    private var rgbWaiting: [CAPPluginCall] = []       // only on `queue`
+    private var rgbCrop = 1.0, rgbMax = 1280            // only on `queue`
 
     private func note(_ s: String) {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
@@ -349,6 +353,8 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
             if self.session.isRunning { self.session.stopRunning() }
             for c in self.waiting { c.reject("The camera was closed.") }
             self.waiting.removeAll()
+            for c in self.rgbWaiting { c.reject("The camera was closed.") }   // Build 269
+            self.rgbWaiting.removeAll()
             for (_, c) in self.rawCalls { c.reject("The camera was closed.") }
             self.rawCalls.removeAll()
             call.resolve()
@@ -457,6 +463,56 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         }
     }
 
+    /// Build 269: rgbFrame({ crop, max }) — the next preview frame in colour, for stacking: the middle `crop` of the picture
+    /// (1 = all of it), shrunk by block averaging until neither side is over `max` pixels. Answers { width, height, exposure,
+    /// iso, lensPosition, data } where data is red, green, blue, one byte each per pixel, row by row, as base64.
+    @objc func rgbFrame(_ call: CAPPluginCall) {
+        let crop = min(max(call.getDouble("crop") ?? 1.0, 0.05), 1.0), mx = min(max(call.getInt("max") ?? 1280, 64), 2048)
+        queue.async {
+            guard self.session.isRunning else { call.reject("The camera is not open."); return }
+            self.rgbCrop = crop; self.rgbMax = mx
+            self.rgbWaiting.append(call)
+        }
+    }
+    /// The preview stream is full-range Y′CbCr (luma plane + half-size interleaved CbCr plane); turned into RGB with the
+    /// BT.709 matrix that iPhone video uses. Each output pixel averages a block of luma and takes the chroma at its middle.
+    private func deliverRGB(_ sb: CMSampleBuffer) {
+        guard let px = CMSampleBufferGetImageBuffer(sb), CVPixelBufferGetPlaneCount(px) >= 2 else { return }
+        CVPixelBufferLockBaseAddress(px, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(px, .readOnly) }
+        guard let yb = CVPixelBufferGetBaseAddressOfPlane(px, 0), let cb = CVPixelBufferGetBaseAddressOfPlane(px, 1) else { return }
+        let fw = CVPixelBufferGetWidthOfPlane(px, 0), fh = CVPixelBufferGetHeightOfPlane(px, 0)
+        let ys = CVPixelBufferGetBytesPerRowOfPlane(px, 0), cs = CVPixelBufferGetBytesPerRowOfPlane(px, 1)
+        let w = max(8, Int(Double(fw) * rgbCrop)), h = max(8, Int(Double(fh) * rgbCrop)), x0 = (fw - w) / 2, y0 = (fh - h) / 2
+        let k = max(1, Int((Double(max(w, h)) / Double(rgbMax)).rounded(.up)))
+        let ow = w / k, oh = h / k
+        let Y = yb.assumingMemoryBound(to: UInt8.self), C = cb.assumingMemoryBound(to: UInt8.self)
+        var data = Data(count: ow * oh * 3)
+        data.withUnsafeMutableBytes { (dst: UnsafeMutableRawBufferPointer) in
+            guard let out = dst.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
+            for oy in 0..<oh {
+                for ox in 0..<ow {
+                    let sx = x0 + ox * k, sy = y0 + oy * k
+                    var s = 0
+                    for yy in 0..<k { let row = Y + (sy + yy) * ys + sx; for xx in 0..<k { s += Int(row[xx]) } }
+                    let l = Double(s) / Double(k * k)
+                    let cx = (sx + k / 2) / 2, cy = (sy + k / 2) / 2
+                    let u = Double(C[cy * cs + cx * 2]) - 128, v = Double(C[cy * cs + cx * 2 + 1]) - 128
+                    let r = l + 1.5748 * v, g = l - 0.1873 * u - 0.4681 * v, b = l + 1.8556 * u
+                    let o = (oy * ow + ox) * 3
+                    out[o] = UInt8(max(0, min(255, r))); out[o + 1] = UInt8(max(0, min(255, g))); out[o + 2] = UInt8(max(0, min(255, b)))
+                }
+            }
+        }
+        let result: [String: Any] = [
+            "width": ow, "height": oh, "channels": 3, "crop": rgbCrop,
+            "exposure": device?.exposureDuration.seconds ?? 0, "iso": device?.iso ?? 0, "lensPosition": device?.lensPosition ?? 0,
+            "data": data.base64EncodedString()
+        ]
+        let calls = rgbWaiting; rgbWaiting.removeAll()
+        for c in calls { c.resolve(result) }
+    }
+
     @objc func status(_ call: CAPPluginCall) {
         queue.async { call.resolve(["state": self.state(), "events": self.events]) }
     }
@@ -475,6 +531,7 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
             CVPixelBufferUnlockBaseAddress(p, .readOnly)
         }
         if skip > 0 { skip -= 1; return }
+        if !rgbWaiting.isEmpty { deliverRGB(sampleBuffer) }   // Build 269
         if waiting.isEmpty { return }
         guard let px = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         CVPixelBufferLockBaseAddress(px, .readOnly)
