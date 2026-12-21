@@ -28,6 +28,7 @@ import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
 import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
+import { renderEyecam, closeEyecam } from './eyecam.js';
 import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
@@ -369,19 +370,20 @@ function guessUncertainty() { const ph = state.phonePerf; return ph && ph.compas
 
 // ---------------------------------------------------------------- tabs
 // Five tabs; Align, Log, Tests and Setup live under More.
-const PARENT = { help: 'more', align: 'more', log: 'more', test: 'more', setup: 'more', horizon: 'more', route: 'plan', camera: 'more', collim: 'more', sim: 'more' };
+const PARENT = { help: 'more', align: 'more', log: 'more', test: 'more', setup: 'more', horizon: 'more', route: 'plan', camera: 'more', collim: 'more', sim: 'more', eyecam: 'push' };
 const scrollPos = {}; let pendingScroll = null;
 function showTab(t) {
   if (t !== tab) nlog('screen', t);
   const m = $('main'); if (tab && m) scrollPos[tab] = m.scrollTop;
   if (PARENT[t] && tab && !PARENT[tab]) backTo = tab;       // remember where a sub-screen was opened from
   if (tab === 'camera' && t !== 'camera') closeCamera();     // never leave the camera running behind another screen
+  if (tab === 'eyecam' && t !== 'eyecam') closeEyecam();     // Build 267: the eyepiece camera too
   if (t !== tab) closeWhatsThis();
   tab = t; const top = PARENT[t] || t;
   document.body.dataset.tab = top;                          // CSS hides the pointing status where it doesn't matter (Find, Plan, More)
   document.querySelectorAll('nav#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === top));
   document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + t));
-  ({ plan: renderPlan, find: renderFind, push: renderPush, align: renderAlign, game: renderGame, test: renderTest, setup: renderSetup, more: renderMore, log: renderLog, horizon: renderHorizon, route: renderRoute, camera: renderCamera, collim: renderCollim, sim: renderSim, help: renderHelp })[t]();
+  ({ plan: renderPlan, find: renderFind, push: renderPush, align: renderAlign, game: renderGame, test: renderTest, setup: renderSetup, more: renderMore, log: renderLog, horizon: renderHorizon, route: renderRoute, camera: renderCamera, eyecam: renderEyecamTab, collim: renderCollim, sim: renderSim, help: renderHelp })[t]();
   // Lists reopen where you left them; every other screen starts at the top.
   pendingScroll = (t === 'find' || t === 'plan') && scrollPos[t] ? { t, y: scrollPos[t] } : null;
   m.scrollTop = pendingScroll ? pendingScroll.y : 0;
@@ -1380,6 +1382,7 @@ function renderPush() {
     <div id="waypt"></div>
     <div class="rateline" id="p-rate">${rateLineHTML(o, sky.altAz(o))}</div>
     ${EP_ROW()}
+    <div class="btnrow"><button id="p-eyecam" class="mini">Take a photo at the eyepiece</button></div>
     ${mountRowHTML(true, 'push')}
     ${ZOOM_ROW()}
     <h3>In the eyepiece</h3>
@@ -1430,6 +1433,7 @@ function renderPush() {
   mainBar(); pushBar = mainBar;
   $('#b-free').onclick = () => { state.target = null; save(); renderPush(); };
   $('#p-hz').onclick = () => openHorizon('push');
+  if ($('#p-eyecam')) $('#p-eyecam').onclick = () => showTab('eyecam');   // Build 267
   $('#b-info').onclick = () => openObject(o.key);
   $('#whereami').onclick = (e) => { const a = e.target.closest('[data-near]'); if (a) openObject(a.dataset.near); };
   bindChartControls(); wireMountRow(renderPush, el, 'push');
@@ -5103,6 +5107,7 @@ function renderMore() {
     <h3>Each night</h3>
     ${item('align', 'Star alignment', state.mode === 'compass' ? 'Compass mode: no alignment needed' : alignedNow() ? `Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')} · ${syncAgo()}` : 'Not aligned yet. Two minutes, and the app shows you which stars')}
     ${item('camera', 'Camera star finder', state.mounting === 'camera' ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
+    ${item('eyecam', 'Eyepiece camera', nativeCam() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app)')}
     ${item('sky', 'Sky darkness check', skyQ() ? `${esc(skyCheckName())} · ${shortDate(state.skyq.when)}` : mapSky() ? `Map estimate: ${esc(skyGuessName())}. A 30-second check makes it exact` : '30 seconds: tunes the visibility ratings to your sky')}
     <h3>Now and then</h3>
     ${item('collim', lensView(profile()) ? 'Collimation' : state.active.startsWith('sw') ? 'Collimate your Skyward' : 'Collimate your telescope', profile().collimated ? `Last done ${shortDate(profile().collimated)} · laser, about 10 minutes` : 'Line up the mirrors with the laser for sharper views. About 10 minutes')}
@@ -6817,6 +6822,13 @@ function helpDemoTick(d) {
 // The phone's camera photographs the sky, the app recognises the stars, and that tells it where the telescope points —
 // no star to pick, find or centre. Only meaningful for pointing when the phone is mounted looking along the tube.
 let skyCam = null, camLast = null, camNote = '', camErr = '';
+/** Build 267: the eyepiece camera screen (docs/js/eyecam.js). It shares the native camera with the star finder, so that one is closed first. */
+function renderEyecamTab() {
+  if (skyCam) closeCamera();
+  state.eyecam = state.eyecam || {};
+  const o = state.target ? sky.objects.find((x) => x.key === state.target) : null;
+  renderEyecam($('#tab-eyecam'), { plug: nativeCam(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null });
+}
 function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.close(); skyCam = null; }
 // In the iPhone app the camera goes through the native plug-in, which can set the exposure; on the web it is the browser's camera.
 const nativeCam = () => cap('SkyCam');

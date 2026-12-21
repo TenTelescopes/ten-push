@@ -31,7 +31,11 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         CAPPluginMethod(name: "raw", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "close", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "savePhoto", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "savePhoto", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lenses", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setFocus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "autoFocus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "snap", returnType: CAPPluginReturnPromise)
     ]
 
     private let session = AVCaptureSession()
@@ -54,6 +58,9 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
     private var events: [String] = []                  // what happened to the camera session, newest last; only on `queue`
     private var observing = false
     private var previewMean = -1.0                     // average brightness (0–255) of the latest preview frame; only on `queue`
+    // Build 267 (eyepiece camera): a centre crop for the preview (1 = whole picture), and processed photos for Photos.
+    private var frameCrop = 1.0                        // only on `queue`
+    private var snapCalls: [Int64: CAPPluginCall] = [:] // snap() calls by capture id; only on `queue`
 
     private func note(_ s: String) {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
@@ -128,6 +135,36 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         return (lo, hi)
     }
 
+    // ---- Build 267: lenses. Each one is a single physical camera, so iOS never switches lenses by itself (it only does
+    // that for the "virtual" multi-lens camera Apple's Camera app uses). The app chooses; nothing else does.
+    private func backLenses() -> [AVCaptureDevice] {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInUltraWideCamera, .builtInWideAngleCamera, .builtInTelephotoCamera],
+                                         mediaType: .video, position: .back).devices
+    }
+    private func kind(_ d: AVCaptureDevice) -> String {
+        switch d.deviceType {
+        case .builtInUltraWideCamera: return "ultrawide"
+        case .builtInTelephotoCamera: return "telephoto"
+        default: return "wide"
+        }
+    }
+    /// Put a different lens on the session (on `queue`, session already configured).
+    private func use(_ d: AVCaptureDevice) throws {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        for i in session.inputs { session.removeInput(i) }
+        let input = try AVCaptureDeviceInput(device: d)
+        guard session.canAddInput(input) else { throw NSError(domain: "SkyCam", code: 1, userInfo: [NSLocalizedDescriptionKey: "That lens can't be used here."]) }
+        session.addInput(input)
+        device = d
+        rawFormat = photoOut.availableRawPhotoPixelFormatTypes.first(where: { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }) ?? 0
+        if let c = videoOut.connection(with: .video) {
+            if #available(iOS 17.0, *) { if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 } }
+            else if c.isVideoOrientationSupported { c.videoOrientation = .portrait }
+        }
+        note("lens \(d.localizedName)")
+    }
+
     private func describe(_ d: AVCaptureDevice) -> [String: Any] {
         let l = limits(d)
         let dims = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
@@ -139,6 +176,9 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
             "binned": d.activeFormat.isVideoBinned,
             "raw": rawFormat != 0,
             "camera": d.localizedName,
+            "lens": d.uniqueID, "lensKind": kind(d), "lensPosition": d.lensPosition,
+            "manualFocus": d.isFocusModeSupported(.locked) && d.isLockingFocusWithCustomLensPositionSupported,
+            "autoFocus": d.isFocusModeSupported(.autoFocus),
             "formatInfo": String(format: "%dx%d, frame %.4f–%.3f s, exposure up to %.3f s, now frame %.3f s", Int(dims.width), Int(dims.height),
                                  frameLimits(d).lo.seconds, frameLimits(d).hi.seconds, d.activeFormat.maxExposureDuration.seconds, d.activeVideoMaxFrameDuration.seconds)
         ]
@@ -149,8 +189,9 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
             guard granted else { call.reject("Camera access was not allowed. Turn it on in Settings › Ten Push."); return }
             self.queue.async {
                 do {
+                    let wantLens = call.getString("lens")
                     if !self.configured {
-                        guard let d = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
+                        guard let d = (wantLens.flatMap { id in self.backLenses().first(where: { $0.uniqueID == id }) }) ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else {
                             call.reject("No back camera found."); return
                         }
                         self.device = d
@@ -188,10 +229,14 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
                         self.watch()
                         self.note("opened \(d.localizedName), RAW \(self.rawFormat != 0 ? "yes" : "no")")
                     }
+                    // Build 267: another lens asked for while the camera is already set up
+                    if let id = wantLens, id != self.device?.uniqueID, let nd = self.backLenses().first(where: { $0.uniqueID == id }) { try self.use(nd) }
                     guard let d = self.device else { call.reject("No camera."); return }
                     try d.lockForConfiguration()
                     if d.isFocusModeSupported(.locked) && d.isLockingFocusWithCustomLensPositionSupported {
-                        d.setFocusModeLocked(lensPosition: 1.0, completionHandler: nil)      // 1.0 = as far as the lens goes
+                        // The app may say where; 1.0 is as far as the lens goes (Apple: not exactly infinity).
+                        let f = min(max(call.getFloat("focus") ?? 1.0, 0), 1)
+                        d.setFocusModeLocked(lensPosition: f, completionHandler: nil)
                     }
                     if d.hasTorch && d.isTorchActive { d.torchMode = .off }
                     d.unlockForConfiguration()
@@ -255,8 +300,10 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
     /// frame() — the next preview frame, at most about 480 pixels across: { width, height, exposure, iso, bits: 8, data }
     /// where data is brightness, one byte per pixel, row by row, as base64. Shrunk by averaging blocks, never by skipping.
     @objc func frame(_ call: CAPPluginCall) {
+        let crop = min(max(call.getDouble("crop") ?? 1.0, 0.05), 1.0)   // Build 267: centre part only (for focusing)
         queue.async {
             guard self.session.isRunning else { call.reject("The camera is not open."); return }
+            self.frameCrop = crop
             self.waiting.append(call)
         }
     }
@@ -311,6 +358,90 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         }
     }
 
+    /// Build 267: lenses() — the back lenses this phone has: [{ id, kind: ultrawide|wide|telephoto, name, fieldOfView,
+    /// manualFocus, current }]. Ultra-wide lenses on some phones have fixed focus (manualFocus false).
+    @objc func lenses(_ call: CAPPluginCall) {
+        queue.async {
+            let list: [[String: Any]] = self.backLenses().map { d in
+                ["id": d.uniqueID, "kind": self.kind(d), "name": d.localizedName, "fieldOfView": d.activeFormat.videoFieldOfView,
+                 "manualFocus": d.isFocusModeSupported(.locked) && d.isLockingFocusWithCustomLensPositionSupported,
+                 "current": d.uniqueID == self.device?.uniqueID]
+            }
+            call.resolve(["lenses": list])
+        }
+    }
+    /// Build 267: setFocus({ position }) — lock the lens at 0 (closest) … 1 (as far as it goes). Answers once it is there.
+    @objc func setFocus(_ call: CAPPluginCall) {
+        let f = min(max(call.getFloat("position") ?? 1.0, 0), 1)
+        queue.async {
+            guard let d = self.device else { call.reject("The camera is not open."); return }
+            guard d.isFocusModeSupported(.locked) && d.isLockingFocusWithCustomLensPositionSupported else { call.reject("This lens has fixed focus."); return }
+            do {
+                try d.lockForConfiguration()
+                d.setFocusModeLocked(lensPosition: f) { _ in self.queue.async { call.resolve(["lensPosition": d.lensPosition]) } }
+                d.unlockForConfiguration()
+            } catch { call.reject("Could not set the focus: \(self.why(error))") }
+        }
+    }
+    /// Build 267: autoFocus() — one autofocus scan on the middle of the picture, then the lens is locked where it
+    /// stopped: { lensPosition, found }. found is false when the scan didn't settle within 5 s (too dark, nothing sharp).
+    @objc func autoFocus(_ call: CAPPluginCall) {
+        queue.async {
+            guard let d = self.device else { call.reject("The camera is not open."); return }
+            guard d.isFocusModeSupported(.autoFocus) else { call.reject("This lens can't focus by itself."); return }
+            do {
+                try d.lockForConfiguration()
+                if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = CGPoint(x: 0.5, y: 0.5) }
+                d.focusMode = .autoFocus                      // one scan, then iOS holds it
+                d.unlockForConfiguration()
+            } catch { call.reject("Could not start focusing: \(self.why(error))"); return }
+            self.pollFocus(d, since: Date(), started: false, call: call)
+        }
+    }
+    private func pollFocus(_ d: AVCaptureDevice, since t0: Date, started: Bool, call: CAPPluginCall) {
+        queue.asyncAfter(deadline: .now() + 0.1) {
+            let moving = d.isAdjustingFocus, began = started || moving, waited = Date().timeIntervalSince(t0)
+            if (began && !moving) || waited > 5 || (!began && waited > 1.5) {
+                let pos = d.lensPosition
+                do {
+                    try d.lockForConfiguration()
+                    if d.isLockingFocusWithCustomLensPositionSupported { d.setFocusModeLocked(lensPosition: pos, completionHandler: nil) }
+                    else if d.isFocusModeSupported(.locked) { d.focusMode = .locked }
+                    d.unlockForConfiguration()
+                } catch { /* keep whatever it is */ }
+                self.note(String(format: "autofocus %@ at %.3f", began && waited <= 5 ? "settled" : "gave up", pos))
+                call.resolve(["lensPosition": pos, "found": began && waited <= 5])
+            } else { self.pollFocus(d, since: t0, started: began, call: call) }
+        }
+    }
+    /// Build 267: snap() — one full-colour photo at the current exposure and locked focus, straight into Photos
+    /// (add-only permission). Answers { saved, width, height }.
+    @objc func snap(_ call: CAPPluginCall) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { st in
+            guard st == .authorized || st == .limited else { call.reject("The app is not allowed to add photos. Allow it in Settings › Apps › Ten Push › Photos."); return }
+            self.queue.async {
+                guard self.session.isRunning, !self.session.isInterrupted else { call.reject("The camera is not ready: \(self.state())"); return }
+                let settings: AVCapturePhotoSettings = self.photoOut.availablePhotoCodecTypes.contains(.hevc)
+                    ? AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
+                    : AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+                settings.photoQualityPrioritization = .speed
+                self.snapCalls[settings.uniqueID] = call
+                self.photoOut.capturePhoto(with: settings, delegate: self)
+            }
+        }
+    }
+    private func finishSnap(_ photo: AVCapturePhoto, error: Error?, call: CAPPluginCall) {
+        if let error = error { call.reject("The photo failed: \(self.why(error))"); return }
+        guard let data = photo.fileDataRepresentation() else { call.reject("The photo came back empty."); return }
+        let dims = photo.resolvedSettings.photoDimensions
+        PHPhotoLibrary.shared().performChanges({
+            PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+        }) { ok, err in
+            if ok { call.resolve(["saved": true, "width": Int(dims.width), "height": Int(dims.height)]) }
+            else { call.reject("Could not save the photo: \(err?.localizedDescription ?? "unknown error")") }
+        }
+    }
+
     @objc func status(_ call: CAPPluginCall) {
         queue.async { call.resolve(["state": self.state(), "events": self.events]) }
     }
@@ -334,11 +465,13 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
         CVPixelBufferLockBaseAddress(px, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(px, .readOnly) }
         guard let base = CVPixelBufferGetBaseAddressOfPlane(px, 0) else { return }
-        let w = CVPixelBufferGetWidthOfPlane(px, 0), h = CVPixelBufferGetHeightOfPlane(px, 0), stride = CVPixelBufferGetBytesPerRowOfPlane(px, 0)
+        let fw = CVPixelBufferGetWidthOfPlane(px, 0), fh = CVPixelBufferGetHeightOfPlane(px, 0), stride = CVPixelBufferGetBytesPerRowOfPlane(px, 0)
+        // Build 267: the centre crop, when asked for (whole picture by default)
+        let w = max(8, Int(Double(fw) * frameCrop)), h = max(8, Int(Double(fh) * frameCrop)), x0 = (fw - w) / 2, y0 = (fh - h) / 2
         let k = max(1, Int((Double(max(w, h)) / 480.0).rounded(.up)))           // block size for averaging (preview only)
         let ow = w / k, oh = h / k
         var data = Data(count: ow * oh)
-        let src = base.assumingMemoryBound(to: UInt8.self)
+        let src = base.assumingMemoryBound(to: UInt8.self) + y0 * stride + x0
         data.withUnsafeMutableBytes { (dst: UnsafeMutableRawBufferPointer) in
             guard let out = dst.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return }
             for oy in 0..<oh {
@@ -350,7 +483,7 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
             }
         }
         let result: [String: Any] = [
-            "width": ow, "height": oh, "bits": 8,
+            "width": ow, "height": oh, "bits": 8, "crop": frameCrop, "block": k, "lensPosition": device?.lensPosition ?? 0,
             "exposure": device?.exposureDuration.seconds ?? 0, "iso": device?.iso ?? 0,
             "data": data.base64EncodedString()
         ]
@@ -363,6 +496,7 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
     public func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         let id = photo.resolvedSettings.uniqueID
         queue.async {
+            if let sc = self.snapCalls.removeValue(forKey: id) { self.finishSnap(photo, error: error, call: sc); return }   // Build 267
             guard let call = self.rawCalls.removeValue(forKey: id) else { return }
             let bin = self.binFor.removeValue(forKey: id) ?? 4
             let asked = self.askedAt.removeValue(forKey: id) ?? Date()

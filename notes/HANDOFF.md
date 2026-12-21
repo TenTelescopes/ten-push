@@ -723,6 +723,21 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 267 · Dec 21 (still App Store version 1.2) — eyepiece camera, stage 1
+
+- Asked for: "take pictures at the eyepiece … manually control focus", then "disable the automatic switching of cameras but perhaps allow manual switching between cameras as well as manual focus that can be overridden with a best guess focus by the camera."
+- Optics: afocal photography. The eyepiece sends out parallel light, so a camera focused at infinity, where the eye goes, sees what the eye sees (Wikipedia "Afocal photography"). But Apple's lensPosition doc: "1.0 doesn't represent focus at infinity" (a developer measured about 0.81 on an iPhone 13's main lens, drifting with time), and the telescope was focused for the observer's eye: so focus is something to find, with help.
+- SkyCamPlugin.swift (NOT YET COMPILED here: no Xcode in reach; first build in Xcode is the check):
+  - `lenses()`: the back lenses (DiscoverySession: ultra-wide, wide, telephoto), each a single physical camera, so iOS never switches lenses by itself; `{ id, kind, name, fieldOfView, manualFocus, current }`.
+  - `open({ lens, focus })`: opens that lens (or swaps the session's input to it, `use()`), locks focus at `focus` (default 1.0, as before, for the star finder).
+  - `setFocus({ position })`, `autoFocus()`: one scan on the centre (focusMode .autoFocus), polled until it settles (5 s limit), then locked at the lens position it reached: `{ lensPosition, found }`.
+  - `frame({ crop })`: centre crop for the magnified view (native pixels when small); also returns lensPosition.
+  - `snap()`: processed HEVC (else JPEG) photo at the current manual exposure and locked focus, straight into Photos (add-only).
+  - `describe()` adds lens, lensKind, lensPosition, manualFocus, autoFocus.
+- New `docs/js/eyecam.js` (screen `eyecam`, parent Observe): lens buttons named by field of view against the main lens (0.5×, 1×, 5×); focus slider 0–1 with −/+ (0.005) kept per lens (`state.eyecam.focus[lensId]`); "Let the camera try"; "Magnify the middle" (crop 0.15) with a sharpness number (mean squared neighbour difference) and "best so far"; exposure presets Moon (1/250 s, lowest ISO), Planet (1/60, ISO 400), Bright star (1/4, ISO 400) and log-scale shutter / ISO sliders within the lens's limits; shutter delay 3 s / 10 s / none; night-log entries. Opened from More › Eyepiece camera and "Take a photo at the eyepiece" on Observe with a target. Closes the camera on leaving; closes the star finder's camera first (they share the plug-in). Web: says it needs the iPhone app.
+- Browser test against a stand-in plug-in: lens buttons 0.5× 1× 5×; autofocus 1.000 → 0.820, sharpness 9 → 418; + to 0.825 → 216 "best so far 418"; tele and back kept 1×'s focus; photo saved at 1/250 s ISO 32; camera closed on Back.
+- Noticed, not changed: the star finder locks focus at 1.0, which Apple says is not infinity; its pictures may be a little soft. Worth a look with the camera's own autofocus value once tested.
+
 ## Build 266 · Dec 21 (still App Store version 1.2)
 
 - Asked for: "start getting the forecast immediately as soon as location is known. Give the user an idea of why there is a delay … if … more than about 3 seconds."
