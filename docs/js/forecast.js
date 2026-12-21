@@ -50,9 +50,9 @@ export function blendCloud({ pt = null, area = null, reg = null, apple = null } 
 export const AREA_KM = 15, AREA_BELOW = 50;
 
 /** Run promises a few at a time (be gentle with a free public service). */
-async function pool(jobs, n = 6) {
+async function pool(jobs, n = 6, tick = null) {
   const out = new Array(jobs.length); let i = 0;
-  await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, async () => { while (i < jobs.length) { const k = i++; out[k] = await jobs[k](); } }));
+  await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, async () => { while (i < jobs.length) { const k = i++; out[k] = await jobs[k](); if (tick) tick(); } }));
   return out;
 }
 
@@ -90,7 +90,7 @@ export function savedForecast(lat, lon, hours, { storage = (typeof localStorage 
     return rows.length ? Object.assign(rows, { at: c.at }) : null;
   } catch (e) { return null; }
 }
-export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage = (typeof localStorage !== 'undefined' ? localStorage : null),
+export async function hourlyForecast(lat, lon, hours, { onProgress = null, fetchFn = fetch, storage = (typeof localStorage !== 'undefined' ? localStorage : null),
   online = (typeof navigator === 'undefined' || navigator.onLine !== false), now = Date.now() } = {}) {
   if (!hours.length || lat == null || lon == null) return null;
   const key = fcKeyOf(lat, lon, hours);
@@ -117,11 +117,14 @@ export async function hourlyForecast(lat, lon, hours, { fetchFn = fetch, storage
     jobs.push(two('HRDPS.CONTINENTAL_TD', 'RDPS_10km_DewPoint_2m'));
     jobs.push(two('HRDPS.CONTINENTAL_WSPD', 'RDPS_10km_WindSpeed_10m'));
   }
-  const v = await pool(jobs), N = 7;
+  // Build 266: progress for the screen ("46 of 115 readings"), since a night is about 115 separate requests
+  // (the total counts the most the 15 km look-round can add, so it never grows)
+  let done = 0, total = jobs.length + hours.length * 4; const tick = onProgress ? () => { done++; try { onProgress(done, total); } catch (e) { /* display only */ } } : null;
+  const v = await pool(jobs, 6, tick), N = 7;
   // Hours the HRDPS square calls fairly clear: look about 15 km round before believing it.
   const dLat = AREA_KM / 111.2, dLon = dLat / Math.max(0.2, Math.cos(lat * Math.PI / 180));
   const near = [[dLat, 0], [0, dLon], [-dLat, 0], [0, -dLon]], want = hours.map((t, k) => k).filter((k) => v[N * k] != null && v[N * k] < AREA_BELOW);
-  const nb = await pool(want.flatMap((k) => near.map(([a, b]) => () => point('HRDPS.CONTINENTAL_NT', lat + a, lon + b, hours[k], fetchFn))));
+  const nb = await pool(want.flatMap((k) => near.map(([a, b]) => () => point('HRDPS.CONTINENTAL_NT', lat + a, lon + b, hours[k], fetchFn))), 6, tick);
   const rows = hours.map((t, k) => {
     const pt = v[N * k], reg = v[N * k + 1], w = want.indexOf(k);
     const round = w < 0 ? [] : nb.slice(4 * w, 4 * w + 4).filter((x) => x != null);

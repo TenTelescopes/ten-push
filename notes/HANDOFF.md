@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 266 · Dec 21 (still App Store version 1.2)
+
+- Asked for: "start getting the forecast immediately as soon as location is known. Give the user an idea of why there is a delay … if … more than about 3 seconds."
+  - Why it is slow: Environment Canada's GeoMet answers one value per request (one layer, one place, one hour): 7 layers × ~13 hours ≈ 91 requests a night, plus up to 4 per hour for the 15 km look-round when the cloud looks broken, 6 at a time.
+  - Sooner: with location already allowed, the GPS look starts at once (it waited 2.6 s for the splash even when no prompt would show; `locGranted`). `prefetchNights()` runs at start for the saved place and from `siteMoved()` for a new one: tonight first, then the next two nights in the background (each starts when the one before finishes), so the night switch has them ready. A second caller of a night that is still loading now hears when it arrives (`rec.waiters`).
+  - Telling why: `hourlyForecast(…, { onProgress })` counts finished requests against a total that includes the most the look-round can add (so it never grows). For 3 s the busy chip says "Getting the forecast…"; after that "Getting the forecast · 49 of 143 readings" with the line "Environment Canada sends its forecast one reading at a time: cloud, steady air, clear air, temperature, dew and wind for every hour of the night, so a whole night takes a while." With no answer at all: "· no answer yet" and "Environment Canada hasn't answered yet. A weak signal slows this down; the app keeps waiting …" (Open-Meteo wording for spots outside Canada's models). Updated in place (`fcProgress`, `data-fcwait` / `data-fcwhy`) without redrawing the screen.
+- Browser test with GeoMet stubbed at 150 ms a request: first request 0.3 s after load; "49 of 143" at 4 s, "103 of 143" at 8 s; then the next two nights fetched in the background (432 requests in all), and tapping Wed showed its 13 hours at once. With GeoMet never answering: "no answer yet" and the weak-signal line at 4 s.
+
 ## Build 265 · Dec 18 (still App Store version 1.2)
 
 - Asked for: save the small, steady compass-vs-sky difference ("a trend table that slowly corrects the sensors"), without strong errors skewing it. New `docs/js/compasslearn.js` (rules, unit-tested in `test/compasslearn.test.mjs`): per telescope and phone position (`learnKey`: profile | mounting or 'hand'), `state.compassLearn[key] = { off, nights, hist, pend, open }`.

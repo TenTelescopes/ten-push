@@ -3159,6 +3159,8 @@ function addPlace(name) {
 }
 /** The observer's position changed: stay at the saved place, switch to the one that is here, or leave. */
 function siteMoved() {
+  setTimeout(prefetchNights, 0);   // Build 266: the forecast for the new place starts now, not when a screen asks
+
   const r = relocate(places(), state.placeId, state.site.lat, state.site.lon), had = curPlace();
   if (r.why === 'stay') { if (had) { had.lat = state.site.lat; had.lon = state.site.lon; had.elev = state.site.elev || 0; } return; }
   if (r.why === 'switch') { const p = places().find((x) => x.id === r.id); state.placeId = p.id; state.horizon = p.horizon || null; setTimeout(() => toast(`You're at ${p.name}. Using its blocked sky.`, 4000), 1200); }
@@ -4087,13 +4089,16 @@ function drawLightMap(cv, g, opt = {}) {
 }
 /** At start-up: refresh the location from GPS without a fuss when the phone already allows it, so the light-pollution
  *  estimate (and everything else) is for where you are tonight. First time ever: ask, once, with the usual explanation. */
-async function autoLocate() {
-  let granted = false;
+async function locGranted() {
   try {
     const G = cap('Geolocation');
-    if (G && G.checkPermissions) granted = (await G.checkPermissions()).location === 'granted';
-    else if (navigator.permissions && navigator.permissions.query) granted = (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
+    if (G && G.checkPermissions) return (await G.checkPermissions()).location === 'granted';
+    if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
   } catch (e) { /* unknown: treat as not granted */ }
+  return false;
+}
+async function autoLocate() {
+  const granted = await locGranted();
   if (granted) return getGPS(true);
   if (!siteKnown() && !locAsked && !state.locNever) { if (ob) { ob.locate = true; return; } askLocation(null); }   // not on top of the first-time set-up: it asks when that is done
 }
@@ -4397,7 +4402,8 @@ function ensureForecast(site, t, done) {
   // Build 119: a record is fetched again when it failed, is a cached copy (no connection at the time) or is over 90
   // minutes old, once the phone is online, at most every 2 minutes. While that runs the old forecast stays on screen.
   const k = fcKey(site, t), old = fcStore.get(k);
-  if (old && (old.loading || old.refreshing || !fcStale(old))) return old;
+  if (old && (old.loading || old.refreshing)) { if (done && !(old.waiters || []).includes(done)) (old.waiters = old.waiters || []).push(done); return old; }   // Build 266
+  if (old && !fcStale(old)) return old;
   const n = sky.nightAt(t), from = n.naut || n.set, to = n.nautAm || n.rise;
   if (!from || !to || from.getTime() - Date.now() > 3.3 * 864e5 || to < Date.now()) return old || null;
   const rest = from < new Date(), hours = hoursBetween(rest ? new Date() : from, to);
@@ -4414,21 +4420,53 @@ function ensureForecast(site, t, done) {
   }
   fcStore.set(k, rec);
   rec.args = [site, t, done]; if (!rec.loading) rec.refreshing = true;
+  // Build 266 (asked for: start the forecast as soon as the location is known, and say why when it takes more than
+  // about 3 seconds). Progress comes from the request pool; at 3 s the busy line starts saying what it's waiting for.
+  rec.key = k; rec.started = Date.now(); rec.prog = null; rec.src = inCanadaModels ? 'eccc' : 'world'; rec.waiters = rec.waiters || [];
+  setTimeout(() => fcProgress(rec), 3100);
+  const finish = () => { const w = rec.waiters.splice(0); if (done) done(); for (const f of w) { try { f(); } catch (e) { /* a screen that is gone */ } } };
   Promise.all([
     // Environment Canada where its models reach; Open-Meteo where they don't (Build 176)
-    (inCanadaModels ? hourlyForecast(site.lat, site.lon, hours) : Promise.resolve(null)).then((e) => e || worldForecast(site.lat, site.lon, hours)),
+    (inCanadaModels ? hourlyForecast(site.lat, site.lon, hours, { onProgress: (d, n) => { rec.prog = { d, n }; fcProgress(rec); } }) : Promise.resolve(null)).then((e) => { if (!e) rec.src = 'world'; return e || worldForecast(site.lat, site.lon, hours); }),
     wk && hours.length ? appleHourly(wk, site.lat, site.lon, hours[0], new Date(+hours[hours.length - 1] + 3600000)) : Promise.resolve(null),
   ]).then(([eccc, apple]) => {
     rec.loading = false; rec.refreshing = false; rec.tried = Date.now();
     const rows = mergeApple(eccc, apple, hours);
-    if (!rows) { if (!rec.ol) rec.failed = true; if (done) done(); return; }   // nothing new: keep what was showing
+    if (!rows) { if (!rec.ol) rec.failed = true; finish(); return; }   // nothing new: keep what was showing
     rec.failed = false; rec.stale = false; rec.world = !!(eccc && eccc.world); rec.eccc = !!eccc && !rec.world; rec.apple = apple ? apple.attribution || {} : null;
     rec.at = eccc && eccc.at ? eccc.at : Date.now(); rec.cached = !!(eccc && eccc.cached) && !apple;
     fin(rec, rows);
     setSeeing(seeingNow()); planRows = null; rateCache.clear();
-    if (done) done();
+    finish();
   });
   return rec;
+}
+/** Build 266: what the busy line says. Plain "Getting the forecast…" for the first 3 seconds, then why it takes long. */
+const fcSlow = (rec) => !!(rec && rec.loading && rec.started && Date.now() - rec.started > 3000);
+function fcWaitText(rec) {
+  if (!fcSlow(rec)) return 'Getting the forecast…';
+  if (rec.prog && rec.prog.d) return `Getting the forecast · ${rec.prog.d} of ${rec.prog.n} readings`;
+  return 'Getting the forecast · no answer yet';
+}
+function fcWhyText(rec) {
+  if (!fcSlow(rec)) return '';
+  if (!(rec.prog && rec.prog.d)) return rec.src === 'eccc'
+    ? 'Environment Canada hasn\'t answered yet. A weak signal slows this down; the app keeps waiting and shows the forecast as soon as it arrives.'
+    : 'Open-Meteo, the forecast service for this spot, hasn\'t answered yet. A weak signal slows this down; the app keeps waiting.';
+  return 'Environment Canada sends its forecast one reading at a time: cloud, steady air, clear air, temperature, dew and wind for every hour of the night, so a whole night takes a while.';
+}
+/** Update the busy line and its reason wherever this forecast is on screen, without redrawing the screen. */
+function fcProgress(rec) {
+  if (!rec || !rec.key || !rec.loading) return;
+  const q = (a) => document.querySelectorAll(`[${a}="${CSS.escape(rec.key)}"]`);
+  q('data-fcwait').forEach((e) => { e.textContent = fcWaitText(rec); });
+  q('data-fcwhy').forEach((e) => { const t = fcWhyText(rec); e.textContent = t; e.classList.toggle('hidden', !t); });
+}
+/** Tonight first, then the next two nights in the background, so the night switch has them ready. (Build 266) */
+function prefetchNights() {
+  if (!siteKnown() || !state.site) return;
+  const s = state.site, next = (i) => { if (i > 2) return; const T = fcNightT(i); if (!fcNights().includes(i)) return; ensureForecast(s, T, () => next(i + 1)); };
+  try { next(0); } catch (e) { /* the sky isn't ready yet */ }
 }
 const isOnline = () => navigator.onLine !== false;
 /** Worth fetching again: failed, a cached copy, or over 90 minutes old; only when online, at most every 2 minutes. */
@@ -4623,7 +4661,7 @@ function tonightSum(rec, n, t = new Date()) {
 }
 function glanceHTML(rec, n, t = new Date()) {
   const chips = [], o = rec && rec.ol;
-  if (rec && rec.loading) chips.push('<span class="fcbusy">Getting the forecast…</span>');
+  if (rec && rec.loading) chips.push(`<span class="fcbusy" data-fcwait="${esc(rec.key || '')}">${fcWaitText(rec)}</span>`);
   else if (rec && rec.failed && !isOnline()) chips.push('<span>No data connection</span>');
   else if (o) { const f = verdictFace(o, rec.rows); chips.push(`<span class="${o.kind === 'cloudy' ? '' : 'go'}" title="${f.word}">${f.svg}${o.kind === 'cloudy' ? 'Cloudy' : o.kind === 'clear' ? 'Clear' : `Clear ${hm(o.from)}–${hm(o.to)}`}</span>`); if (rec.cached) chips.push(`<span title="${fcCachedNote(rec)}">Cached ${hm(new Date(rec.at))}</span>`); }
   if (rec && rec.refreshing && rec.ol) chips.push(`<span class="fcbusy" title="Showing the forecast saved at ${hm(new Date(rec.at))} while a new one loads">Updating · from ${hm(new Date(rec.at))}</span>`);
@@ -4656,14 +4694,15 @@ function glanceHTML(rec, n, t = new Date()) {
   // Build 135: the chips keep to one line that scrolls sideways (they used to wrap to three), so the hour tiles, which
   // are the part worth looking at, and the two start tiles below them stay on the first screen.
   const bar = chips.length && chips[chips.length - 1].startsWith('<div class="cbar"') ? chips.pop() : '';
-  return `<div class="glance"><div class="gchips">${chips.join('')}</div>${bar}${o && o.best && o.best.length ? `<div class="muted small" style="flex-basis:100%">${skyWhose(t)} sky conditions are best for ${esc(o.best[0])}.</div>` : ''}</div>`;
+  const why = rec && rec.loading ? `<p class="small muted fcwhy${fcSlow(rec) ? '' : ' hidden'}" data-fcwhy="${esc(rec.key || '')}" style="flex-basis:100%;margin:4px 0 0">${fcWhyText(rec)}</p>` : '';   // Build 266
+  return `<div class="glance"><div class="gchips">${chips.join('')}</div>${why}${bar}${o && o.best && o.best.length ? `<div class="muted small" style="flex-basis:100%">${skyWhose(t)} sky conditions are best for ${esc(o.best[0])}.</div>` : ''}</div>`;
 }
 /** "Tonight's", or "Friday night's" for another night (the evening's weekday, also after midnight). (Build 119) */
 const skyWhose = (t) => nightKey(t.getTime()) === nightKey(Date.now()) ? "Tonight's" : `${new Date(t.getTime() - 12 * 3600000).toLocaleDateString([], { weekday: 'long' })} night's`;
 /** The outlook card: verdict, what it suits, hour-by-hour strip, a hint and the credit Environment Canada asks for. */
 function outlookHTML(rec, { planStart = null, hint = true } = {}) {
   if (!rec) return '';
-  if (rec.loading) return `<div class="fc muted small fcbusy">Getting tonight's forecast…</div>`;
+  if (rec.loading) return `<div class="fc muted small fcbusy"><span data-fcwait="${esc(rec.key || '')}">${fcWaitText(rec)}</span><p class="small muted fcwhy${fcSlow(rec) ? '' : ' hidden'}" data-fcwhy="${esc(rec.key || '')}">${fcWhyText(rec)}</p></div>`;
   if (rec.failed || !rec.ol) return `<div class="fc muted small">${isOnline() ? 'No forecast right now: the forecast service didn\'t answer. The app tries again in a couple of minutes.' : 'No forecast: no data connection, and no forecast saved in the last 12 hours.'}</div>`;
   const o = rec.ol, ic = o.kind === 'clear' ? ICON.star : o.kind === 'partly' ? ICON.half : ICON.cloud;
   const hasHigh = rec.rows.some((r) => highCloud(r) != null), hasComfort = rec.rows.some((r) => comfort(r).temp != null);
@@ -7735,7 +7774,11 @@ async function init() {
   if (state.setupDone == null) state.setupDone = !!saved;   // anyone with saved data has used the app: no first-time set-up for them
   renderLaunch();
   if (!state.setupDone) startOnboard(true);
-  setTimeout(() => autoLocate().catch(() => {}), 2600);   // after the splash
+  // Build 266: with location already allowed there is no prompt to clash with the splash, so look straight away;
+  // otherwise ask after the splash, as before. Tonight's forecast (then the next two nights) starts at once for the
+  // saved place, and again when the place changes (siteMoved).
+  locGranted().then((g) => { if (g) autoLocate().catch(() => {}); else setTimeout(() => autoLocate().catch(() => {}), 2600); });
+  prefetchNights();
   $('#gate-sim').onclick = () => startSensors(true);
   $('#gate-skip').onclick = () => { $('#gate').classList.add('hidden'); if (flow && !flow.started) flowNext(); onceToast('nosens', 'Browsing without sensors — drag the sky view to look around. Pointing needs them: tap the status at the top to turn them on.', 5500); };
   if (new URLSearchParams(location.search).has('sim')) $('#gate-sim').classList.remove('hidden');
