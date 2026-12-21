@@ -723,6 +723,16 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 268 · Dec 21 (still App Store version 1.2)
+
+- **The Swift plug-ins' master copies are `native/ios/*.swift`.** `npm run ios:sync` (scripts/patch-native.mjs) copies them over `ios/App/App/`. Build 267 edited only the copy in `ios/App/App/`, and the next sync put the old plug-in back on disk. Fixed: Build 267's SkyCamPlugin.swift is now in `native/ios/` too, with this build's changes. Always edit `native/ios/`, then sync.
+- Asked for: "allow the user to take a shot at infinity during daylight or twilight with each camera and store its infinity focus value to come back as the default value at night."
+  - Eyepiece camera: a "Find infinity for this lens" card, open and first when the Sun is above −6° (daylight or twilight), folded away at night. "Find infinity now": the camera's own exposure for the moment (`setExposure({ auto: true })`, new), one autofocus scan on the middle, then back to the user's exposure; saved only when the scan settled (`st.inf[lensId] = { pos, kind, at, how }`). "Use the current focus" saves a hand-set value. "Back to infinity" on the focus card.
+  - Each night starts each lens at its infinity (or 1.0 when it has none); focus set by hand is kept per lens for the rest of that night only (`st.focus[lensId] = { pos, night }`, noon to noon).
+  - The star finder opens the main lens at its saved infinity (`infinityFor(state.eyecam, 'wide')` → `open({ focus })`) instead of 1.0.
+  - Plug-in: `open()` with no lens named now always means the main lens, so the star finder never inherits a lens the eyepiece camera left on.
+- Browser test against a stand-in plug-in, at noon: 1× infinity 0.810, 5× 0.770; nudged to 0.820, Back to infinity → 0.810; the next night 1× opened at 0.810 (not the 0.815 hand-set the night before); the star finder opened with { focus: 0.81 }. Swift still not compiled here.
+
 ## Build 267 · Dec 21 (still App Store version 1.2) — eyepiece camera, stage 1
 
 - Asked for: "take pictures at the eyepiece … manually control focus", then "disable the automatic switching of cameras but perhaps allow manual switching between cameras as well as manual focus that can be overridden with a best guess focus by the camera."

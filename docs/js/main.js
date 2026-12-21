@@ -28,7 +28,7 @@ import { loadTowns, townsLoaded, nearestName, DARK_SITES } from './towns.js';
 import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, bortleOf, sqmToNelm } from './skyglow.js';
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
 import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
-import { renderEyecam, closeEyecam } from './eyecam.js';
+import { renderEyecam, closeEyecam, infinityFor } from './eyecam.js';
 import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
@@ -6827,7 +6827,7 @@ function renderEyecamTab() {
   if (skyCam) closeCamera();
   state.eyecam = state.eyecam || {};
   const o = state.target ? sky.objects.find((x) => x.key === state.target) : null;
-  renderEyecam($('#tab-eyecam'), { plug: nativeCam(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null });
+  renderEyecam($('#tab-eyecam'), { plug: nativeCam(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null, sunAlt: sky.sunAlt() });
 }
 function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.close(); skyCam = null; }
 // In the iPhone app the camera goes through the native plug-in, which can set the exposure; on the web it is the browser's camera.
@@ -7270,7 +7270,7 @@ function brightestNamedNear(sol) {
 async function renderCameraLive() {
   try {
     const plug = nativeCam();
-    if (plug) { skyCam = new NativeSkyCamera(plug, null, null); skyCam.start = state.camGood || null; }
+    if (plug) { skyCam = new NativeSkyCamera(plug, null, null); skyCam.start = state.camGood || null; skyCam.focus = infinityFor(state.eyecam, 'wide'); }   // Build 268
     else { const holder = document.createElement('video'); holder.playsInline = true; holder.muted = true; skyCam = new SkyCamera(holder, null); }
     await skyCam.open();
   } catch (e) { skyCam = null; const st = $('#cam-status'); if (st) st.textContent = 'Could not open the camera: ' + (e.message || e.name) + '. Check that camera access is allowed.'; return; }

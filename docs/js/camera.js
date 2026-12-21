@@ -174,7 +174,7 @@ export class NativeSkyCamera {
   constructor(plugin, canvas, overlay) { this.p = plugin; this.v = canvas; this.ov = overlay; this.stream = null; this.isNative = true; this.log = []; this.busy = false; this.alive = false; this.opened = false; this.info = null; this.set = null; }
   get on() { return this.opened; }
   async open() {
-    this.info = await this._call('open', {}, 20000); this.opened = true; this.alive = true;
+    this.info = await this._call('open', this.focus != null ? { focus: this.focus } : {}, 20000);   // Build 268: the main lens's saved infinity, when there is one this.opened = true; this.alive = true;
     this.log = [`native camera: ${this.info.camera}${this.info.raw ? ', RAW' : ', no RAW (processed frames)'}, exposure ${fmtSec(this.info.minExposure)} to ${fmtSec(this.info.maxExposure)}, ISO ${Math.round(this.info.minISO)}–${Math.round(this.info.maxISO)}, lens ${Number(this.info.fieldOfView).toFixed(0)}° wide${this.info.formatInfo ? `; format ${this.info.formatInfo}` : ''}`];
     // Start from the settings that worked last time (the sky is usually similar), else 1/10 s at a middling gain.
     const st = this.start && this.start.camera === this.info.camera ? this.start : null;

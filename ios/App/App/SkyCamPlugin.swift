@@ -231,6 +231,9 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
                     }
                     // Build 267: another lens asked for while the camera is already set up
                     if let id = wantLens, id != self.device?.uniqueID, let nd = self.backLenses().first(where: { $0.uniqueID == id }) { try self.use(nd) }
+                    // Build 268: no lens named means the main lens (the star finder), even if the eyepiece camera left another on
+                    if wantLens == nil, let cur = self.device, cur.deviceType != .builtInWideAngleCamera,
+                       let wide = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) { try self.use(wide) }
                     guard let d = self.device else { call.reject("No camera."); return }
                     try d.lockForConfiguration()
                     if d.isFocusModeSupported(.locked) && d.isLockingFocusWithCustomLensPositionSupported {
@@ -254,8 +257,20 @@ public class SkyCamPlugin: CAPPlugin, CAPBridgedPlugin, AVCaptureVideoDataOutput
     /// setExposure({ seconds, iso }) — both are clamped to what the camera allows; the values actually set are returned.
     /// RAW photos and preview frames both use these settings.
     @objc func setExposure(_ call: CAPPluginCall) {
+        let auto = call.getBool("auto") ?? false
         queue.async {
             guard let d = self.device else { call.reject("The camera is not open."); return }
+            // Build 268: { auto: true } hands exposure back to the camera (daylight scenes for finding infinity)
+            if auto {
+                do {
+                    try d.lockForConfiguration()
+                    if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+                    d.unlockForConfiguration()
+                    self.skip = 3
+                    var r = self.describe(d); r["auto"] = true; call.resolve(r)
+                } catch { call.reject("Could not set automatic exposure: \(self.why(error))") }
+                return
+            }
             let l = self.limits(d)
             let t = min(max(call.getDouble("seconds") ?? l.maxT, l.minT), l.maxT)
             let iso = min(max(call.getFloat("iso") ?? l.maxISO, l.minISO), l.maxISO)

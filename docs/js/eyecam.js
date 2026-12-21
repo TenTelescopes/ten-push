@@ -32,6 +32,15 @@ export function sharpness(px, w, h) {
 
 let live = null;   // { stop } while the camera runs
 
+// Build 268 (asked for: "allow the user to take a shot at infinity during daylight or twilight with each camera and
+// store its infinity focus value to come back as the default value at night"). st.inf[lensId] = { pos, kind, at }:
+// the lens position the camera's own autofocus found on something far away, in daylight when it can see detail.
+// Focus changed by hand is kept per lens for the rest of that night (st.focus[lensId] = { pos, night }); a new night
+// starts each lens at its infinity (or 1.0, the old default, when it has none).
+const nightOf = (t = Date.now()) => new Date(t - 12 * 3600e3).toDateString();
+export const infinityFor = (st, kind) => { const v = st && st.inf && Object.values(st.inf).find((x) => x.kind === kind); return v ? v.pos : null; };
+const startFocus = (st, id) => { const f = st.focus && st.focus[id]; if (f && typeof f === 'object' && f.night === nightOf()) return f.pos; const i = st.inf && st.inf[id]; return i ? i.pos : undefined; };
+
 export function closeEyecam() { if (live) { live.stop = true; const p = live.plug; live = null; try { p.close(); } catch (e) { /* already closed */ } } }
 
 /**
@@ -45,16 +54,22 @@ export async function renderEyecam(el, ctx) {
       <p>Taking pictures through the eyepiece needs the Ten Push iPhone app: a web page can't set an iPhone camera's focus or exposure.</p>`;
     ctx.bindBack(el); return;
   }
-  st.focus = st.focus || {}; st.timer = st.timer ?? 3; st.mag = !!st.mag;
+  st.focus = st.focus || {}; st.inf = st.inf || {}; st.timer = st.timer ?? 3; st.mag = !!st.mag;
+  const light = ctx.sunAlt != null && ctx.sunAlt > -6;      // daylight or twilight: detail far away for the autofocus to see
   el.innerHTML = `${ctx.back}<h2>Eyepiece camera</h2>
     <p class="small muted" style="margin:2px 0 8px">Hold or clamp the phone with its camera where your eye goes at the eyepiece${ctx.target ? `, with ${ctx.target} in view` : ''}. A phone clamp for the eyepiece makes this much easier.</p>
     <div class="ecview"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div></div>
     <div class="seg" id="ec-lens" role="group" aria-label="Lens"></div>
     <div class="btnrow"><button id="ec-mag" class="${st.mag ? 'on' : ''}" aria-pressed="${st.mag}">${st.mag ? 'Whole picture' : 'Magnify the middle'}</button></div>
+    <${light ? 'div' : 'details'} class="card" id="ec-infc">${light ? '<b>Find infinity for this lens</b>' : '<summary><b>Infinity for this lens</b> <span class="muted small" id="ec-infs"></span></summary>'}
+      <p class="small" style="margin:4px 0">${light ? 'Good light for it now. ' : 'Best done in daylight or twilight, when the camera can see detail far away. '}Without the telescope, point the phone at something far away: a building, treetops or a hill at least a few hundred metres off, not open sky. The camera focuses on it and the app keeps that as this lens's infinity, its starting focus at night.</p>
+      <div class="btnrow"><button id="ec-inf" class="${light ? 'primary' : ''}">Find infinity now</button><button id="ec-infhere">Use the current focus</button></div>
+      <p class="muted small" id="ec-infv" style="margin:4px 0 0"></p>
+    </${light ? 'div' : 'details'}>
     <div class="card">
       <b>Focus</b> <span class="muted small" id="ec-fval"></span>
       <div class="ecrow"><button id="ec-fm" class="mini" aria-label="Focus nearer">−</button><input id="ec-focus" type="range" min="0" max="1" step="0.001" aria-label="Focus, near to far"><button id="ec-fp" class="mini" aria-label="Focus farther">+</button></div>
-      <div class="btnrow"><button id="ec-af">Let the camera try</button></div>
+      <div class="btnrow"><button id="ec-af">Let the camera try</button><button id="ec-goinf">Back to infinity</button></div>
       <p class="muted small" style="margin:4px 0 0">Start with "Let the camera try", then nudge with − and + while the middle is magnified, until the sharpness number is highest. Or lock the phone's focus and turn the telescope's focuser instead.</p>
     </div>
     <div class="card">
@@ -85,13 +100,19 @@ export async function renderEyecam(el, ctx) {
   const setFocus = async (pos) => {
     pos = Math.min(1, Math.max(0, pos));
     const r = await withTime(plug.setFocus({ position: pos }), 4000, 'focus');
-    st.focus[info.lens] = r.lensPosition; save(); showFocus(r.lensPosition);
+    st.focus[info.lens] = { pos: r.lensPosition, night: nightOf() }; save(); showFocus(r.lensPosition);
   };
+  const showInf = () => {
+    const i = info && st.inf[info.lens], txt = i ? `Saved: ${i.pos.toFixed(3)}, ${new Date(i.at).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : 'Not found yet for this lens: it starts at 1.000, the far end, which Apple says is not quite infinity.';
+    $('#ec-infv').textContent = txt; if ($('#ec-infs')) $('#ec-infs').textContent = i ? i.pos.toFixed(3) : 'not set';
+    $('#ec-goinf').disabled = !i || !info.manualFocus;
+  };
+  const keepInf = (pos, how) => { st.inf[info.lens] = { pos, kind: info.lensKind, at: Date.now(), how }; save(); showInf(); nlog('eyecam-infinity', { lens: info.lensKind, pos, how }); };
 
   const openLens = async (id) => {
     busy = true; msg('Opening the camera…');
     try {
-      info = await withTime(plug.open({ lens: id || st.lens || undefined, focus: st.focus[id || st.lens] ?? undefined }), 20000, 'open');
+      info = await withTime(plug.open({ lens: id || st.lens || undefined, focus: startFocus(st, id || st.lens) }), 20000, 'open');
       st.lens = info.lens; save();
       const l = await plug.lenses(); lenses = l.lenses || [];
       const wide = lenses.find((x) => x.kind === 'wide');
@@ -100,7 +121,8 @@ export async function renderEyecam(el, ctx) {
       const fixed = !info.manualFocus;
       ['#ec-focus', '#ec-fm', '#ec-fp'].forEach((s) => { $(s).disabled = fixed; });
       $('#ec-af').disabled = !info.autoFocus;
-      showFocus(info.lensPosition);
+      showFocus(info.lensPosition); showInf();
+      ['#ec-inf', '#ec-infhere'].forEach((s) => { $(s).disabled = fixed; });
       if (st.t && st.iso) await expose(Math.min(st.t, info.maxExposure), Math.min(Math.max(st.iso, info.minISO), info.maxISO)); else await expose(1 / 250, info.minISO);
       nlog('eyecam-open', { lens: info.lensKind, camera: info.camera, focus: info.lensPosition, fixedFocus: fixed });
       msg(fixed ? `${info.camera}: this lens has fixed focus. Focus with the telescope's focuser.` : '');
@@ -139,12 +161,26 @@ export async function renderEyecam(el, ctx) {
     if (busy) return; busy = true; msg('The camera is focusing on the middle of the picture…');
     try {
       const r = await withTime(plug.autoFocus(), 8000, 'autofocus');
-      st.focus[info.lens] = r.lensPosition; save(); showFocus(r.lensPosition); best = 0;
+      st.focus[info.lens] = { pos: r.lensPosition, night: nightOf() }; save(); showFocus(r.lensPosition); best = 0;
       msg(r.found ? `The camera settled at ${r.lensPosition.toFixed(3)}. Fine-tune with − and + if the magnified middle can be sharper.` : `The camera couldn't find anything sharp (too dark or nothing in the middle?). Focus is held at ${r.lensPosition.toFixed(3)}: set it by hand.`);
       nlog('eyecam-autofocus', { found: r.found, lensPosition: r.lensPosition, lens: info.lensKind });
     } catch (e) { msg(`Autofocus failed: ${e.message || e}`); }
     busy = false;
   };
+  $('#ec-inf').onclick = async () => {
+    if (busy || !info) return; busy = true; msg('Focusing on whatever is in the middle of the picture…');
+    try {
+      // a daylight scene is far too bright (or a twilight one too dark) for the night settings: the camera's own
+      // exposure while it focuses, then back to the user's
+      await withTime(plug.setExposure({ auto: true }), 4000, 'exposure'); await new Promise((r) => setTimeout(r, 1200));
+      let r; try { r = await withTime(plug.autoFocus(), 8000, 'autofocus'); } finally { await expose(st.t || info.exposure, st.iso || info.iso).catch(() => {}); }
+      if (r.found) { keepInf(r.lensPosition, 'autofocus'); st.focus[info.lens] = { pos: r.lensPosition, night: nightOf() }; save(); showFocus(r.lensPosition); msg(`Saved ${r.lensPosition.toFixed(3)} as this lens's infinity. At night it starts there.`); }
+      else msg(`The camera couldn't find anything sharp to focus on (${r.lensPosition.toFixed(3)}). Point it at a building or treetops far away, with some light on them, and try again. Nothing was saved.`);
+    } catch (e) { msg(`Could not find infinity: ${e.message || e}`); }
+    busy = false;
+  };
+  $('#ec-infhere').onclick = () => { if (!info) return; const pos = +$('#ec-focus').value; keepInf(pos, 'by hand'); msg(`Saved ${pos.toFixed(3)} as this lens's infinity.`); };
+  $('#ec-goinf').onclick = () => { const i = info && st.inf[info.lens]; if (i) setFocus(i.pos).then(() => { best = 0; }).catch((x) => msg(x.message || String(x))); };
   $('#ec-t').onchange = (e) => expose(tFrom(+e.target.value), info.iso).catch((x) => msg(x.message || String(x)));
   $('#ec-iso').onchange = (e) => expose(info.exposure, isoFrom(+e.target.value)).catch((x) => msg(x.message || String(x)));
   el.querySelectorAll('[data-pre]').forEach((b) => b.onclick = () => {
@@ -158,9 +194,9 @@ export async function renderEyecam(el, ctx) {
     try {
       for (let s = st.timer; s > 0 && !me.stop; s--) { b.textContent = `Hands off… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
       b.textContent = 'Taking it…';
-      const r = await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo');
-      toast('Saved to Photos'); msg(`Saved to Photos (${r.width} × ${r.height}), ${fmtT(info.exposure)} at ISO ${Math.round(info.iso)}, lens at ${(st.focus[info.lens] ?? info.lensPosition).toFixed(3)}.`);
-      nlog('eyecam-photo', { lens: info.lensKind, exposure: info.exposure, iso: info.iso, focus: st.focus[info.lens] ?? info.lensPosition });
+      const r = await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo'), fpos = +$('#ec-focus').value;
+      toast('Saved to Photos'); msg(`Saved to Photos (${r.width} × ${r.height}), ${fmtT(info.exposure)} at ISO ${Math.round(info.iso)}, lens at ${fpos.toFixed(3)}.`);
+      nlog('eyecam-photo', { lens: info.lensKind, exposure: info.exposure, iso: info.iso, focus: fpos });
     } catch (e) { msg(`The photo failed: ${e.message || e}`); }
     b.textContent = 'Take photo'; busy = false;
   };
