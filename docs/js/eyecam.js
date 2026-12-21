@@ -9,7 +9,8 @@
 // is a single physical camera, so iOS never switches by itself); a focus slider kept per lens; "Let the camera try"
 // (one autofocus scan on the middle, then locked there); a magnified middle with a sharpness number to judge by; manual
 // exposure; and a delayed shutter so the tap doesn't shake the picture. Photos go to Photos (add-only permission).
-// Needs the iPhone app: a web page cannot set an iPhone camera's focus or exposure.
+// Needs the iPhone app, or (Build 271) Chrome on Android through docs/js/webcam.js: a web page cannot set an iPhone
+// camera's focus or exposure, but Chrome on Android can, where the phone allows it.
 
 import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure } from './eyestack.js';
 // Build 269 (asked for: "cap the exposure times at 1 second, but for the moon and planets we need to be able to do
@@ -24,6 +25,7 @@ const PRESETS = [   // starting points only; the sliders take it from there
   { id: 'star', name: 'Bright star', t: 1 / 4, iso: 'mid' },
 ];
 const lensLabel = (l, wide) => {
+  if (l.short) return l.short;                               // Android in Chrome: cameras numbered, kinds unknown
   if (l.kind === 'wide') return '1×';
   if (!wide || !l.fieldOfView || !wide.fieldOfView) return l.kind === 'ultrawide' ? '0.5×' : 'Tele';
   const z = Math.tan((wide.fieldOfView * Math.PI) / 360) / Math.tan((l.fieldOfView * Math.PI) / 360);
@@ -55,9 +57,10 @@ export function closeEyecam() { if (live) { live.stop = true; const p = live.plu
  */
 export async function renderEyecam(el, ctx) {
   const { plug, st, save, toast, nlog } = ctx;
+  const where = (plug && plug.where) || 'Photos';           // Android in Chrome: downloaded
   if (!plug) {
     el.innerHTML = `${ctx.back}<h2>Eyepiece camera</h2>
-      <p>Taking pictures through the eyepiece needs the Ten Push iPhone app: a web page can't set an iPhone camera's focus or exposure.</p>`;
+      <p>Taking pictures through the eyepiece needs the Ten Push iPhone app, or Chrome on an Android phone. On an iPhone, a web page can't set the camera's focus or exposure.</p>`;
     ctx.bindBack(el); return;
   }
   st.focus = st.focus || {}; st.inf = st.inf || {}; st.timer = st.timer ?? 3; st.mag = !!st.mag;
@@ -95,7 +98,7 @@ export async function renderEyecam(el, ctx) {
       <p class="small" id="ec-stat" style="margin:4px 0"></p>
       <p class="small muted" id="ec-set" style="margin:0"></p>
       <div class="btnrow"><button id="ec-stack" class="primary">Start stacking</button></div>
-      <p class="muted small" style="margin:4px 0 0">The Earth's turning carries the target across the view, and your telescope doesn't follow it. So before you start, watch the arrow on the picture: it shows which way the target drifts. The dashed box is the part of the picture that stays in view for the whole stack at the length you've picked: push the telescope so the target sits inside the box, just in from the edge it's coming from, and it drifts across the middle while the stack runs; in the stack, edges fewer frames reached are shaded. Frames the app can't line up (a bump, a cloud, the target gone) or that are much blurrier than the rest are set aside. The finished stack goes to Photos.</p>
+      <p class="muted small" style="margin:4px 0 0">The Earth's turning carries the target across the view, and your telescope doesn't follow it. So before you start, watch the arrow on the picture: it shows which way the target drifts. The dashed box is the part of the picture that stays in view for the whole stack at the length you've picked: push the telescope so the target sits inside the box, just in from the edge it's coming from, and it drifts across the middle while the stack runs; in the stack, edges fewer frames reached are shaded. Frames the app can't line up (a bump, a cloud, the target gone) or that are much blurrier than the rest are set aside. The finished stack goes to ${where}.</p>
     </div>
     <div class="actionbar"><button id="ec-snap" class="primary wide">Take photo</button><button id="ec-timer">${st.timer ? `${st.timer} s delay` : 'No delay'}</button></div>
     <p id="ec-msg" class="small muted" aria-live="polite"></p>`;
@@ -329,7 +332,7 @@ export async function renderEyecam(el, ctx) {
         const data = out.toDataURL('image/png').split(',')[1];
         await withTime(plug.savePhoto({ data }), 15000, 'save');
         const why = Object.entries(S.why).map(([k, v]) => `${v} ${k}`).join(', ');
-        msg(`Stacked ${S.n} frame${S.n === 1 ? '' : 's'} (${(S.n * info.exposure).toFixed(1)} s of light)${why ? `; set aside: ${why}` : ''}. Saved to Photos.`); toast('Stack saved to Photos');
+        msg(`Stacked ${S.n} frame${S.n === 1 ? '' : 's'} (${(S.n * info.exposure).toFixed(1)} s of light)${why ? `; set aside: ${why}` : ''}. Saved to ${where}.`); toast(`Stack saved to ${where}`);
         nlog('eyecam-stack', { stacked: S.n, tried: S.tried, setAside: S.why, seconds: (performance.now() - t0) / 1000, size: [S.w, S.h] });
       } else msg('Nothing was stacked: no frame could be used. Is the target in view, and in focus?');
     } catch (e) { msg(`Stacking stopped: ${e.message || e}`); nlog('eyecam-stack', { error: String(e.message || e) }); }
@@ -343,7 +346,7 @@ export async function renderEyecam(el, ctx) {
       for (let s = st.timer; s > 0 && !me.stop; s--) { b.textContent = `Hands off… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
       b.textContent = 'Taking it…';
       const r = await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo'), fpos = +$('#ec-focus').value;
-      toast('Saved to Photos'); msg(`Saved to Photos (${r.width} × ${r.height}), ${fmtT(info.exposure)} at ISO ${Math.round(info.iso)}, lens at ${fpos.toFixed(3)}.`);
+      toast(`Saved to ${where}`); msg(`Saved to ${where} (${r.width} × ${r.height}), ${fmtT(info.exposure)} at ISO ${Math.round(info.iso)}, lens at ${fpos.toFixed(3)}.`);
       nlog('eyecam-photo', { lens: info.lensKind, exposure: info.exposure, iso: info.iso, focus: fpos });
     } catch (e) { msg(`The photo failed: ${e.message || e}`); }
     b.textContent = 'Take photo'; busy = false;

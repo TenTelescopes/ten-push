@@ -29,6 +29,7 @@ import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, 
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
 import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
 import { renderEyecam, closeEyecam, infinityFor } from './eyecam.js';
+import { webCamPossible, makeWebCam } from './webcam.js';
 import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
 import { hourlyForecast, worldForecast, OM_ATTRIB, OM_LICENCE, savedForecast, ecccMayCover, hoursBetween, outlook, seeingWord, transpAdj, appleHourly, mergeApple, comfort, coldWord, ATTRIB, LICENCE_URL, SCALE } from './forecast.js';
@@ -5107,7 +5108,7 @@ function renderMore() {
     <h3>Each night</h3>
     ${item('align', 'Star alignment', state.mode === 'compass' ? 'Compass mode: no alignment needed' : alignedNow() ? `Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')} · ${syncAgo()}` : 'Not aligned yet. Two minutes, and the app shows you which stars')}
     ${item('camera', 'Camera star finder', state.mounting === 'camera' ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
-    ${item('eyecam', 'Eyepiece camera', nativeCam() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app)')}
+    ${item('eyecam', 'Eyepiece camera', eyecamPlug() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app, or Chrome on Android)')}
     ${item('sky', 'Sky darkness check', skyQ() ? `${esc(skyCheckName())} · ${shortDate(state.skyq.when)}` : mapSky() ? `Map estimate: ${esc(skyGuessName())}. A 30-second check makes it exact` : '30 seconds: tunes the visibility ratings to your sky')}
     <h3>Now and then</h3>
     ${item('collim', lensView(profile()) ? 'Collimation' : state.active.startsWith('sw') ? 'Collimate your Skyward' : 'Collimate your telescope', profile().collimated ? `Last done ${shortDate(profile().collimated)} · laser, about 10 minutes` : 'Line up the mirrors with the laser for sharper views. About 10 minutes')}
@@ -6830,12 +6831,15 @@ function renderEyecamTab() {
   // Build 269: the optics and the target's declination, for how long the target takes to drift across
   let dec = null; try { dec = o ? (o.planet ? sky.raDecJ2000(o.id).dec : o.dec ?? null) : null; } catch (e) { /* unknown: assume the fastest drift */ }
   const ep = eyepiece();
-  renderEyecam($('#tab-eyecam'), { plug: nativeCam(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null, sunAlt: sky.sunAlt(),
+  renderEyecam($('#tab-eyecam'), { plug: eyecamPlug(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null, sunAlt: sky.sunAlt(),
     targetDec: dec, optics: { scopeFl: profile().fl, epFl: ep && ep.fl, afov: (ep && ep.afov) || 62 } });
 }
 function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.close(); skyCam = null; }
 // In the iPhone app the camera goes through the native plug-in, which can set the exposure; on the web it is the browser's camera.
 const nativeCam = () => cap('SkyCam');
+// the eyepiece camera: the iPhone app's plug-in, or Chrome's camera controls on Android (Build 271)
+let webCamPlug = null;
+const eyecamPlug = () => nativeCam() || (webCamPossible() ? (webCamPlug = webCamPlug || makeWebCam()) : null);
 const camBore = () => profile().camBore || [0, 0, 1];          // where the telescope points in the camera's picture (a ray; [0,0,1] = dead centre)
 /** Sky direction (J2000, then alt/az now) of the telescope under a solution. */
 function camTruth(sol) {

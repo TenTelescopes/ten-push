@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 271 · Dec 21 (still App Store version 1.2) — eyepiece camera in Chrome on Android
+
+- Asked for: "will it work with android?", then "yes, let's try to add that android code".
+- New `docs/js/webcam.js`: the SkyCam plug-in's calls (open, lenses, setFocus, autoFocus, setExposure, frame, rgbFrame, snap, savePhoto, close) on getUserMedia + `applyConstraints`. W3C Image Capture: exposureTime "is in 100 microsecond units"; focusDistance "usually represents distance in meters". Focus 0–1 maps to metres linearly in dioptres (`posToMetres`/`metresToPos`, `test/webcam.test.mjs`).
+- Used when not in the iPhone app, the browser says Android and tracks have `getCapabilities` (`eyecamPlug()` in main.js; the star finder still uses only the native plug-in). `open` refuses, with a plain reason, if the camera doesn't offer manual exposure; manual focus is used where offered, else focus is "fixed" and done with the focuser.
+- Back cameras are numbered "Cam 1", "Cam 2" (Chrome can't reliably say which is wide or tele; some phones list only one). Frames are drawn from the video (grey for the live view and metering, colour for stacking); photos are a full-size video frame (JPEG) so the manual settings hold; photos and stacks are downloaded ("Saved to your Downloads").
+- Browser test with an Android user agent and a stand-in camera that honours exposure: open at 1/250 s · ISO 50, lens switch by device id, tap-to-meter 1 s → 1/256 s (89%), autofocus and − / +, a 10 s stack of 105 frames downloaded, a photo downloaded. NOT tried on a real Android phone: what each phone's camera allows in Chrome varies.
+
 ## Build 270 · Dec 21 (still App Store version 1.2) — tap to meter
 
 - Asked for: "can we tap on an area to determine exposure?"
