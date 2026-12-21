@@ -11,7 +11,7 @@
 // exposure; and a delayed shutter so the tap doesn't shake the picture. Photos go to Photos (add-only permission).
 // Needs the iPhone app: a web page cannot set an iPhone camera's focus or exposure.
 
-import { Stacker, prep, phaseShift, driftAcross, crossTime } from './eyestack.js';
+import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure } from './eyestack.js';
 // Build 269 (asked for: "cap the exposure times at 1 second, but for the moon and planets we need to be able to do
 // shorter exposures", "align and stack exposures … Maximum of 5 minutes of 1 second exposures. Continuously stacking …
 // a modestly corrected preview … Progress bar and current focus and exposure settings as well").
@@ -83,6 +83,7 @@ export async function renderEyecam(el, ctx) {
       <div class="seg" id="ec-pre">${PRESETS.map((p) => `<button data-pre="${p.id}">${p.name}</button>`).join('')}</div>
       <label class="row"><span>Shutter</span><input id="ec-t" type="range" min="0" max="1" step="0.001" aria-label="Shutter time"></label>
       <label class="row"><span>ISO</span><input id="ec-iso" type="range" min="0" max="1" step="0.001" aria-label="ISO"></label>
+      <p class="muted small" style="margin:4px 0 0">Or tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out.</p>
     </div>
     <div class="card" id="ec-stackc">
       <b>Stack</b> <span class="muted small">many exposures lined up and added together: smoother, more detail</span>
@@ -189,19 +190,66 @@ export async function renderEyecam(el, ctx) {
     const a = Math.atan2(uy, ux), hd = R * 0.3; g.beginPath(); g.moveTo(cx + ux * R, cy + uy * R); g.lineTo(cx + ux * R - hd * Math.cos(a - 0.45), cy + uy * R - hd * Math.sin(a - 0.45)); g.lineTo(cx + ux * R - hd * Math.cos(a + 0.45), cy + uy * R - hd * Math.sin(a + 0.45)); g.closePath(); g.fill();
     g.restore();
   };
+  const paint = (f) => {
+    const bin = atob(f.data), n = f.width * f.height, px = new Uint8ClampedArray(n);
+    for (let i = 0; i < n; i++) px[i] = bin.charCodeAt(i);
+    if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
+    const img = g.createImageData(f.width, f.height);
+    for (let i = 0, j = 0; i < n; i++, j += 4) { const v = px[i]; img.data[j] = v; img.data[j + 1] = v; img.data[j + 2] = v; img.data[j + 3] = 255; }
+    g.putImageData(img, 0, 0);
+    return px;
+  };
+  // ---- tap to meter (Build 270): the circle shows the spot being metered, for a few seconds after
+  let spot = null;
+  const drawSpot = (w, h) => {
+    if (!spot || spot.w !== w || spot.h !== h || performance.now() > spot.until) return;
+    g.save(); g.lineWidth = Math.max(2, w / 200); g.strokeStyle = 'rgba(120,220,255,0.95)';
+    g.beginPath(); g.arc(spot.x, spot.y, spot.r, 0, 2 * Math.PI); g.stroke(); g.restore();
+  };
+  const pct = (v) => `${Math.round((v / 255) * 100)}%`;
+  const meter = async (x, y) => {
+    busy = true;
+    const w = cv.width, h = cv.height, r = Math.max(8, 0.06 * Math.min(w, h));
+    spot = { x, y, r, w, h, until: Infinity };
+    const lim = { minT: info.minExposure, maxT: Math.min(MAX_T, info.maxExposure), minISO: info.minISO, maxISO: info.maxISO };
+    const grab = async () => {
+      const f = await withTime(plug.frame({ crop: st.mag ? 0.15 : 1 }), 4000 + 1000 * (info.exposure || 0), 'frame');
+      const px = paint(f); drawSpot(f.width, f.height); return { px, f };
+    };
+    let res = null, peak = 0, clipped = false;
+    try {
+      for (let step = 1; step <= 8 && !me.stop; step++) {
+        msg(`Metering the spot you tapped… (step ${step})`);
+        if (step > 1) await grab();                     // a frame already on its way used the old exposure
+        const { px, f } = await grab();
+        if (f.width !== w || f.height !== h) throw new Error('the picture changed size');
+        peak = spotPeak(px, w, h, x, y, r);
+        res = nextExposure(info.exposure, info.iso, peak, lim, clipped); clipped = peak >= 250;
+        if (res.done) break;
+        await expose(res.t, res.iso);
+      }
+      const set = `${fmtT(info.exposure)} · ISO ${Math.round(info.iso)}`;
+      msg(res && res.why === 'ok' ? `Metered on the spot you tapped: its brightest part is at ${pct(peak)}, bright but not blown out. ${set}.`
+        : res && res.why === 'brightest' ? `Still too bright at the shortest shutter and lowest ISO (${set}): its brightest part is at ${pct(peak)}. A Moon filter or a smaller aperture would help.`
+        : res && res.why === 'darkest' ? `Too faint to fill: ${set} is as far as it goes (1 second at most). Stacking will bring it up.`
+        : `Got close: ${set}, brightest part at ${pct(peak)}. Tap again to refine.`);
+      nlog('eyecam-meter', { peak: Math.round(peak), exposure: info.exposure, iso: info.iso, why: res && res.why, lens: info.lensKind });
+    } catch (e) { msg(`Metering stopped: ${e.message || e}`); }
+    spot.until = performance.now() + 4000; busy = false;
+  };
+  cv.addEventListener('click', (e) => {
+    if (!info || busy || stacking) return;
+    const b = cv.getBoundingClientRect();
+    meter(((e.clientX - b.left) * cv.width) / b.width, ((e.clientY - b.top) * cv.height) / b.height);
+  });
   const loop = async () => {
     while (!me.stop) {
       if (busy || !info) { await new Promise((r) => setTimeout(r, 200)); continue; }
       try {
         const f = await withTime(plug.frame({ crop: st.mag ? 0.15 : 1 }), 4000 + 1000 * (info.exposure || 0), 'frame');
         if (me.stop) break;
-        const bin = atob(f.data), n = f.width * f.height, px = new Uint8ClampedArray(n);
-        for (let i = 0; i < n; i++) px[i] = bin.charCodeAt(i);
-        if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
-        const img = g.createImageData(f.width, f.height);
-        for (let i = 0, j = 0; i < n; i++, j += 4) { const v = px[i]; img.data[j] = v; img.data[j + 1] = v; img.data[j + 2] = v; img.data[j + 3] = 255; }
-        g.putImageData(img, 0, 0);
-        measureDrift(px, f.width, f.height); overlay(f.width, f.height);
+        const px = paint(f);
+        measureDrift(px, f.width, f.height); overlay(f.width, f.height); drawSpot(f.width, f.height);
         if (st.mag) {
           if (lastPos !== f.lensPosition) { lastPos = f.lensPosition; }
           const sh = sharpness(px, f.width, f.height); best = Math.max(best, sh);
@@ -211,7 +259,7 @@ export async function renderEyecam(el, ctx) {
     }
   };
 
-  $('#ec-mag').onclick = () => { st.mag = !st.mag; best = 0; save(); const b = $('#ec-mag'); b.classList.toggle('on', st.mag); b.setAttribute('aria-pressed', st.mag); b.textContent = st.mag ? 'Whole picture' : 'Magnify the middle'; };
+  $('#ec-mag').onclick = () => { st.mag = !st.mag; best = 0; spot = null; save(); const b = $('#ec-mag'); b.classList.toggle('on', st.mag); b.setAttribute('aria-pressed', st.mag); b.textContent = st.mag ? 'Whole picture' : 'Magnify the middle'; };
   $('#ec-focus').onchange = (e) => setFocus(+e.target.value).catch((x) => msg(x.message || String(x)));
   $('#ec-fm').onclick = () => setFocus(+$('#ec-focus').value - 0.005).catch((x) => msg(x.message || String(x)));
   $('#ec-fp').onclick = () => setFocus(+$('#ec-focus').value + 0.005).catch((x) => msg(x.message || String(x)));

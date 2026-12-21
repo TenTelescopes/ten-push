@@ -178,3 +178,46 @@ export class Stacker {
     return out;
   }
 }
+
+// ---- tap to meter (Build 270; asked for: "can we tap on an area to determine exposure?")
+// The live frames are gamma-encoded brightness (0–255). Metering aims the brightest part of the tapped spot at about
+// 80% (200), just under clipping, so the Moon's limb, a planet or a star keeps its detail; the rest of the picture
+// falls where it falls. A clipped spot (250+) gives no measure of how far over it is, so that step is a fixed 3 stops, and 5 stops when the last reading was clipped too.
+export const METER_AIM = 200, METER_LO = 170, METER_HI = 228;
+const GAMMA = 2.2;
+
+/** Brightest 3×3-averaged level within radius r of (x, y): a single hot pixel doesn't count, a star does. */
+export function spotPeak(px, w, h, x, y, r) {
+  let best = 0;
+  const x0 = Math.max(1, Math.floor(x - r)), x1 = Math.min(w - 2, Math.ceil(x + r));
+  const y0 = Math.max(1, Math.floor(y - r)), y1 = Math.min(h - 2, Math.ceil(y + r));
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    if ((i - x) * (i - x) + (j - y) * (j - y) > r * r) continue;
+    let s = 0;
+    for (let b = -1; b <= 1; b++) { const o = (j + b) * w + i; s += px[o - 1] + px[o] + px[o + 1]; }
+    if (s > best) best = s;
+  }
+  return best / 9;
+}
+
+/**
+ * Next exposure from a metered peak. lim: {minT, maxT, minISO, maxISO}. Prefers a short shutter (down to 1/60 s) at
+ * low ISO, then raises ISO to 400 before lengthening the shutter, then lengthens it to maxT (1 s at most), then
+ * raises ISO to the top. Returns {t, iso, done, why}: why is 'ok', 'brightest' (can't go shorter) or 'darkest'.
+ */
+export function nextExposure(t, iso, peak, lim, clippedBefore = false) {
+  if (peak >= METER_LO && peak <= METER_HI) return { t, iso, done: true, why: 'ok' };
+  let k = peak >= 250 ? (clippedBefore ? 1 / 32 : 1 / 8) : peak < 4 ? 16 : Math.pow(METER_AIM / peak, GAMMA);
+  k = Math.min(16, Math.max(1 / 32, k));
+  const E = t * iso * k, PREF_T = 1 / 60, MID_ISO = Math.min(lim.maxISO, Math.max(lim.minISO, 400));
+  let nt, ni;
+  if (E / lim.minISO <= PREF_T) { ni = lim.minISO; nt = E / ni; }
+  else if (E / PREF_T <= MID_ISO) { nt = PREF_T; ni = E / nt; }
+  else if (E / MID_ISO <= lim.maxT) { ni = MID_ISO; nt = E / ni; }
+  else { nt = lim.maxT; ni = Math.min(lim.maxISO, E / nt); }
+  let why = null;
+  if (nt < lim.minT) { nt = lim.minT; why = 'brightest'; }
+  if (nt >= lim.maxT && ni >= lim.maxISO && k > 1) why = 'darkest';
+  const same = Math.abs(nt - t) / t < 0.02 && Math.abs(ni - iso) / iso < 0.02;
+  return { t: nt, iso: ni, done: same && !!why, why: why || 'more' };
+}

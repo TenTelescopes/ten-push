@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 270 · Dec 21 (still App Store version 1.2) — tap to meter
+
+- Asked for: "can we tap on an area to determine exposure?"
+- Eyepiece camera: tap the live picture; a circle marks the spot (6% of the short side). The app takes the brightest 3×3-averaged level in it (a star counts, a lone hot pixel doesn't) and adjusts until that is 170–228 of 255 (aim 200, about 80%), up to 8 steps, skipping the frame already on its way after each change. Clipped readings step down 3 stops, then 5 if clipped again; otherwise the gamma-2.2 ratio. Settings chosen: lowest ISO with the shutter down to 1/60 s, then ISO up to 400, then the shutter up to 1 s (never more), then ISO to the top. Messages for "bright but not blown out", "too bright even at the shortest shutter" and "too faint to fill (stacking will bring it up)". Not during a stack. Night-log entry `eyecam-meter`.
+- Pure JS on the existing `frame` and `setExposure`; no new Swift. `spotPeak`, `nextExposure` in `docs/js/eyestack.js`; `test/eyemeter.test.mjs` (4 tests).
+- Browser test, stand-in camera from 1 s · ISO 800: Moon disc → 1/256 s · ISO 32 (73%); faint star → 1.0 s · ISO 1946; brighter star → 1/5 s · ISO 400.
+
 ## Build 269 · Dec 21 (still App Store version 1.2) — eyepiece camera, stacking
 
 - Asked for: "cap the exposure times at 1 second, but for the moon and planets … shorter exposures", "align and stack exposures … Maximum of 5 minutes of 1 second exposures. Continuously stacking … a modestly corrected preview … Progress bar and current focus and exposure settings", then "show how edges of the sensor will impinge on the stacked image … anticipate the motion and set the initial framing so that the target drifts across the centre … how long it will take a target to drift across and do 66% of that time."

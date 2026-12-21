@@ -1468,7 +1468,7 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 
 /* Build 267: eyepiece camera */
 .ecview { position: relative; margin: 6px 0; background: #000; border-radius: 12px; overflow: hidden; }
-.ecview canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.ecview canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: crosshair; touch-action: manipulation; }
 .ecsharp { position: absolute; left: 8px; bottom: 8px; font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .ecrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .ecrow input[type=range] { flex: 1; }
