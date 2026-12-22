@@ -1520,7 +1520,7 @@ function updateSkyView() {
   }
   const live = cur.ready ? cur : roughPointing();
   if (!live.guess) { setPstat('sv', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) f.textContent = `${cur.alt.toFixed(0)}° up, facing ${compassName(cur.az)}`; }
-  else if (live.src === 'compass') setPstat('sv-guess', `<b>Not aligned yet</b> — the position comes from the phone's compass, so it's rough. Align for an accurate one. <button class="mini primary" id="ps-align">Align</button>`, bindAlignBtn);
+  else if (live.src === 'compass') setPstat('sv-guess', `<b>Not aligned yet:</b> the ${pointer()}'s position comes from the phone's compass, so it's rough. Align for an accurate one. <button class="mini primary" id="ps-align">Align</button>`, bindAlignBtn);
   else setPstat('sv-nocomp', `<b>No compass.</b> Tap the way the scope points, or drag the chart.<div class="dirs">${DIRS.map((d, i) => `<button data-dir="${i * 45}">${d}</button>`).join('')}</div>`,
     (el) => el.querySelectorAll('[data-dir]').forEach((bt) => bt.onclick = () => {
       const g = roughPointing(); if (!g) return;
@@ -2198,6 +2198,34 @@ function alignCands() {
 }
 const alignDaylight = () => sky.sunAlt() > -1;
 function alignNeeded() { return profile().cal || !state.calibrate ? 1 : 2; }
+/**
+ * Build 276 (asked for: "We need to be clearer regarding align vs align on this. The order of scope is aligned on
+ * something vs phone is aligned on something vs neither is currently aligned on anything needs to be crystal clear to
+ * users of all knowledge levels"; then "when you tell it to align on this or align, there should be questions and
+ * confirmations and instructions with clarifications so that we all know what we are asking for and what to do").
+ * What is lined up, in plain words: the telescope (phone riding on it), or the phone itself (in the hand), or nothing.
+ */
+const pointer = () => (state.handheld ? 'phone' : 'telescope');
+const viewWord = () => (state.handheld ? 'the middle of where the phone points' : 'the middle of the eyepiece');
+function alignWords() {
+  const t = pointer(), n = align.obs.length, need = alignNeeded(), names = align.obs.map((o) => o.label).join(' and ');
+  if (state.mode === 'compass') return { k: 'compass', pill: 'Compass mode', line: `<b>Compass mode.</b> The app goes by the phone's compass, so no star alignment is used. It's rough: it can be 5–20° off.` };
+  if (!n) return { k: 'none', pill: 'Not aligned', line: `<b>Not aligned.</b> Nothing has been lined up yet, so the app only knows roughly where the ${t} points, from the phone's compass (often 5–20° off).` };
+  if (n < need) return { k: 'half', pill: `${n} of ${need} stars`, line: `<b>Half aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>. It's good near ${esc(names)}; one more star, far from it, makes it accurate all over the sky.` };
+  if (align.suspect) return { k: 'drift', pill: 'Re-sync on a star', line: `<b>Aligned on ${esc(names)}, but it may have drifted.</b> Centre any bright star or planet in ${viewWord()} and tap <b>Sync on this</b>.` };
+  return { k: 'full', pill: cap1(syncAgo()) || 'Aligned', line: `<b>Aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>, so the app knows where it points.${syncAgo() ? ` Last touch-up: ${syncAgo().replace(/^synced /, '')}.` : ''}` };
+}
+/** After an alignment star is taken: what happened, what it means, what's next. */
+function alignDoneCard(o) {
+  const n = align.obs.length, need = alignNeeded(), t = pointer(), done = n >= need;
+  dlgCard().innerHTML = `<h3 style="margin-top:0">✓ ${done ? 'Aligned' : `Step ${n} of ${need} done`}</h3>
+    <p>The ${t} is now lined up on <b>${esc(alignLabel(o))}</b>${done && n > 1 ? ` (and ${esc(align.obs.slice(0, -1).map((x) => x.label).join(', '))})` : ''}.</p>
+    <p class="small">${done ? `What changed: the app now knows where the ${t} points, so the arrows and the chart are accurate. If they slowly drift later, centre any bright star or planet and tap <b>Sync on this</b> for a quick touch-up.` : `What changed: the app now knows where the ${t} pointed when ${esc(alignLabel(o))} was centred. That fixes the direction, but not yet how the phone sits on the tube. Next: swing to a second bright star, far away from this one (more than 60° is best), centre it, and align on it.`}</p>
+    <div class="btnrow">${done ? '<button id="ad-ok" class="primary">Got it</button>' : '<button id="ad-next" class="primary">Align a second star</button><button id="ad-later">Later</button>'}</div>`;
+  const b = (id, f) => { const e = $(id); if (e) e.onclick = () => { closeDlg(); if (f) f(); }; };
+  b('#ad-ok'); b('#ad-later'); b('#ad-next', () => showTab('align'));
+  dlg().classList.remove('hidden');
+}
 function suggestedStar() {
   // Build 172: a star the user chose from the list becomes the one to go to (it is not aligned on until they say it is centred).
   if (assist.pick) { const o = alignCands().find((x) => x.key === assist.pick); if (o && !align.obs.some((x) => x.key === o.key)) return o; assist.pick = null; }
@@ -2262,14 +2290,14 @@ function addAlignStar(o, force, opt = {}) {
   nlog('align-ok', { on: ob.label, stars: align.obs.length, of: alignNeeded(), fit_arcmin: align.fit && align.fit.rms != null ? align.fit.rms * 60 : null });
   if (align.obs.length === 1 && $('#a-finck') && $('#a-finck').checked) { profile().finder = { star: o.label, t: Date.now() }; save(); }
   if (align.obs.length === alignNeeded()) {
-    cue.onTarget(); toast(`Aligned on ${align.obs.map((x) => x.label).join(' and ')}`, 3000);
-    if (opt.stay) { if (tab === 'push') renderPush(); return; }
+    cue.onTarget();
+    if (opt.stay) { if (tab === 'push') renderPush(); alignDoneCard(o); return; }
     if (!flowStepDone('align')) showTab(state.target ? 'push' : 'find');
+    alignDoneCard(o);
     return;
   }
-  toast(`Added ${alignLabel(o)}. ${alignNeeded() - align.obs.length === 1 ? 'One more: point at another bright one far from it.' : ''}`, 4000);
-  if (opt.stay) { if (tab === 'push') renderPush(); return; }
-  renderAlign();
+  if (opt.stay) { if (tab === 'push') renderPush(); alignDoneCard(o); return; }
+  renderAlign(); alignDoneCard(o);
 }
 
 /**
@@ -2315,6 +2343,9 @@ function openWhatsThis(from = tab) {
   // The phone's compass is often thrown off by the telescope itself (metal, motors, a mount), so the panel asks which
   // way the scope faces: one tap, and objects at the right height on the other side drop out.
   let facing = null, sel = null, facingTapped = false;   // Build 256: a direction the person tapped, not the compass's
+  // Build 276: first a question (is something centred right now?) with what the button does; then the list; then a
+  // confirmation in plain words before anything is taken. stage: 'ask' → 'list' → 'confirm'.
+  let stage = 'ask';
   { const g = !pointing()?.ready ? guessPointing() : null; if (g) facing = Math.round(g.az / 45) % 8 * 45; }   // start from the compass; one tap changes it
   closeWhatsThis(); closeDlg();
   const P = document.createElement('div'); P.id = 'wtsheet'; P.className = 'card wtsheet'; document.body.appendChild(P);
@@ -2333,18 +2364,43 @@ function openWhatsThis(from = tab) {
       if (sig !== P.dataset.logged) { P.dataset.logged = sig; const gq = guessPointing(); nlog('what-list', { phoneAlt: r.alt, compassAz: gq ? gq.az : null, how: r.how, facing, picked: sel, list: r.list.map((c) => [alignLabel(c.o), c.o.alt, c.o.az, c.sep]) }); }
     }
     const g = r.how !== 'aligned' ? guessPointing() : null, so = r.list.find((c) => c.o.key === sel);
-    P.innerHTML = `<div class="wthead"><h3>What is the scope pointing at?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
+    const t = pointer(), T = cap1(t), V = cap1(verb), aw = alignWords();
+    if (stage === 'ask') {
+      P.innerHTML = `<div class="wthead"><h3>${V} on this: is something centred?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
+        <p class="small wtnow">${aw.line}</p>
+        <p class="small"><b>${V} on this</b> tells the app: <i>“the ${t} is pointing exactly at this star or planet right now.”</i> ${needAlign ? `The app uses it to work out where the ${t} points everywhere else.` : `It's a quick touch-up: the app nudges its pointing to match. Nothing starts over.`}</p>
+        <p class="small"><b>${state.handheld ? 'Is the phone aimed right at a bright star or planet' : 'Look through the eyepiece (not at the phone): is a bright star or planet in the middle'} right now?</b></p>
+        <div class="btnrow"><button id="wt-yes" class="primary">Yes, it's centred</button><button id="wt-guide">No, or not sure: guide me</button></div>
+        <details class="small"><summary>Align, or ${verb} on this?</summary><p><b>Align</b> walks you through it: the app picks a bright star, helps you find it and centre it, then you tell it when it's centred. Best when you're starting out.</p><p><b>${V} on this</b> is the shortcut: something is already centred, and you tell the app which one it is.</p><p>Either way, the ${t}'s view is what counts, not where the chart on the phone says it is. ${state.handheld ? '' : 'The phone rides on the telescope, so aligning teaches the app how the two line up.'}</p></details>`;
+      $('#wt-close').onclick = closeWhatsThis;
+      $('#wt-yes').onclick = () => { stage = 'list'; draw(); };
+      $('#wt-guide').onclick = () => { closeWhatsThis(); showTab('align'); };
+      document.documentElement.style.setProperty('--wt-h', P.offsetHeight + 'px');
+      return;
+    }
+    if (stage === 'confirm' && so) {
+      P.innerHTML = `<div class="wthead"><h3>Check before you ${verb}</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
+        <p>You're telling the app: <b>the ${t.toUpperCase()} is pointing exactly at ${esc(alignLabel(so.o))}</b>, and it's in ${viewWord()} right now.</p>
+        <p class="small muted">${needAlign ? `If that's wrong, every arrow afterwards will be wrong too. If it's a different star, go back and pick that one.` : `If it's not quite centred, nudge it to the middle first: the touch-up uses exactly where the ${t} is pointing when you tap.`}</p>
+        <div class="btnrow"><button id="wt-go" class="primary">Yes: ${verb} on ${esc(alignLabel(so.o))}</button><button id="wt-back">No, go back</button></div>`;
+      $('#wt-close').onclick = closeWhatsThis;
+      $('#wt-back').onclick = () => { stage = 'list'; draw(); };
+    } else {
+    stage = 'list';
+    P.innerHTML = `<div class="wthead"><h3>What is the ${t} pointing at?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
       ${r.alt == null ? '<p class="small">No motion-sensor reading yet. Put the phone on the telescope and try again.</p>' : `
       <p class="small wtnow">Scope <b>${r.alt.toFixed(0)}° up</b>${g ? `, compass says <b>${compassName(g.az)}</b>` : ''}. Compare the ringed stars on the chart with what you see through the eyepiece (check that it is centred).</p>
       ${r.how !== 'aligned' ? `<div class="dirs wtdirs" aria-label="Which way the scope faces">${DIRS.map((d, i) => `<button data-wdir="${i * 45}" class="${facing === i * 45 ? 'on' : ''}">${d}</button>`).join('')}</div>` : ''}
       ${r.list.length ? `<div class="whatlist">${r.list.map((c) => `<button class="${c.o.key === sel ? 'on' : ''}" data-wk="${esc(c.o.key)}" aria-pressed="${c.o.key === sel}"><b>${esc(cap1(alignLabel(c.o)))}</b><span class="small">${c.o.alt.toFixed(0)}° up ${compassName(c.o.az)}${c.sep != null && r.how !== 'aligned' ? ` · ${Math.round(c.sep)}° off` : ''}${c === r.list[0] && (sure || r.how !== 'height') ? (sure ? ' · best' : ' · most likely') : ''}</span></button>`).join('')}</div>`
       : `<p class="small">Nothing bright (stars brighter than magnitude 3, planets, the Moon) is at that height${r.how !== 'height' ? ' in that direction' : ''}. ${facing != null ? 'Try the next direction over.' : 'Is the phone sitting firmly on the tube?'}</p>`}`}
       ${mountChecked() || align.obs.length ? '' : `<p class="small muted wtnote">Phone position on the tube not checked yet. <a id="wt-mc">Check it</a></p>`}
-      <div class="btnrow">${so ? `<button id="wt-go" class="primary">${esc(cap1(alignLabel(so.o)))} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
+      <div class="btnrow">${so ? `<button id="wt-next" class="primary">${esc(cap1(alignLabel(so.o)))} is centred: ${verb}</button>` : `<button class="primary" disabled>${r.list.length ? 'Tap the one you see' : 'Nothing to pick'}</button>`}<button id="wt-again">Look again</button></div>
       ${so ? `<p class="small muted wtnote">${ALIGN_EXTRA[so.o.key] ? esc(ALIGN_EXTRA[so.o.key].how) + ', then tap it.' : `Tap it once ${esc(alignLabel(so.o))} is in the middle of the eyepiece.`}</p>` : ''}`;
+    if ($('#wt-next')) $('#wt-next').onclick = () => { stage = 'confirm'; draw(); };
+    }
     P.querySelectorAll('[data-wk]').forEach((b) => b.onclick = () => { sel = b.dataset.wk; tick(); draw(); });
     P.querySelectorAll('[data-wdir]').forEach((b) => b.onclick = () => { facing = facing === +b.dataset.wdir ? null : +b.dataset.wdir; facingTapped = facing != null; draw(); });
-    $('#wt-again').onclick = () => { refreshSky(true); draw(); }; $('#wt-close').onclick = closeWhatsThis;
+    if ($('#wt-again')) $('#wt-again').onclick = () => { refreshSky(true); draw(); }; $('#wt-close').onclick = closeWhatsThis;
     if ($('#wt-mc')) $('#wt-mc').onclick = () => { closeWhatsThis(); showTab('align'); };
     if ($('#wt-go')) $('#wt-go').onclick = () => {
       const o = sky.objects.find((x) => x.key === sel); closeWhatsThis(); if (!o) return;
@@ -2352,6 +2408,7 @@ function openWhatsThis(from = tab) {
       if (needAlign) addAlignStar(o, false, { stay: from === 'push' });
       else { doSync(o); if (tab === 'push') renderPush(); else if (tab === 'align') renderAlign(); }
     };
+    if (stage === 'list' && !so && $('#wt-next')) { /* nothing picked yet */ }
     document.documentElement.style.setProperty('--wt-h', P.offsetHeight + 'px');
   };
   refreshSky(true); draw();
@@ -2531,8 +2588,15 @@ function renderAlign() {
   } else assistHTML = alignDaylight()
     ? `<p class="muted">Nothing bright enough to align on in daylight right now: stars and most planets can't be seen until dusk${alignCands().length ? ', and two are needed' : ''}. Line up the red-dot finder on something far away now, and align once it's dark.</p>`
     : '<p class="muted">No bright stars above 15° right now.</p>';
+  // Build 276: where things stand and what this page will do, before anything else
+  const aw = alignWords(), tt = pointer();
+  const intro = state.mode === 'compass' ? '' : `<div class="card alintro"><p style="margin:0 0 6px">${aw.line}</p>
+    ${done >= need ? '' : `<p class="small" style="margin:0 0 4px"><b>What aligning does:</b> it shows the app exactly where the ${tt} points, using bright stars as landmarks. ${state.handheld ? '' : 'The phone rides on the telescope, so this also teaches the app how the two line up.'}</p>
+    <ol class="small alsteps"><li>The app picks a bright star${need > 1 ? ' (then a second one, far from the first)' : ''} and shows where to look.</li><li>${state.handheld ? 'Aim the phone at it.' : 'Point the telescope at it with the red-dot finder.'}</li><li>${state.handheld ? 'Hold it steady with the star in the middle.' : 'Look through the eyepiece and nudge until the star is in the middle.'}</li><li>Tap <b>“… is centred: align”</b>, and the app checks it makes sense.</li></ol>
+    <p class="small muted" style="margin:0">About two minutes. Already have something centred? Use <b>What am I on?</b> below instead.</p>`}</div>`;
   el.innerHTML = `${BACK}
     <h2>Star alignment</h2>
+    ${intro}
     ${mountRowHTML()}
     ${state.mode !== 'compass' ? mountCheckHTML() : ''}
     ${state.mounting === 'camera' && state.mode !== 'compass' ? `<div class="card"><b>Your phone looks along the tube</b><p class="muted small" style="margin:4px 0 8px">The camera can do this for you: no star to find or centre.</p><button id="a-cam" class="primary">${profile().camBore ? 'Align with the camera' : 'Line up and align with the camera'}</button></div>` : ''}
@@ -4232,8 +4296,7 @@ function pointState() {
 function updateStatus() {
   const short = shortScope(profile().name), sc = $('#st-scope'); if (sc.dataset.name !== short) { sc.dataset.name = short; sc.innerHTML = `<small>Scope:</small><span>${esc(short)}</span>`; sc.setAttribute('aria-label', `Scope: ${short} — telescope settings`); }
   const st = pointState();
-  const txt = { off: 'Turn sensors on', nodata: 'No sensor data', compass: 'Compass mode', unaligned: 'Tap to align',
-    resync: 'Re-sync on a star', aligned: cap1(syncAgo()) }[st];
+  const txt = (st === 'off' ? 'Turn sensors on' : st === 'nodata' ? 'No sensor data' : alignWords().pill);
   const pill = $('#st-pill'); if (pill.textContent !== txt) pill.textContent = txt; if (pill.dataset.st !== st) pill.dataset.st = st;
   const d = $('#s-diag'); if (d && sensors) d.textContent = `${sensors.constructor === SimSensors ? 'SIMULATED · ' : ''}${sensors.rateHz.toFixed(0)} Hz · compass: ${sensors.compassSource || 'none'}${sensors.compassAccuracy != null ? ' ±' + sensors.compassAccuracy + '°' : ''}${sensors.compassCal ? ' · ' + sensors.compassCal : ''}`;
 }

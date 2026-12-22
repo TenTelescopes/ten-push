@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 276 · Dec 22 (still App Store version 1.2) — Align vs Align on this, explained step by step
+
+- Asked for: "We need to be clearer regarding align vs align on this. The order of scope is aligned on something vs phone is aligned on something vs neither is currently aligned on anything needs to be crystal clear to users of all knowledge levels and experience with the app"; then "when you tell it to align on this or align, there should be questions and confirmations and instructions with clarifications so that we all know what we are asking for and what to do"; confirmed "you're going in the right direction".
+- `alignWords()`: one plain status everywhere, naming what is lined up: the telescope (phone on it) or the phone (hand-held), or nothing yet: "Not aligned. Nothing has been lined up yet…", "Half aligned: the telescope was lined up on Vega…", "Aligned: the telescope was lined up on Vega and Arcturus…", "…but it may have drifted", "Compass mode". The top-bar pill shows the state ("Not aligned", "1 of 2 stars", "Synced 4 min ago"), not "Tap to align".
+- Align on this / Sync on this (openWhatsThis) now runs ask → list → confirm: first "is something centred?" with the status line, what the button does, "Look through the eyepiece (not at the phone)", Yes / "No, or not sure: guide me" (→ Align page) and a "Align, or align on this?" explainer; then the list as before; then "Check before you align: You're telling the app: the TELESCOPE is pointing exactly at Capella…" Yes / No, go back.
+- After a star is taken: `alignDoneCard()`: "✓ Step 1 of 2 done … What changed … Next: swing to a second bright star …" (Align a second star / Later), or "✓ Aligned … if they drift, Sync on this". Replaces the old toasts.
+- Align page opens with a card: the status, what aligning does (and that the phone rides on the telescope), four numbered steps, about two minutes, and "already centred? use What am I on?".
+- Button names kept (Align, Align on this). Browser test: question → Capella → confirm → "Step 1 of 2 done", pill "1 of 2 stars"; a wrong pick still goes to the existing "Is that …?" check.
+
 ## Build 275 · Dec 21 (still App Store version 1.2) — full screen exits; 1:1 shows what it is showing
 
 - Reported on the iPhone: "Can't get out of full screen mode. The one to one button seems to work weird".

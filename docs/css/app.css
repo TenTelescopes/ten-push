@@ -1508,3 +1508,7 @@ body.ecfullon { overflow: hidden; }
 .ecprog { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin: 8px 0 2px; }
 .ecprog > i { display: block; height: 100%; width: 0; background: var(--hi); transition: width .3s linear; }
 #ec-len { margin: 6px 0; }
+
+/* Build 276: alignment explained */
+.alintro .alsteps { margin: 4px 0 6px; padding-left: 20px; }
+.alintro .alsteps li { margin: 2px 0; }
