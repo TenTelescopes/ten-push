@@ -178,7 +178,7 @@ export async function whatsHere(ctx) {
     const r = Math.max(1.2, (o.maj || 0) / 60);
     near(o.ra, o.dec, r, `o:${o.label}`, texts, 8, `${o.label}${o.name && o.name !== o.label ? `, ${o.name}` : ''}`, null, o.key);
   }
-  for (const s of d.STAR) near(s.ra, s.dec, 1.2, `s:${s.n}`, s.t, 7, s.n);
+  for (const s of d.STAR) near(s.ra, s.dec, 1.2, `s:${s.n}`, s.t, 7, s.n, null, catAt(sky, s.ra, s.dec));
   for (const o of sky.objects) {
     if (o.t !== 'AS') continue; const texts = d.AST[o.label] || d.AST[o.id]; if (!texts) continue;
     near(o.ra, o.dec, Math.max(1.5, (o.maj || 60) / 120), `a:${o.label}`, texts, 5, `the ${o.label}`, null, o.key);
@@ -230,7 +230,38 @@ export async function whatsHere(ctx) {
   seen.add(pick.id); keepSeen(seen);
   const head = headLine(con, g, eb, eq, lat, alt);
   const focus = ctx.focus && thingList.find((t) => t.th === ctx.focus);
-  return { head, text: pick.text, id: pick.id, left: Math.max(0, unseenAll - 1), con, gal: g, things: thingList, focus: focus || null };
+  // Build 285 (asked for: "Should be option to point here"): what this note is about, if the app can point at it
+  const own = pick.th && things.get(pick.th), about = own && own.key ? { label: own.label, key: own.key, words: own.words } : mentioned(sky, pick.text, here);
+  return { head, text: pick.text, id: pick.id, left: Math.max(0, unseenAll - 1), con, gal: g, things: thingList, focus: focus || null, about: about || null };
+}
+
+// ---- Build 285: which catalogue object a note is about, so "Show me" can point at it
+/** The catalogue object (not a planet) within 0.3° of a position, or null. */
+function catAt(sky, ra, dec) {
+  const v = vec(ra, dec); let best = null, bs = 0.3;
+  for (const o of sky.objects) { if (o.planet || o.twin || o.ra == null) continue; const s2 = sep(v, vec(o.ra, o.dec)); if (s2 < bs) { bs = s2; best = o.key; } }
+  return best;
+}
+let NAMES = null;
+/** The catalogue object a note names first (by label or common name), if it is within 40° of the view (planets: anywhere). */
+function mentioned(sky, text, here) {
+  if (!NAMES) {
+    NAMES = [];
+    for (const o of sky.objects) {
+      if (o.twin) continue;
+      for (const n of [o.label, o.name]) if (n && n.length >= 3 && !/^(Moon)$/.test(n)) NAMES.push({ n, o, re: new RegExp(`(^|[^A-Za-z0-9])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`) });
+    }
+  }
+  let best = null;
+  for (const x of NAMES) {
+    if (!text.includes(x.n)) continue;
+    const m = x.re.exec(text); if (!m) continue;
+    const i = m.index;
+    if (best && (i > best.i || (i === best.i && x.n.length <= best.n.length))) continue;
+    if (!x.o.planet && (x.o.ra == null || sep(here, vec(x.o.ra, x.o.dec)) > 40)) continue;
+    best = { i, n: x.n, o: x.o };
+  }
+  return best ? { label: best.n, key: best.o.key, words: null } : null;
 }
 
 // ---- Build 280: notes only true tonight

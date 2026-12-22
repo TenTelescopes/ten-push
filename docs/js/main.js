@@ -1640,11 +1640,14 @@ async function openHere(opt = {}) {
   const guess = !(pointing() && pointing().ready), f = r.focus;
   // Build 280: "Show me" points the arrows at it (catalogue things only, and not when it's already in view).
   const showKey = f && f.key && f.words !== 'in view' && objByKey(f.key) ? f.key : null;
+  // Build 285 (asked for: "Should be option to point here"): the note's own object, one tap to aim at it
+  const ab = !f && r.about && r.about.key && objByKey(r.about.key) && r.about.key !== state.target ? r.about : null;
   const name = f ? f.label.replace(/^the /, 'the ') : null;
   card.innerHTML = `<div class="small muted hhead">${esc(r.head)}</div><h3 style="margin:2px 0 8px">${f ? `About ${esc(cap1(name))}` : "What's here?"}</h3>
     ${f && f.words !== 'in view' && f.words !== 'all around you' ? `<p class="small muted" style="margin:-4px 0 6px">${esc(cap1(f.words))} of where you're pointing.</p>` : ''}
     <p class="htext">${esc(f && f.words && r.text.toLowerCase().startsWith(f.words.toLowerCase() + ' is ') ? r.text.replace(/^[^.]*?\. /, '') : r.text)}</p>
     ${guess && state.mode !== 'compass' && sensors && sensors.fresh() ? `<p class="small muted">Not aligned yet, so “here” is the phone compass's rough idea of where the ${pointer()} points.</p>` : ''}
+    ${ab ? `<div class="btnrow" style="margin-bottom:6px"><button id="wh-point" class="wide">Show me ${esc(ab.label)}</button></div>` : ''}
     <div class="btnrow">${f
       ? `<button id="wh-more" class="primary">More about ${esc(name.length > 22 ? 'this' : name)}</button>${showKey ? '<button id="wh-show">Show me</button>' : ''}<button id="wh-back">Back to the list</button>`
       : `<button id="wh-more" class="primary">More about here</button><button id="wh-near">What's nearby</button>`}<button id="wh-close">Close</button></div>
@@ -1652,6 +1655,7 @@ async function openHere(opt = {}) {
   $('#wh-more').onclick = () => openHere(opt); $('#wh-close').onclick = closeDlg;
   if ($('#wh-near')) $('#wh-near').onclick = () => openNearby();
   if ($('#wh-back')) $('#wh-back').onclick = () => openNearby();
+  if ($('#wh-point')) $('#wh-point').onclick = () => { state.target = ab.key; save(); closeDlg(); showTab('push'); renderPush(); toast(`Follow the arrows to ${ab.label}`); nlog('whats-here-show', { key: ab.key, from: 'note' }); };
   if ($('#wh-show')) $('#wh-show').onclick = () => { state.target = showKey; save(); closeDlg(); showTab('push'); renderPush(); toast(`Follow the arrows to ${name}`); nlog('whats-here-show', { key: showKey }); };
 }
 /** Build 280: everything with notes in and around the view, nearest first; tap one for its notes. */

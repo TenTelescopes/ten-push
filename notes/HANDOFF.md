@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 285 · Dec 22 (after 1.2 went to review) — What's here?: "Show me" for the note's own object
+
+- Asked for (screenshot of a Double Double note): "Should be option to point here". The main card now has "Show me <name>" when the note is about something the app can aim at: the note's own catalogue object or planet; for notes tied to a position (extra stars like "Double Double"), the catalogue object within 0.3° (`catAt`: Double Double → Epsilon 1 Lyr); otherwise the first catalogue object or planet the note names, if within 40° of the view (`mentioned`; the Moon is left out, too many notes say "full Moon"). Hidden when it is already the target. Tap: sets the target, closes the card, "Follow the arrows to …"; night log `whats-here-show` with `from: 'note'`.
+- Checked: around Vega 27 of 40 notes offered it, Capella 9/25 (Capella, Heavenly G, M37), Jupiter 13/15. Browser: Vega → "Show me Vega" → target Vega, no errors.
+
 ## Build 284 · Dec 22 (still App Store version 1.2) — "Preview crop", saying what gets saved
 
 - Asked for: "Or maybe we should say crop of preview or zoom preview so that they don't think we're cropping their final image". The group is now "Preview crop"; each description ends with what is saved: Full frame and Centre 1:1 → "Photos and stacks: the full picture"; Centre → "Photos: still the full picture. Stacks: just this middle part, at more detail (good for a planet or a small target)" (that is what the code does: `plug.snap()` has no crop, stacks use `crop: st.mag ? 0.15 : 1`).
