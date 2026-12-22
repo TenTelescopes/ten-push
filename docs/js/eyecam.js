@@ -12,7 +12,7 @@
 // Needs the iPhone app, or (Build 271) Chrome on Android through docs/js/webcam.js: a web page cannot set an iPhone
 // camera's focus or exposure, but Chrome on Android can, where the phone allows it.
 
-import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure } from './eyestack.js';
+import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure, skyPath, pathCross, toPicture, orientFrom, steadyDrift } from './eyestack.js';
 // Build 269 (asked for: "cap the exposure times at 1 second, but for the moon and planets we need to be able to do
 // shorter exposures", "align and stack exposures … Maximum of 5 minutes of 1 second exposures. Continuously stacking …
 // a modestly corrected preview … Progress bar and current focus and exposure settings as well").
@@ -71,26 +71,27 @@ export async function renderEyecam(el, ctx) {
   const light = ctx.sunAlt != null && ctx.sunAlt > -6;      // daylight or twilight: detail far away for the autofocus to see
   el.innerHTML = `${ctx.back}<h2>Eyepiece camera</h2>
     <p class="small muted" style="margin:2px 0 8px">Hold or clamp the phone with its camera where your eye goes at the eyepiece${ctx.target ? `, with ${ctx.target} in view` : ''}. A phone clamp for the eyepiece makes this much easier.</p>
-    <div class="ecview"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div></div>
-    <div class="seg" id="ec-lens" role="group" aria-label="Lens"></div>
-    <div class="btnrow"><button id="ec-mag" class="${st.mag ? 'on' : ''}" aria-pressed="${st.mag}">${st.mag ? 'Whole picture' : 'Magnify the middle'}</button></div>
-    <${light ? 'div' : 'details'} class="card" id="ec-infc">${light ? '<b>Find infinity for this lens</b>' : '<summary><b>Infinity for this lens</b> <span class="muted small" id="ec-infs"></span></summary>'}
-      <p class="small" style="margin:4px 0">${light ? 'Good light for it now. ' : 'Best done in daylight or twilight, when the camera can see detail far away. '}Without the telescope, point the phone at something far away: a building, treetops or a hill at least a few hundred metres off, not open sky. The camera focuses on it and the app keeps that as this lens's infinity, its starting focus at night.</p>
-      <div class="btnrow"><button id="ec-inf" class="${light ? 'primary' : ''}">Find infinity now</button><button id="ec-infhere">Use the current focus</button></div>
-      <p class="muted small" id="ec-infv" style="margin:4px 0 0"></p>
-    </${light ? 'div' : 'details'}>
-    <div class="card">
-      <b>Focus</b> <span class="muted small" id="ec-fval"></span>
-      <div class="ecrow"><button id="ec-fm" class="mini" aria-label="Focus nearer">−</button><input id="ec-focus" type="range" min="0" max="1" step="0.001" aria-label="Focus, near to far"><button id="ec-fp" class="mini" aria-label="Focus farther">+</button></div>
-      <div class="btnrow"><button id="ec-af">Let the camera try</button><button id="ec-goinf">Back to infinity</button></div>
-      <p class="muted small" style="margin:4px 0 0">Start with "Let the camera try", then nudge with − and + while the middle is magnified, until the sharpness number is highest. Or lock the phone's focus and turn the telescope's focuser instead.</p>
+    <div class="ecstage">
+      <div class="ecview" id="ec-view"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div>
+        <div class="ecfsbar"><button id="ec-fs11" class="mini" aria-pressed="false">1:1</button><button id="ec-fsx" class="mini" aria-label="Leave full screen">✕</button></div>
+        <div class="ecread" id="ec-read"></div></div>
+      <div class="ecside">
+        <div class="seg ecvert" id="ec-lens" role="group" aria-label="Lens"></div>
+        <button id="ec-mag" class="${st.mag ? 'on' : ''}" aria-pressed="${st.mag}">${st.mag ? 'Whole' : 'Middle'}</button>
+        <button id="ec-11" aria-pressed="false" title="One camera pixel to one screen pixel">1:1</button>
+        <button id="ec-fs" title="Full screen">Full<br>screen</button>
+      </div>
     </div>
-    <div class="card">
-      <b>Exposure</b> <span class="muted small" id="ec-tval"></span>
+    <div class="ecstrip">
+      <div class="ecrow"><button id="ec-fm" class="mini" aria-label="Focus nearer">−</button><input id="ec-focus" type="range" min="0" max="1" step="0.001" aria-label="Focus, near to far"><button id="ec-fp" class="mini" aria-label="Focus farther">+</button></div>
+      <div class="ecrow ecsmall"><span class="muted small" id="ec-fval" style="flex:1"></span><button id="ec-af" class="mini2">Auto</button><button id="ec-goinf" class="mini2">∞</button></div>
+    </div>
+    <div class="ecstrip">
+      <div class="ecrow ecsmall"><b class="small">Exposure</b> <span class="muted small" id="ec-tval" style="flex:1"></span></div>
       <div class="seg" id="ec-pre">${PRESETS.map((p) => `<button data-pre="${p.id}">${p.name}</button>`).join('')}</div>
       <label class="row"><span>Shutter</span><input id="ec-t" type="range" min="0" max="1" step="0.001" aria-label="Shutter time"></label>
       <label class="row"><span>ISO</span><input id="ec-iso" type="range" min="0" max="1" step="0.001" aria-label="ISO"></label>
-      <p class="muted small" style="margin:4px 0 0">Or tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out.</p>
+      <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on "Middle" or 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
     </div>
     <div class="card" id="ec-stackc">
       <b>Many shots</b>
@@ -111,12 +112,17 @@ export async function renderEyecam(el, ctx) {
       <p class="muted small" style="margin:4px 0 0">The Earth's turning carries the target across the view, and your telescope doesn't follow it. So before you start, watch the arrow on the picture: it shows which way the target drifts. The dashed box is the part of the picture that stays in view for the whole run at the length you've picked: push the telescope so the target sits inside the box, just in from the edge it's coming from, and it drifts across the middle while the run goes on. You can change the exposure while it runs; each frame or photo takes what's set then.</p>
       <p class="muted small" id="ec-modehelp" style="margin:4px 0 0"></p>
     </div>
+    <${light ? 'div' : 'details'} class="card" id="ec-infc">${light ? '<b>Find infinity for this lens</b>' : '<summary><b>Infinity for this lens</b> <span class="muted small" id="ec-infs"></span></summary>'}
+      <p class="small" style="margin:4px 0">${light ? 'Good light for it now. ' : 'Best done in daylight or twilight, when the camera can see detail far away. '}Without the telescope, point the phone at something far away: a building, treetops or a hill at least a few hundred metres off, not open sky. The camera focuses on it and the app keeps that as this lens's infinity, its starting focus at night.</p>
+      <div class="btnrow"><button id="ec-inf" class="${light ? 'primary' : ''}">Find infinity now</button><button id="ec-infhere">Use the current focus</button></div>
+      <p class="muted small" id="ec-infv" style="margin:4px 0 0"></p>
+    </${light ? 'div' : 'details'}>
     <div class="actionbar"><button id="ec-snap" class="primary wide">Take photo</button><button id="ec-timer">${st.timer ? `${st.timer} s delay` : 'No delay'}</button></div>
     <p id="ec-msg" class="small muted" aria-live="polite"></p>`;
   ctx.bindBack(el);
   const $ = (s) => el.querySelector(s), msg = (t) => { $('#ec-msg').textContent = t; };
   let info = null, lenses = [], busy = false;
-  closeEyecam();
+  closeEyecam(); document.body.classList.remove('ecfullon');
   const me = { stop: false, plug }; live = me;
   const withTime = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`the camera did not answer (${what})`)), ms))]);
 
@@ -167,43 +173,111 @@ export async function renderEyecam(el, ctx) {
 
   // live view: grey preview frames, whole or the magnified middle, with a sharpness number
   const cv = $('#ec-cv'), g = cv.getContext('2d'); let best = 0, lastPos = null;
-  // ---- drift (Build 269): measured from live frames about a second apart; else estimated from the optics
-  let drift = null, prevD = null; const vs = [];
+  // ---- drift (Build 269; from the sky since Build 273)
+  // The shape and length of the target's path come from the sky (ctx.skyAt gives its alt/az at any moment): nearly
+  // straight near the celestial equator, curved and slower near the pole. Live frames about a second apart only settle
+  // how the picture is turned and how many pixels a radian of sky is, and only once their motion is steady and close
+  // to the sky's own speed: a hand-held phone's wobble is neither, so it draws nothing.
+  const R2 = Math.PI / 180;
+  let orient = null, lin = null, unsteady = false, skyC = null, picC = null; const vs = [];
   const optics = () => { const o = ctx.optics || {}; return driftAcross({ scopeFl: o.scopeFl, epFl: o.epFl, afov: o.afov, lensFov: info && info.fieldOfView, crop: st.mag ? 0.15 : 1, dec: ctx.targetDec ?? 0 }); };
   const seriesLen = () => (st.count || 10) * ((info ? info.exposure : 0.1) + (st.gap || 0) + SAVE_S) - (st.gap || 0);
   const lenNow = () => (st.series ? seriesLen() : st.len || 60);
+  /** Seconds for the target to cross the view along its real path (null: over an hour), refreshed every 10 s. */
+  const skyCross = () => {
+    const est = optics(); if (!ctx.skyAt || !est) return undefined;
+    if (!skyC || Date.now() - skyC.at > 10000 || skyC.field !== est.field) {
+      try { skyC = { at: Date.now(), field: est.field, cross: pathCross(skyPath(ctx.skyAt, Date.now(), 3600, 120), est.field * R2) }; } catch (e) { return undefined; }
+    }
+    return skyC.cross;
+  };
+  /** The path in picture pixels for L seconds from now ([[dx, dy], …]), or null before the picture's turn is known. */
+  const picPath = (w, h, L) => {
+    if (orient && orient.w === w && orient.h === h) {
+      if (!picC || Date.now() - picC.at > 5000 || picC.L !== L || picC.o !== orient) {
+        try { const pts = skyPath(ctx.skyAt, Date.now(), Math.max(1, L), 24); picC = { at: Date.now(), L, o: orient, D: toPicture(pts, orient) }; } catch (e) { return null; }
+      }
+      return picC.D;
+    }
+    if (lin && lin.w === w && lin.h === h) return Array.from({ length: 25 }, (_, i) => [(lin.vx * L * i) / 24, (lin.vy * L * i) / 24]);
+    return null;
+  };
+  const boxOf = (D, w, h) => {
+    let a = 0, b = 0, c = 0, d = 0; for (const [x, y] of D) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    return { x0: Math.max(0, -a), x1: Math.min(w, w - b), y0: Math.max(0, -c), y1: Math.min(h, h - d), mx: (a + b) / 2, my: (c + d) / 2 };
+  };
   const showDrift = () => {
-    const est = optics(), cross = drift ? drift.cross : est ? est.seconds : null;
+    const est = optics(), sc = skyCross(), fromSky = sc !== undefined;
+    const cross = fromSky ? (sc == null ? 3600 : sc) : lin ? lin.cross : est ? est.seconds : null;
     if (!cross) { $('#ec-drift').textContent = ''; $('#ec-uselen').classList.add('hidden'); return; }
     const rec = Math.max(5, Math.min(300, Math.round(0.66 * cross)));
-    $('#ec-drift').innerHTML = `The target crosses the view in about <b>${mmss(cross)}</b> ${drift ? '(measured from the picture)' : `(worked out from your ${ctx.optics ? `${Math.round(est.mag)}× view` : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`}. ${st.series ? 'Keep the whole run under' : 'Best stack: up to'} <b>${mmss(rec)}</b>, two-thirds of that${cross * 0.66 > 300 ? ', and 5 minutes at most' : ''}.`;
-    if (drift) { const L = lenNow(); if (Math.abs(drift.vx * L) >= drift.w || Math.abs(drift.vy * L) >= drift.h) $('#ec-drift').innerHTML += ` <b>At ${mmss(L)} the target drifts right out of the view: nothing would stay in every frame.</b> Pick a shorter stack, or nudge the telescope back during it.`; }
+    const how = fromSky ? `(worked out from ${ctx.target || 'the target'}'s path across your sky in your ${Math.round(est.mag)}× view)` : lin ? '(measured from the picture)' : `(worked out from your ${ctx.optics ? `${Math.round(est.mag)}× view` : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`;
+    let h = `${sc === null ? `The target takes <b>over an hour</b> to cross the view ${how}.` : `The target crosses the view in about <b>${mmss(cross)}</b> ${how}.`} ${st.series ? 'Keep the whole run under' : 'Best stack: up to'} <b>${mmss(rec)}</b>, two-thirds of that${cross * 0.66 > 300 ? ', and 5 minutes at most' : ''}.`;
+    const w = cv.width, hh = cv.height, D = picPath(w, hh, lenNow());
+    if (D) { const B = boxOf(D, w, hh); if (B.x1 <= B.x0 || B.y1 <= B.y0) h += ` <b>At ${mmss(lenNow())} the target drifts right out of the view: nothing would stay in every frame.</b> Pick a shorter run, or nudge the telescope back during it.`; }
+    const still = 'Avoid shaking or vibration: let go of the telescope and the phone, and give it a few seconds to settle (footsteps, a breeze or the phone\'s own buzz can shake it too).';
+    if (!orient && !lin) h += unsteady ? ` <b>The picture is shaking.</b> ${still} The app watches the picture drift to see which way the camera is turned, and that only works when the sky is the only thing moving.`
+      : ` ${still} The app is watching the picture drift to see which way the camera is turned${fromSky ? '; until then, the small circle shows the path with overhead at the top' : ''}.`;
+    $('#ec-drift').innerHTML = h;
     const u = $('#ec-uselen'); u.textContent = `Use ${mmss(rec)}`; u.classList.toggle('hidden', !!st.series || rec === lenNow()); u.onclick = () => { st.len = rec; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', +x.dataset.len === rec)); showLen(); showDrift(); };
     showLen();
   };
   const showLen = () => { const l = lenNow(); $('#ec-lennow').textContent = st.series ? `About ${mmss(Math.max(1, l))} for all of them at the current exposure.` : STACK_LENGTHS.includes(l) ? '' : `Stack length: ${mmss(l)}`; };
+  // The sky moves the picture slowly (a fraction of a pixel a second at the live view's size), so each frame is compared
+  // with one about 4 s earlier: a shift four times bigger than a second's, the measuring error the same.
+  const hist = [];
   const measureDrift = (px, w, h) => {
-    const now = performance.now(), p = prep(px, w, h, 1, 128);
-    if (prevD && prevD.w === w && prevD.h === h && now - prevD.t > 700) {
-      const s = phaseShift(prevD.a, p.a, 128), dt = (now - prevD.t) / 1000;
-      if (s.peak > 25) { vs.push([(s.dx * p.k) / dt, (s.dy * p.k) / dt]); if (vs.length > 5) vs.shift(); }
-      prevD = { a: p.a, t: now, w, h };
-      if (vs.length >= 3) {
-        const med = (k) => [...vs].map((v) => v[k]).sort((a, b) => a - b)[vs.length >> 1], vx = med(0), vy = med(1), c = crossTime(vx, vy, w, h);
-        drift = c ? { vx, vy, cross: c, w, h } : null; showDrift();
-      }
-    } else if (!prevD || prevD.w !== w || now - prevD.t > 700) prevD = { a: p.a, t: now, w, h };
+    const now = performance.now();
+    if (hist.length && (hist[hist.length - 1].w !== w || hist[hist.length - 1].h !== h)) hist.length = 0;
+    if (hist.length && now - hist[hist.length - 1].t < 900) return;
+    const p = prep(px, w, h, 1, 128), ref = hist.find((q) => now - q.t >= 3500 && now - q.t <= 6000) || (hist.length && now - hist[0].t >= 1800 ? hist[0] : null);
+    hist.push({ a: p.a, t: now, w, h }); while (hist.length && now - hist[0].t > 6500) hist.shift();
+    if (!ref) return;
+    const sh = phaseShift(ref.a, p.a, 128), dt = (now - ref.t) / 1000;
+    if (sh.peak > 25) { vs.push([(sh.dx * p.k) / dt, (sh.dy * p.k) / dt]); if (vs.length > 6) vs.shift(); } else vs.length = 0;
+    const was = [orient, lin, unsteady], sd = steadyDrift(vs), est = optics();
+    orient = null; lin = null; unsteady = vs.length >= 4 && !sd;
+    if (sd && ctx.skyAt) {
+      try {
+        const o = orientFrom(sd.vx, sd.vy, skyPath(ctx.skyAt, Date.now(), 60, 12), !!ctx.mirrored), kOpt = est && est.pxPerRad(Math.min(w, h));
+        if (kOpt && (o.k / kOpt < 0.4 || o.k / kOpt > 2.5)) unsteady = true;     // not the sky's speed: a hand or a shake, not the Earth
+        else orient = { ...o, w, h };
+      } catch (e) { /* no path: leave it */ }
+    } else if (sd) { const c = crossTime(sd.vx, sd.vy, w, h); if (c) lin = { ...sd, cross: c, w, h }; }
+    if (was[0] !== orient || was[1] !== lin || was[2] !== unsteady) showDrift();
   };
-  /** The arrow (drift direction) and the dashed box (stays in every frame for the chosen length), over the live view. */
+  /** Over the live view: the target's path for the chosen length from a start dot (where to put the target) to an arrow,
+   *  and the dashed box (what stays in every frame); or, before the picture's turn is known, a small circle showing the
+   *  path as it runs in the sky, overhead at the top. */
   const overlay = (w, h) => {
-    if (!drift || drift.w !== w || drift.h !== h) return;
-    // what is in view now and still in view after L seconds of drift D: p and p + D both inside the picture
-    const L = lenNow(), Dx = drift.vx * L, Dy = drift.vy * L, x0 = Math.max(0, -Dx), x1 = Math.min(w, w - Dx), y0 = Math.max(0, -Dy), y1 = Math.min(h, h - Dy);
-    g.save(); g.lineWidth = Math.max(2, w / 160); g.strokeStyle = 'rgba(255,210,90,0.9)'; g.fillStyle = 'rgba(255,210,90,0.9)';
-    if (x1 > x0 && y1 > y0) { g.setLineDash([w / 40, w / 60]); g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]); }
-    const v = Math.hypot(drift.vx, drift.vy), ux = drift.vx / v, uy = drift.vy / v, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.18;
-    g.beginPath(); g.moveTo(cx - ux * R, cy - uy * R); g.lineTo(cx + ux * R, cy + uy * R); g.stroke();
-    const a = Math.atan2(uy, ux), hd = R * 0.3; g.beginPath(); g.moveTo(cx + ux * R, cy + uy * R); g.lineTo(cx + ux * R - hd * Math.cos(a - 0.45), cy + uy * R - hd * Math.sin(a - 0.45)); g.lineTo(cx + ux * R - hd * Math.cos(a + 0.45), cy + uy * R - hd * Math.sin(a + 0.45)); g.closePath(); g.fill();
+    const L = lenNow(), D = picPath(w, h, L), lw = Math.max(2, w / 160);
+    g.save(); g.lineWidth = lw; g.strokeStyle = 'rgba(255,210,90,0.9)'; g.fillStyle = 'rgba(255,210,90,0.9)'; g.lineJoin = 'round'; g.lineCap = 'round';
+    if (D) {
+      const B = boxOf(D, w, h), x0 = w / 2 - B.mx, y0 = h / 2 - B.my;
+      if (B.x1 > B.x0 && B.y1 > B.y0) { g.setLineDash([w / 40, w / 60]); g.strokeRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0); g.setLineDash([]); }
+      g.beginPath(); D.forEach(([x, y], i) => (i ? g.lineTo(x0 + x, y0 + y) : g.moveTo(x0 + x, y0 + y))); g.stroke();
+      g.beginPath(); g.arc(x0, y0, lw * 2.2, 0, 2 * Math.PI); g.fill();
+      const [ax, ay] = D[D.length - 1], [bx, by] = D[D.length - 3] || D[0], a = Math.atan2(ay - by, ax - bx), hd = Math.max(lw * 5, Math.min(w, h) * 0.04), ex = x0 + ax, ey = y0 + ay;
+      if (Math.hypot(ax, ay) > hd * 0.5) { g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - hd * Math.cos(a - 0.45), ey - hd * Math.sin(a - 0.45)); g.lineTo(ex - hd * Math.cos(a + 0.45), ey - hd * Math.sin(a + 0.45)); g.closePath(); g.fill(); }
+    } else if (ctx.skyAt) {
+      // the inset: the eyepiece's circle of sky, the path over the run (bold) and three times as long (faint)
+      try {
+        const est = optics(), s = Math.min(w, h) * 0.32, m = s * 0.08, cx = w - s / 2 - m, cy = s / 2 + m, r = s / 2;
+        // faint: the path from half an hour before to half an hour after (the bend near the pole shows); bold: the run
+        const now = Date.now(), P3 = skyPath(ctx.skyAt, now - 1800e3, 3600, 72, now), PB = skyPath(ctx.skyAt, now, Math.max(1, L), 12, now), ex = (q) => [q.x, -q.y];
+        let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const q of PB) { const [x, y] = ex(q); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+        const k = est ? r / ((est.field * R2) / 2) : (0.8 * r) / Math.max(1e-9, Math.hypot(b - a, d - c) / 2), mx = (a + b) / 2, my = (c + d) / 2;
+        g.fillStyle = 'rgba(10,14,30,0.72)'; g.beginPath(); g.arc(cx, cy, r, 0, 2 * Math.PI); g.fill();
+        g.strokeStyle = 'rgba(255,210,90,0.45)'; g.lineWidth = Math.max(1, lw / 2); g.stroke(); g.clip();
+        const pt = (q) => { const [x, y] = ex(q); return [cx + k * (x - mx), cy + k * (y - my)]; };
+        g.lineWidth = lw; g.strokeStyle = 'rgba(255,210,90,0.35)'; g.beginPath(); P3.forEach((q, i) => { const [x, y] = pt(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+        g.strokeStyle = 'rgba(255,210,90,0.95)'; g.fillStyle = 'rgba(255,210,90,0.95)'; g.beginPath(); PB.forEach((q, i) => { const [x, y] = pt(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+        const [sx, sy] = pt(PB[0]); g.beginPath(); g.arc(sx, sy, lw * 1.8, 0, 2 * Math.PI); g.fill();
+        g.restore(); g.save();
+        g.fillStyle = 'rgba(255,230,170,0.95)'; g.font = `${Math.round(s * 0.11)}px system-ui, sans-serif`; g.textAlign = 'center';
+        g.fillText('↑ overhead', cx, cy - r * 0.68); g.fillText('in the sky', cx, cy + r * 0.82);
+      } catch (e) { /* no sky: nothing to show */ }
+    }
     g.restore();
   };
   const paint = (f) => {
@@ -255,18 +329,65 @@ export async function renderEyecam(el, ctx) {
   };
   cv.addEventListener('click', (e) => {
     if (stacking) { msg('Tap to meter before you start. While it runs, use the shutter and ISO sliders or a preset.'); return; }
+    if (one) { msg('Tap to meter in the normal view (leave 1:1 first).'); return; }
     if (!info || busy) return;
-    const b = cv.getBoundingClientRect();
-    meter(((e.clientX - b.left) * cv.width) / b.width, ((e.clientY - b.top) * cv.height) / b.height);
+    // the picture is fitted inside the canvas box (letterboxed in full screen): find the tapped picture pixel
+    const b = cv.getBoundingClientRect(), k = Math.min(b.width / cv.width, b.height / cv.height), ox = b.left + (b.width - cv.width * k) / 2, oy = b.top + (b.height - cv.height * k) / 2;
+    const x = (e.clientX - ox) / k, y = (e.clientY - oy) / k; if (x < 0 || y < 0 || x > cv.width || y > cv.height) return;
+    meter(x, y);
   });
+  // ---- views (Build 273; asked for: "the preview should be smaller with the controls arrayed around it. user can go
+  // full screen or even 1:1 if they want to see more detail"). Full screen: the preview fills the phone. 1:1: one
+  // camera pixel to one screen pixel, in colour: the middle of the camera's picture, as much of it as fits.
+  const view = $('#ec-view'), dpr = () => window.devicePixelRatio || 1;
+  let full = false, one = false, buf = null;          // buf: the camera picture's size (in the preview's orientation)
+  const crop11 = () => {
+    if (!buf) return 1;
+    const r = view.getBoundingClientRect();
+    return Math.min(1, (r.width * dpr()) / buf.w, (r.height * dpr()) / buf.h);
+  };
+  const showViews = () => {
+    view.classList.toggle('ecfull', full); view.classList.toggle('ec11', one); document.body.classList.toggle('ecfullon', full);
+    ['#ec-11', '#ec-fs11'].forEach((q) => { $(q).classList.toggle('on', one); $(q).setAttribute('aria-pressed', one); });
+    $('#ec-fs').classList.toggle('on', full);
+    if (!one) { cv.style.width = ''; cv.style.height = ''; view.style.height = ''; }
+    showRead();
+  };
+  const showRead = () => { $('#ec-read').textContent = info ? `${fmtT(info.exposure)} · ISO ${Math.round(info.iso)} · focus ${(+$('#ec-focus').value).toFixed(3)}${one ? ' · 1:1' : ''}` : ''; };
+  const setOne = (on) => {
+    if (stacking) return;
+    if (on && !one && !full) view.style.height = `${view.getBoundingClientRect().height}px`;   // keep the box the same size
+    one = on; best = 0; showViews();
+  };
+  $('#ec-11').onclick = () => setOne(!one); $('#ec-fs11').onclick = () => setOne(!one);
+  $('#ec-fs').onclick = () => { full = true; showViews(); };
+  $('#ec-fsx').onclick = () => { full = false; if (one) view.style.height = ''; one = false; showViews(); };
+  const paintRGB = (f) => {
+    const bin = atob(f.data), n = f.width * f.height;
+    if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
+    const img = g.createImageData(f.width, f.height), gr = new Uint8ClampedArray(n);
+    for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) { const r = bin.charCodeAt(k), gg = bin.charCodeAt(k + 1), b = bin.charCodeAt(k + 2); img.data[j] = r; img.data[j + 1] = gg; img.data[j + 2] = b; img.data[j + 3] = 255; gr[i] = (r * 54 + gg * 183 + b * 19) >> 8; }
+    g.putImageData(img, 0, 0);
+    cv.style.width = `${f.width / dpr()}px`; cv.style.height = `${f.height / dpr()}px`;
+    return gr;
+  };
   const loop = async () => {
     while (!me.stop) {
       if (busy || !info) { await new Promise((r) => setTimeout(r, 200)); continue; }
       try {
-        const f = await withTime(plug.frame({ crop: st.mag ? 0.15 : 1 }), 4000 + 1000 * (info.exposure || 0), 'frame');
-        if (me.stop) break;
+        if (one) {
+          const c = crop11(), f = await withTime(plug.rgbFrame({ crop: c, max: 2048 }), 4000 + 2000 * (info.exposure || 0), 'colour frame');
+          if (me.stop) break; if (!one) continue;
+          const gr = paintRGB(f), sh = sharpness(gr, f.width, f.height); best = Math.max(best, sh);
+          $('#ec-sharp').textContent = `1:1 · sharpness ${Math.round(sh)}${best > sh * 1.05 ? ` · best so far ${Math.round(best)}` : ''}`; showRead();
+          continue;
+        }
+        const crop = st.mag ? 0.15 : 1, f = await withTime(plug.frame({ crop }), 4000 + 1000 * (info.exposure || 0), 'frame');
+        if (me.stop) break; if (one) continue;
+        // the camera picture's size, from how much this frame was shrunk (block) and cropped
+        buf = { w: (f.width * (f.block || 1)) / (f.crop || crop), h: (f.height * (f.block || 1)) / (f.crop || crop) };
         const px = paint(f);
-        measureDrift(px, f.width, f.height); overlay(f.width, f.height); drawSpot(f.width, f.height);
+        measureDrift(px, f.width, f.height); overlay(f.width, f.height); drawSpot(f.width, f.height); showRead();
         if (st.mag) {
           if (lastPos !== f.lensPosition) { lastPos = f.lensPosition; }
           const sh = sharpness(px, f.width, f.height); best = Math.max(best, sh);
@@ -276,7 +397,7 @@ export async function renderEyecam(el, ctx) {
     }
   };
 
-  $('#ec-mag').onclick = () => { st.mag = !st.mag; best = 0; spot = null; save(); const b = $('#ec-mag'); b.classList.toggle('on', st.mag); b.setAttribute('aria-pressed', st.mag); b.textContent = st.mag ? 'Whole picture' : 'Magnify the middle'; };
+  $('#ec-mag').onclick = () => { st.mag = !st.mag; best = 0; spot = null; save(); const b = $('#ec-mag'); b.classList.toggle('on', st.mag); b.setAttribute('aria-pressed', st.mag); b.textContent = st.mag ? 'Whole' : 'Middle'; };
   $('#ec-focus').onchange = (e) => setFocus(+e.target.value).catch((x) => msg(x.message || String(x)));
   $('#ec-fm').onclick = () => setFocus(+$('#ec-focus').value - 0.005).catch((x) => msg(x.message || String(x)));
   $('#ec-fp').onclick = () => setFocus(+$('#ec-focus').value + 0.005).catch((x) => msg(x.message || String(x)));
@@ -316,7 +437,7 @@ export async function renderEyecam(el, ctx) {
   const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-mag, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-snap, #ec-len button, #ec-mode button, #ec-count button, #ec-gap button').forEach((b) => { b.disabled = on; }); };
   const settingsLine = () => { const l = lenses.find((x) => x.id === info.lens), wide = lenses.find((x) => x.kind === 'wide'); return `${l ? lensLabel(l, wide) : ''} lens · focus ${(+$('#ec-focus').value).toFixed(3)} · ${fmtT(info.exposure)} · ISO ${Math.round(info.iso)}${st.mag ? ' · middle only' : ''}`; };
   el.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { st.len = +b.dataset.len; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
-  $('#ec-mag').addEventListener('click', () => { drift = null; prevD = null; vs.length = 0; showDrift(); });   // a different view: measure again
+  $('#ec-mag').addEventListener('click', () => { orient = null; lin = null; unsteady = false; picC = null; vs.length = 0; hist.length = 0; showDrift(); });   // a different view: measure again
   const showMode = () => {
     el.querySelectorAll('[data-mode]').forEach((x) => { const on = (x.dataset.mode === 'series') === !!st.series; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     $('#ec-stackopts').classList.toggle('hidden', !!st.series); $('#ec-seropts').classList.toggle('hidden', !st.series);
@@ -350,6 +471,7 @@ export async function renderEyecam(el, ctx) {
   };
   $('#ec-stack').onclick = async () => {
     if (stacking) { stacking.stop = true; return; }
+    if (one) { one = false; showViews(); }
     if (busy || !info) return;
     if (st.series) return runSeries();
     const len = Math.min(300, lenNow()), run = stacking = { stop: false }; busy = true; lockControls(true);

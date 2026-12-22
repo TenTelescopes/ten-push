@@ -6829,10 +6829,12 @@ function renderEyecamTab() {
   state.eyecam = state.eyecam || {};
   const o = state.target ? sky.objects.find((x) => x.key === state.target) : null;
   // Build 269: the optics and the target's declination, for how long the target takes to drift across
-  let dec = null; try { dec = o ? (o.planet ? sky.raDecJ2000(o.id).dec : o.dec ?? null) : null; } catch (e) { /* unknown: assume the fastest drift */ }
+  let dec = null, ra = null; try { if (o) { const c = o.planet ? sky.raDecJ2000(o.id) : o; dec = c.dec ?? null; ra = c.ra ?? null; } } catch (e) { /* unknown: assume the fastest drift */ }
+  // Build 273: the target's path through the sky (alt/az over time) and whether the picture is mirrored (a diagonal)
+  const pr = profile(), skyAt = ra != null && dec != null ? (d) => sky.altAzRaDec(ra, dec, d) : null, mirrored = !!(lensView(pr) && pr.diagonal);
   const ep = eyepiece();
   renderEyecam($('#tab-eyecam'), { plug: eyecamPlug(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null, sunAlt: sky.sunAlt(),
-    targetDec: dec, optics: { scopeFl: profile().fl, epFl: ep && ep.fl, afov: (ep && ep.afov) || 62 } });
+    targetDec: dec, skyAt, mirrored, optics: { scopeFl: pr.fl, epFl: ep && ep.fl, afov: (ep && ep.afov) || 62 } });
 }
 function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.close(); skyCam = null; }
 // In the iPhone app the camera goes through the native plug-in, which can set the exposure; on the web it is the browser's camera.

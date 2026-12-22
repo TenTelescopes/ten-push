@@ -129,7 +129,7 @@ export function makeWebCam() {
       await freshFrame();
       const { w, h, d } = grab(a.crop, 480), px = new Uint8Array(w * h);
       for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = Math.round(0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2]);
-      return { width: w, height: h, bits: 8, lensPosition: pos, exposure: t, iso, data: b64(px) };
+      return { width: w, height: h, bits: 8, block: video.videoWidth * Math.min(1, Math.max(0.05, a.crop || 1)) / w, crop: Math.min(1, Math.max(0.05, a.crop || 1)), lensPosition: pos, exposure: t, iso, data: b64(px) };
     },
     async rgbFrame(a = {}) {
       await freshFrame();

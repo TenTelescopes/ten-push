@@ -93,9 +93,12 @@ export function sharpnessRGB(px, w, h, ch) {
 export function driftAcross({ scopeFl, epFl, afov, lensFov, crop = 1, dec = 0 }) {
   if (!(scopeFl > 0 && epFl > 0 && afov > 0)) return null;
   const mag = scopeFl / epFl, shortLens = lensFov ? (2 * Math.atan(0.75 * Math.tan((lensFov * Math.PI) / 360)) * 180) / Math.PI : afov;
-  const seen = (Math.min(afov, shortLens) / mag) * crop * 3600;           // arcseconds of sky across the view
-  const rate = 15.041 * Math.max(0.05, Math.cos((dec * Math.PI) / 180));  // arcseconds a second
-  return { seconds: seen / rate, mag, field: seen / 3600 };
+  // afocal: the phone's lens sees the eyepiece's apparent field one to one, so the picture's short side spans
+  // shortLens × crop apparent degrees; the eyepiece's circle may be smaller than that (Build 273)
+  const span = shortLens * crop, seen = (Math.min(afov, span) / mag) * 3600;   // arcseconds of sky across the view
+  const rate = 15.041 * Math.max(0.05, Math.cos((dec * Math.PI) / 180));        // arcseconds a second
+  // pxPerRad(shortSidePixels): picture pixels per radian of true sky
+  return { seconds: seen / rate, mag, field: seen / 3600, pxPerRad: (side) => (side / span) * mag * (180 / Math.PI) };
 }
 /** Seconds to cross a w×h view through the middle along the drift (vx, vy pixels a second), or null. */
 export function crossTime(vx, vy, w, h) {
@@ -220,4 +223,61 @@ export function nextExposure(t, iso, peak, lim, clippedBefore = false) {
   if (nt >= lim.maxT && ni >= lim.maxISO && k > 1) why = 'darkest';
   const same = Math.abs(nt - t) / t < 0.02 && Math.abs(ni - iso) / iso < 0.02;
   return { t: nt, iso: ni, done: same && !!why, why: why || 'more' };
+}
+
+// ---- the target's path from the sky (Build 273; asked for: "the arrow should be based on the alt az coordinates. if
+// it's close to the pole it will be quite curved and shorter distance so we need to represent that somehow")
+// The telescope stays put while the target follows its daily circle round the pole. Seen from where the telescope
+// points, that is a curve: nearly straight near the celestial equator, tightly bent near the pole, where it also
+// covers less sky in the same time. altAzAt(date) gives the target's {alt, az} in degrees (az from north through
+// east). The path is in the plane of the sky at the starting point: x to the right (increasing azimuth, as you face
+// the target), y up (towards overhead), in radians (gnomonic projection).
+const D2R = Math.PI / 180;
+const hvec = (c) => { const a = c.alt * D2R, z = c.az * D2R; return [Math.cos(a) * Math.sin(z), Math.cos(a) * Math.cos(z), Math.sin(a)]; };
+/** Points {t (s), x, y} for t = 0 … seconds after `now`, n + 1 of them, in the sky's plane at the moment `ref`. */
+export function skyPath(altAzAt, now, seconds, n = 24, ref = now) {
+  const c0 = altAzAt(new Date(ref)), v0 = hvec(c0), a = c0.alt * D2R, z = c0.az * D2R;
+  const right = [Math.cos(z), -Math.sin(z), 0], up = [-Math.sin(a) * Math.sin(z), -Math.sin(a) * Math.cos(z), Math.cos(a)];
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (seconds * i) / n, v = hvec(altAzAt(new Date(now + t * 1000))), d = v[0] * v0[0] + v[1] * v0[1] + v[2] * v0[2];
+    pts.push({ t, x: (v[0] * right[0] + v[1] * right[1] + v[2] * right[2]) / d, y: (v[0] * up[0] + v[1] * up[1] + v[2] * up[2]) / d });
+  }
+  return pts;
+}
+/** Seconds until the target is `field` radians from where it started (a field's width), or null if not within the path. */
+export function pathCross(pts, field) {
+  for (let i = 1; i < pts.length; i++) {
+    const d1 = Math.hypot(pts[i].x - pts[0].x, pts[i].y - pts[0].y);
+    if (d1 >= field) { const d0 = Math.hypot(pts[i - 1].x - pts[0].x, pts[i - 1].y - pts[0].y); return pts[i - 1].t + ((field - d0) / (d1 - d0)) * (pts[i].t - pts[i - 1].t); }
+  }
+  return null;
+}
+/**
+ * The sky path in picture pixels (y down), turned and scaled: mirror (a star diagonal flips the picture), theta (the
+ * camera's turn, radians) and k (pixels per radian). Returns [[dx, dy], …] from the start.
+ */
+export function toPicture(pts, { theta, k, mirror }) {
+  const c = Math.cos(theta), s = Math.sin(theta);
+  return pts.map((p) => { const a = (p.x - pts[0].x) * (mirror ? -1 : 1), b = -(p.y - pts[0].y); return [k * (a * c - b * s), k * (a * s + b * c)]; });
+}
+/**
+ * The camera's turn and scale from a measured drift (vx, vy pixels a second, picture y down) and the sky path's first
+ * step. Returns {theta, k, mirror}.
+ */
+export function orientFrom(vx, vy, pts, mirror) {
+  const dt = pts[1].t - pts[0].t, a = ((pts[1].x - pts[0].x) / dt) * (mirror ? -1 : 1), b = -(pts[1].y - pts[0].y) / dt;
+  return { theta: Math.atan2(vy, vx) - Math.atan2(b, a), k: Math.hypot(vx, vy) / Math.hypot(a, b), mirror };
+}
+/** Steady drift: every sample within 20° of the median direction and 35% of the median speed. */
+export function steadyDrift(vs) {
+  if (vs.length < 4) return null;
+  const med = (f) => vs.map(f).sort((p, q) => p - q)[vs.length >> 1], vx = med((v) => v[0]), vy = med((v) => v[1]), sp = Math.hypot(vx, vy);
+  if (!(sp > 0.05)) return null;
+  const ang = Math.atan2(vy, vx);
+  for (const v of vs) {
+    const s2 = Math.hypot(v[0], v[1]); let da = Math.abs(Math.atan2(v[1], v[0]) - ang); if (da > Math.PI) da = 2 * Math.PI - da;
+    if (da > 20 * D2R || Math.abs(s2 - sp) > 0.35 * sp) return null;
+  }
+  return { vx, vy };
 }
