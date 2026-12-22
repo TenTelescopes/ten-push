@@ -13,7 +13,7 @@ edit('ios/App/App/Info.plist', (s) => {
   // Build 239: set() also replaces an existing message, so wording changes reach projects that already have the key.
   const set = (key, xml) => s.includes(`<key>${key}</key>`) ? s.replace(new RegExp(`(<key>${key}</key>\\s*)<string>[^<]*</string>`), `$1${xml}`) : add(key, xml);
   s = add('NSMotionUsageDescription', '<string>Motion sensors measure where your telescope is pointing.</string>');
-  s = add('NSCameraUsageDescription', '<string>The camera finds stars to work out where your telescope is pointing, and scans game codes from other players\' phones.</string>');
+  s = add('NSCameraUsageDescription', '<string>The camera finds stars to work out where your telescope is pointing, takes photos through your telescope\'s eyepiece, and scans game codes from other players\' phones.</string>');
   s = add('NSPhotoLibraryAddUsageDescription', '<string>Saves your star-finder and eyepiece pictures to Photos. The app never reads your photos.</string>');
   // Build 239 (App Store prep): the old wording said the location never leaves the phone, but the cloud forecast sends it
   // (without anything that identifies you) to Open-Meteo, Environment Canada and Apple Weather.
