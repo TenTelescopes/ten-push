@@ -1531,3 +1531,5 @@ body.ecfullon { overflow: hidden; }
 .hitem { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 8px 10px; }
 .hitem .hname { font-weight: 600; }
 .hlnews, .list.hl > li { scroll-margin-top: 72px; }
+.ecside .eclab { text-align: center; margin: 2px 0 -2px; }
+.ecside .seg.ecvert > button { padding: 8px 4px; font-size: 14px; line-height: 1.15; }

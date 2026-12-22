@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 283 · Dec 22 (still App Store version 1.2) — eyepiece camera: one "Crop" choice, described
+
+- Asked for (screenshot of the side buttons): "Where it says middle I'm assuming this is some sort of crop control? Maybe we should actually use the word crop. We could say crop full frame, central area, centre one-to-one?", then "Just use the word crop plus a description so that the user isn't left guessing."
+- The separate Middle/Whole toggle and 1:1 button are now one group under the label "Crop": Full frame | Centre | Centre 1:1 (`#ec-crop`; `#ec-whole`, `#ec-mag`, `#ec-11`), exactly one lit (`showCrop`). Centre is the old Middle (`st.mag`, the middle 15%, sharpness number, changes the drift measurement and what a stack records); Centre 1:1 the old 1:1 (`one`). Under the picture, `#ec-cropis` says what the chosen crop is, e.g. "Crop: Centre. Just the middle of the picture, shown larger, with a sharpness number for focusing. A stack records just this middle part, at more detail. Single photos are still the full picture." (true: `plug.snap()` takes no crop). The focus help now says "on Crop: Centre or Centre 1:1". The full-screen bar keeps its 1:1 toggle.
+- Browser with the fake camera: Full frame → Centre (sharpness shows) → Centre 1:1 (1:1 readout) → Full frame, one lit each time, description follows; no errors.
+
 ## Build 282 · Dec 22 (still App Store version 1.2) — eyepiece camera: eyepiece stated and changeable; Faint fuzzy; brighter screen
 
 - Asked for (screenshot of the stacking panel): "allow them to change the eyepiece you are using for your assumptions and just state it clearly right here". Under the stack lengths: "These times assume the 23 mm eyepiece (33×) is in the telescope. Swapped it? Tap the one you're using:" with a chip per eyepiece (`showEp`, `#ec-epwrap`); a tap re-works the crossing time and best stack (23 → 10 → 4 mm: 7:35 → 3:17 → 1:19 in the test) and sets the app's eyepiece too (`ctx.setEp` → `state.ep`; night log `eyecam-eyepiece`). The drift sentence names it: "(worked out for your 23 mm eyepiece (33×), …)". Hidden with only one eyepiece.

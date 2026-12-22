@@ -98,11 +98,16 @@ export async function renderEyecam(el, ctx) {
         <div class="ecread" id="ec-read"></div><button id="ec-fsx2" class="ecfsexit">Exit full screen</button></div>
       <div class="ecside">
         <div class="seg ecvert" id="ec-lens" role="group" aria-label="Lens"></div>
-        <button id="ec-mag" class="${st.mag ? 'on' : ''}" aria-pressed="${st.mag}">${st.mag ? 'Whole' : 'Middle'}</button>
-        <button id="ec-11" aria-pressed="false" title="One camera pixel to one screen pixel">1:1</button>
+        <div class="small muted eclab">Crop</div>
+        <div class="seg ecvert" id="ec-crop" role="group" aria-label="Crop">
+          <button id="ec-whole" aria-pressed="false" title="The camera's whole picture">Full frame</button>
+          <button id="ec-mag" aria-pressed="false" title="The middle of the picture, larger, with a sharpness number for focusing">Centre</button>
+          <button id="ec-11" aria-pressed="false" title="The middle at one camera pixel to one screen pixel">Centre 1:1</button>
+        </div>
         <button id="ec-fs" title="Full screen">Full<br>screen</button>
       </div>
     </div>
+    <p class="small muted" id="ec-cropis" style="margin:6px 2px 4px"></p>
     <div class="ecstrip">
       <div class="ecrow"><button id="ec-fm" class="mini" aria-label="Focus nearer">−</button><input id="ec-focus" type="range" min="0" max="1" step="0.001" aria-label="Focus, near to far"><button id="ec-fp" class="mini" aria-label="Focus farther">+</button></div>
       <div class="ecrow ecsmall"><span class="muted small" id="ec-fval" style="flex:1"></span><button id="ec-af" class="mini2">Auto</button><button id="ec-goinf" class="mini2">∞</button></div>
@@ -114,7 +119,7 @@ export async function renderEyecam(el, ctx) {
       <p class="small muted" style="margin:2px 0 6px">Brighter and Brightest lift faint glows on the screen so you can find and frame a nebula or galaxy. Your photos are saved as they are.</p>
       <label class="row"><span>Shutter</span><input id="ec-t" type="range" min="0" max="1" step="0.001" aria-label="Shutter time"></label>
       <label class="row"><span>ISO</span><input id="ec-iso" type="range" min="0" max="1" step="0.001" aria-label="ISO"></label>
-      <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on "Middle" or 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
+      <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on Crop: Centre or Centre 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
     </div>
     <div class="card" id="ec-stackc">
       <b>Many shots</b>
@@ -415,10 +420,19 @@ export async function renderEyecam(el, ctx) {
     else if (!full && ph) { ph.replaceWith(view); ph = null; }
   };
   me.cleanup = () => { full = false; place(); document.body.classList.remove('ecfullon'); };
+  function showCrop() {
+    const k = one ? '11' : st.mag ? 'mag' : 'whole';
+    for (const id of ['whole', 'mag', '11']) { const b = $(`#ec-${id}`); if (b) { b.classList.toggle('on', id === k); b.setAttribute('aria-pressed', id === k); } }
+    const d = $('#ec-cropis'); if (d) d.innerHTML = {
+      whole: '<b>Crop: Full frame.</b> The camera\'s whole picture. Best for finding the eyepiece\'s circle and centring it.',
+      mag: '<b>Crop: Centre.</b> Just the middle of the picture, shown larger, with a sharpness number for focusing. A stack records just this middle part, at more detail. Single photos are still the full picture.',
+      '11': '<b>Crop: Centre 1:1.</b> The middle at full detail: one camera pixel to one screen pixel, nothing smoothed. Best for judging focus on a star or a planet. Photos are still full size.',
+    }[k];
+  }
   const showViews = () => {
     place();
     view.classList.toggle('ecfull', full); view.classList.toggle('ec11', one); document.body.classList.toggle('ecfullon', full);
-    ['#ec-11', '#ec-fs11'].forEach((q) => { $(q).classList.toggle('on', one); $(q).setAttribute('aria-pressed', one); });
+    showCrop(); $('#ec-fs11').classList.toggle('on', one); $('#ec-fs11').setAttribute('aria-pressed', one);
     $('#ec-fs').classList.toggle('on', full);
     if (!one) { cv.style.width = ''; cv.style.height = ''; view.style.height = ''; }
     showRead();
@@ -429,7 +443,7 @@ export async function renderEyecam(el, ctx) {
     if (on && !one && !full) view.style.height = `${view.getBoundingClientRect().height}px`;   // keep the box the same size
     one = on; best = 0; showViews();
   };
-  $('#ec-11').onclick = () => setOne(!one); $('#ec-fs11').onclick = () => setOne(!one);
+  $('#ec-11').onclick = () => setOne(true); $('#ec-fs11').onclick = () => setOne(!one);
   $('#ec-fs').onclick = () => { full = true; showViews(); };
   const leaveFull = () => { full = false; if (one) view.style.height = ''; one = false; showViews(); };
   $('#ec-fsx').onclick = leaveFull; $('#ec-fsx2').onclick = leaveFull;
@@ -477,7 +491,11 @@ export async function renderEyecam(el, ctx) {
     }
   };
 
-  $('#ec-mag').onclick = () => { st.mag = !st.mag; best = 0; spot = null; save(); const b = $('#ec-mag'); b.classList.toggle('on', st.mag); b.setAttribute('aria-pressed', st.mag); b.textContent = st.mag ? 'Whole' : 'Middle'; };
+  // Build 283 (asked for: "Maybe we should actually use the word crop … full frame, central area, centre one-to-one"):
+  // one Crop group, one choice at a time. Centre = the middle 15% of the picture, larger, with the sharpness number.
+  const setMag = (on) => { if (one) setOne(false); if (st.mag !== on) { st.mag = on; best = 0; spot = null; save(); orient = null; lin = null; unsteady = false; picC = null; vs.length = 0; hist.length = 0; showDrift(); } showCrop(); };
+  $('#ec-mag').onclick = () => setMag(true); $('#ec-whole').onclick = () => setMag(false);
+  showCrop();
   $('#ec-focus').onchange = (e) => setFocus(+e.target.value).catch((x) => msg(x.message || String(x)));
   $('#ec-fm').onclick = () => setFocus(+$('#ec-focus').value - 0.005).catch((x) => msg(x.message || String(x)));
   $('#ec-fp').onclick = () => setFocus(+$('#ec-focus').value + 0.005).catch((x) => msg(x.message || String(x)));
@@ -518,10 +536,10 @@ export async function renderEyecam(el, ctx) {
   el.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => setView(+b.dataset.view));
   // ---- stacking (Build 269)
   let stacking = null;
-  const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-mag, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-snap, #ec-len button, #ec-mode button, #ec-count button, #ec-gap button').forEach((b) => { b.disabled = on; }); };
+  const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-crop button, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-snap, #ec-len button, #ec-mode button, #ec-count button, #ec-gap button').forEach((b) => { b.disabled = on; }); };
   const settingsLine = () => { const l = lenses.find((x) => x.id === info.lens), wide = lenses.find((x) => x.kind === 'wide'); return `${l ? lensLabel(l, wide) : ''} lens · focus ${(+$('#ec-focus').value).toFixed(3)} · ${fmtT(info.exposure)} · ISO ${Math.round(info.iso)}${st.mag ? ' · middle only' : ''}`; };
   el.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { st.len = +b.dataset.len; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
-  $('#ec-mag').addEventListener('click', () => { orient = null; lin = null; unsteady = false; picC = null; vs.length = 0; hist.length = 0; showDrift(); });   // a different view: measure again
+  // (a different crop: the drift is measured again, in setMag)
   const showMode = () => {
     el.querySelectorAll('[data-mode]').forEach((x) => { const on = (x.dataset.mode === 'series') === !!st.series; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
     $('#ec-stackopts').classList.toggle('hidden', !!st.series); $('#ec-seropts').classList.toggle('hidden', !st.series);
