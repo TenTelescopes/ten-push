@@ -1491,6 +1491,11 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .ecview.ecfull .ecread { display: block; position: absolute; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .ecview.ecfull .ecsharp { bottom: calc(env(safe-area-inset-bottom) + 34px); }
 body.ecfullon { overflow: hidden; }
+.ecstill { position: absolute; left: 8px; top: 8px; font-size: 13px; padding: 2px 8px; border-radius: 10px; background: rgba(10,14,30,.7); color: #cfd6ff; }
+.ecstill:empty { display: none; }
+.ecstill.still { color: #8fe3a0; }
+.ecstill.shaking { color: #ffb070; font-weight: 600; }
+.ecview.ecfull .ecstill { top: calc(env(safe-area-inset-top) + 14px); }
 .ecsharp { position: absolute; left: 8px; bottom: 8px; font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .ecrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .ecrow input[type=range] { flex: 1; }

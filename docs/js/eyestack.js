@@ -281,3 +281,34 @@ export function steadyDrift(vs) {
   }
   return { vx, vy };
 }
+
+// ---- shake from the phone's motion sensors (Build 274; asked for: "the motion sensors can corroborate the vibration
+// detection"). devicemotion gives rotationRate (degrees a second) and acceleration without gravity (m/s²). On a
+// telescope at rest the phone reads only sensor noise (a few tenths of a degree a second); a hand, a tap on the tube
+// or footsteps read far more, and they show at once, before the picture has had time to show it.
+export const SHAKE = { rot: 0.8, acc: 0.25, stillRot: 0.35, stillAcc: 0.1, span: 1500 };
+export class ShakeMeter {
+  constructor() { this.s = []; this.lastShake = -Infinity; this.lastT = -Infinity; }
+  /** t (ms), rot (°/s, magnitude), acc (m/s², magnitude; null where the phone doesn't give it) */
+  add(t, rot, acc) {
+    this.s.push([t, rot, acc]); this.lastT = t;
+    while (this.s.length && t - this.s[0][0] > 4000) this.s.shift();
+    const st = this.state(t); if (st === 'shaking') this.lastShake = t;
+  }
+  rms(now, span = SHAKE.span) {
+    let r = 0, a = 0, n = 0, na = 0;
+    for (const [t, rot, acc] of this.s) if (now - t <= span) { r += rot * rot; n++; if (acc != null) { a += acc * acc; na++; } }
+    return n ? { rot: Math.sqrt(r / n), acc: na ? Math.sqrt(a / na) : 0, n } : null;
+  }
+  /** 'shaking', 'settling', 'still', or null (no readings in the last second: sensors off or not on this phone). */
+  state(now) {
+    if (now - this.lastT > 1000) return null;
+    const m = this.rms(now, 400), q = this.rms(now);
+    if (!m || !q) return null;
+    if (m.rot > SHAKE.rot || m.acc > SHAKE.acc) return 'shaking';
+    if (q.n >= 5 && q.rot < SHAKE.stillRot && q.acc < SHAKE.stillAcc) return 'still';
+    return 'settling';
+  }
+  /** Did it shake at any time from t0 to t1 (ms)? */
+  shookBetween(t0, t1) { return this.lastShake >= t0 && this.lastShake <= t1 + 100; }
+}

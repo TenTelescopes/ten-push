@@ -12,7 +12,7 @@
 // Needs the iPhone app, or (Build 271) Chrome on Android through docs/js/webcam.js: a web page cannot set an iPhone
 // camera's focus or exposure, but Chrome on Android can, where the phone allows it.
 
-import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure, skyPath, pathCross, toPicture, orientFrom, steadyDrift } from './eyestack.js';
+import { Stacker, prep, phaseShift, driftAcross, crossTime, spotPeak, nextExposure, skyPath, pathCross, toPicture, orientFrom, steadyDrift, ShakeMeter } from './eyestack.js';
 // Build 269 (asked for: "cap the exposure times at 1 second, but for the moon and planets we need to be able to do
 // shorter exposures", "align and stack exposures … Maximum of 5 minutes of 1 second exposures. Continuously stacking …
 // a modestly corrected preview … Progress bar and current focus and exposure settings as well").
@@ -72,7 +72,7 @@ export async function renderEyecam(el, ctx) {
   el.innerHTML = `${ctx.back}<h2>Eyepiece camera</h2>
     <p class="small muted" style="margin:2px 0 8px">Hold or clamp the phone with its camera where your eye goes at the eyepiece${ctx.target ? `, with ${ctx.target} in view` : ''}. A phone clamp for the eyepiece makes this much easier.</p>
     <div class="ecstage">
-      <div class="ecview" id="ec-view"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div>
+      <div class="ecview" id="ec-view"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div><div id="ec-still" class="ecstill"></div>
         <div class="ecfsbar"><button id="ec-fs11" class="mini" aria-pressed="false">1:1</button><button id="ec-fsx" class="mini" aria-label="Leave full screen">✕</button></div>
         <div class="ecread" id="ec-read"></div></div>
       <div class="ecside">
@@ -124,6 +124,18 @@ export async function renderEyecam(el, ctx) {
   let info = null, lenses = [], busy = false;
   closeEyecam(); document.body.classList.remove('ecfullon');
   const me = { stop: false, plug }; live = me;
+  // ---- shake from the motion sensors (Build 274): the gyroscope and accelerometer feel a hand, a tap or footsteps at
+  // once; the picture shows them only over seconds. The two together decide whether the drift can be measured.
+  const shake = new ShakeMeter();
+  const onMotion = (e) => {
+    if (me.stop) { window.removeEventListener('devicemotion', onMotion); return; }
+    const r = e.rotationRate, a = e.acceleration; if (!r || r.alpha == null) return;
+    shake.add(performance.now(), Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0), a && a.x != null ? Math.hypot(a.x, a.y, a.z) : null);
+  };
+  window.addEventListener('devicemotion', onMotion);
+  const shakeNow = () => shake.state(performance.now());
+  /** Wait (up to `ms`) for the phone to be still; true if it is. */
+  const waitStill = async (ms, say) => { const t0 = performance.now(); let st = shakeNow(); while ((st === 'shaking' || st === 'settling') && performance.now() - t0 < ms && !me.stop) { say && say(); await new Promise((r) => setTimeout(r, 200)); st = shakeNow(); } return st !== 'shaking' && st !== 'settling'; };
   const withTime = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`the camera did not answer (${what})`)), ms))]);
 
   // exposure sliders work on a log scale between the lens's own limits
@@ -179,7 +191,7 @@ export async function renderEyecam(el, ctx) {
   // how the picture is turned and how many pixels a radian of sky is, and only once their motion is steady and close
   // to the sky's own speed: a hand-held phone's wobble is neither, so it draws nothing.
   const R2 = Math.PI / 180;
-  let orient = null, lin = null, unsteady = false, skyC = null, picC = null; const vs = [];
+  let felt = false, orient = null, lin = null, unsteady = false, skyC = null, picC = null; const vs = [];
   const optics = () => { const o = ctx.optics || {}; return driftAcross({ scopeFl: o.scopeFl, epFl: o.epFl, afov: o.afov, lensFov: info && info.fieldOfView, crop: st.mag ? 0.15 : 1, dec: ctx.targetDec ?? 0 }); };
   const seriesLen = () => (st.count || 10) * ((info ? info.exposure : 0.1) + (st.gap || 0) + SAVE_S) - (st.gap || 0);
   const lenNow = () => (st.series ? seriesLen() : st.len || 60);
@@ -216,7 +228,10 @@ export async function renderEyecam(el, ctx) {
     const w = cv.width, hh = cv.height, D = picPath(w, hh, lenNow());
     if (D) { const B = boxOf(D, w, hh); if (B.x1 <= B.x0 || B.y1 <= B.y0) h += ` <b>At ${mmss(lenNow())} the target drifts right out of the view: nothing would stay in every frame.</b> Pick a shorter run, or nudge the telescope back during it.`; }
     const still = 'Avoid shaking or vibration: let go of the telescope and the phone, and give it a few seconds to settle (footsteps, a breeze or the phone\'s own buzz can shake it too).';
-    if (!orient && !lin) h += unsteady ? ` <b>The picture is shaking.</b> ${still} The app watches the picture drift to see which way the camera is turned, and that only works when the sky is the only thing moving.`
+    const sens = shakeNow();
+    if (!orient && !lin) h += unsteady ? (felt || sens === 'shaking' || sens === 'settling' ? ` <b>The phone's motion sensors feel it shaking.</b> ${still}`
+        : sens === 'still' ? ' <b>The phone feels still, but the picture is moving unevenly.</b> Is the phone firm on the eyepiece? A loose clamp lets it shift without turning much. Clouds or a light moving through the view can do it too.'
+        : ` <b>The picture is shaking.</b> ${still}`) + ' The app watches the picture drift to see which way the camera is turned, and that only works when the sky is the only thing moving.'
       : ` ${still} The app is watching the picture drift to see which way the camera is turned${fromSky ? '; until then, the small circle shows the path with overhead at the top' : ''}.`;
     $('#ec-drift').innerHTML = h;
     const u = $('#ec-uselen'); u.textContent = `Use ${mmss(rec)}`; u.classList.toggle('hidden', !!st.series || rec === lenNow()); u.onclick = () => { st.len = rec; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', +x.dataset.len === rec)); showLen(); showDrift(); };
@@ -233,6 +248,12 @@ export async function renderEyecam(el, ctx) {
     const p = prep(px, w, h, 1, 128), ref = hist.find((q) => now - q.t >= 3500 && now - q.t <= 6000) || (hist.length && now - hist[0].t >= 1800 ? hist[0] : null);
     hist.push({ a: p.a, t: now, w, h }); while (hist.length && now - hist[0].t > 6500) hist.shift();
     if (!ref) return;
+    if (shakeNow() === 'shaking' || shake.shookBetween(ref.t, now)) {          // the sensors felt it: this comparison is spoiled
+      vs.length = 0; const was = [orient, lin, unsteady]; orient = null; lin = null; unsteady = true; felt = true;
+      if (was[0] !== orient || was[1] !== lin || was[2] !== unsteady) showDrift();
+      return;
+    }
+    felt = false;
     const sh = phaseShift(ref.a, p.a, 128), dt = (now - ref.t) / 1000;
     if (sh.peak > 25) { vs.push([(sh.dx * p.k) / dt, (sh.dy * p.k) / dt]); if (vs.length > 6) vs.shift(); } else vs.length = 0;
     const was = [orient, lin, unsteady], sd = steadyDrift(vs), est = optics();
@@ -371,6 +392,12 @@ export async function renderEyecam(el, ctx) {
     cv.style.width = `${f.width / dpr()}px`; cv.style.height = `${f.height / dpr()}px`;
     return gr;
   };
+  const badge = setInterval(() => {
+    if (me.stop) { clearInterval(badge); return; }
+    const st2 = shakeNow(), b = $('#ec-still'); if (!b) return;
+    b.textContent = st2 === 'shaking' ? 'Shaking' : st2 === 'settling' ? 'Settling…' : st2 === 'still' ? 'Steady' : '';
+    b.className = `ecstill ${st2 || ''}`;
+  }, 300);
   const loop = async () => {
     while (!me.stop) {
       if (busy || !info) { await new Promise((r) => setTimeout(r, 200)); continue; }
@@ -458,6 +485,7 @@ export async function renderEyecam(el, ctx) {
       for (let s = st.timer; s > 0 && !run.stop && !me.stop; s--) { $('#ec-stat').textContent = `Hands off… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
       while (done < n && !run.stop && !me.stop) {
         $('#ec-stat').textContent = `Taking ${done + 1} of ${n}…`; $('#ec-set').textContent = settingsLine();
+        if (!(await waitStill(5000, () => { $('#ec-stat').textContent = `Waiting for the shaking to stop… (${done} of ${n} taken)`; }))) $('#ec-stat').textContent = `Still shaking after 5 s: taking ${done + 1} anyway`;
         await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo');
         done++; $('#ec-bar').style.width = `${(100 * done / n).toFixed(1)}%`;
         $('#ec-stat').textContent = `${done} of ${n} taken`;
@@ -482,8 +510,12 @@ export async function renderEyecam(el, ctx) {
       while (!run.stop && !me.stop) {
         const el2 = (performance.now() - t0) / 1000; if (el2 >= len) break;
         const fe = info.exposure, E = info.exposure * info.iso;   // what is set as this frame is asked for
+        const tq = performance.now();
         const f = await withTime(plug.rgbFrame({ crop: st.mag ? 0.15 : 1, max: 960 }), 4000 + 2000 * info.exposure, 'colour frame');
         if (run.stop || me.stop) break;
+        if (S && shake.shookBetween(tq - 1000 * fe, performance.now())) {    // the sensors felt a shake while it was taken
+          S.tried++; S.why.shaken = (S.why.shaken || 0) + 1; lastNote = 'last set aside: shaken'; continue;
+        }
         const bin = atob(f.data), px = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) px[i] = bin.charCodeAt(i);
         // the exposure was changed during the stack: bring this frame to the first frame's brightness (gamma 2.2)
         if (!E0) E0 = E; else if (Math.abs(E / E0 - 1) > 0.02) { const k = Math.pow(E0 / E, 1 / 2.2); for (let i = 0; i < px.length; i++) px[i] = Math.min(255, Math.round(px[i] * k)); }
@@ -515,6 +547,7 @@ export async function renderEyecam(el, ctx) {
     if (busy || !info) return; busy = true; const b = $('#ec-snap');
     try {
       for (let s = st.timer; s > 0 && !me.stop; s--) { b.textContent = `Hands off… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
+      if (!(await waitStill(5000, () => { b.textContent = 'Wait: shaking…'; }))) msg('It was still shaking after 5 s, so the photo was taken anyway.');
       b.textContent = 'Taking it…';
       const r = await withTime(plug.snap(), 15000 + 1000 * (info.exposure || 0), 'photo'), fpos = +$('#ec-focus').value;
       toast(`Saved to ${where}`); msg(`Saved to ${where} (${r.width} × ${r.height}), ${fmtT(info.exposure)} at ISO ${Math.round(info.iso)}, lens at ${fpos.toFixed(3)}.`);

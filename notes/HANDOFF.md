@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 274 · Dec 21 (still App Store version 1.2) — motion sensors back up the shake detection
+
+- Asked for: "the motion sensors can corroborate the vibration detection".
+- `ShakeMeter` (`docs/js/eyestack.js`, `test/shake.test.mjs`, 2 tests): devicemotion rotationRate (°/s) and acceleration without gravity (m/s²); RMS over the last 0.4 s above 0.8 °/s or 0.25 m/s² = shaking; over 1.5 s below 0.35 °/s and 0.1 m/s² = still; else settling; no readings for 1 s = unknown (sensors off or no gyro). Uses the permission the app already asks for ("Turn sensors on").
+- Eyepiece camera: a badge on the preview ("Steady" green, "Settling…", "Shaking" amber). Drift: a comparison whose span had a felt shake is dropped and the path cleared; the text says which saw what: "The phone's motion sensors feel it shaking…", or, when the phone is still but the picture wobbles, "The phone feels still, but the picture is moving unevenly. Is the phone firm on the eyepiece?…". Stacks set aside frames taken while it shook ("shaken"). Photo series and single photos wait up to 5 s for it to stop ("Waiting for the shaking to stop…"), then take it anyway and say so.
+- Browser test with synthetic devicemotion: still + sky drift → Steady, path; shaking → Shaking, path cleared, sensor message; still + wobbling picture → the loose-clamp message; a 1.5 s shake during a 10 s stack → 47 frames "shaken".
+
 ## Build 273 · Dec 21 (still App Store version 1.2) — drift path from the sky; steadiness; smaller preview, full screen, 1:1
 
 - Asked for (after a screen recording of the arrow swinging about with the phone in hand): "the arrow should be based on the alt az coordinates. if it's close to the pole it will be quite curved and shorter distance so we need to represent that somehow"; "your detection thing isn't bad. It should tell the user to avoid shaking or vibration so the detection can work"; "the preview should be smaller with the controls arrayed around it. user can go full screen or even 1:1 if they want to see more detail".
