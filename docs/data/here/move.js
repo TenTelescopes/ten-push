@@ -126,7 +126,7 @@ export const PLANET = {
     "Venus is the brightest planet: only the Sun and Moon outshine it. It's often mistaken for a UFO, low on the horizon after sunset or before sunrise.",
     "In a telescope Venus shows phases like the Moon. Galileo saw this in 1610, and it was strong proof that Venus goes around the Sun, not the Earth.",
     "Venus is covered in thick clouds of sulfuric acid. The surface is about 465 °C: hotter than Mercury, thanks to a runaway greenhouse effect.",
-    "Venus spins backwards, and so slowly that its day is longer than its year.",
+    "Venus spins the opposite way to most planets, so on Venus the Sun would rise in the west, if you could see it through the clouds.",
     "Venus can be bright enough to cast shadows on a dark night, away from city lights.",
     "Venus is sometimes called Earth's twin because it's almost the same size. But it's a terrible place to visit.",
   ],

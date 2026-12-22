@@ -75,7 +75,7 @@ export default {
   CYG: [
     "You're in Cygnus, the swan: also called the Northern Cross. Deneb is the tail, Albireo is the head, and the swan flies down the Milky Way.",
     "Deneb is one of the most luminous stars you can see, maybe 100,000 times brighter than the Sun, but it's around 2,600 light-years away. If it were as close as Sirius it would outshine the half Moon.",
-    "Albireo, the swan's beak, is the classic double star: golden yellow and sapphire blue, easy in any telescope. It's one of my favourite things to show people at a Skyward 150 on loan.",
+    "Albireo, the swan's beak, is the classic double star: golden yellow and sapphire blue, easy in any telescope. A favourite to show people at a Skyward 150 on loan.",
     "Cygnus X-1 is here, the first black hole ever confirmed, in 1971. It's pulling gas off a blue supergiant companion. Stephen Hawking bet against it being a black hole, and lost.",
     "The North America Nebula, NGC 7000, is near Deneb and is shaped just like the continent, Gulf of Mexico and all. It's huge, about four times the width of the full Moon.",
     "The Veil Nebula in Cygnus is the shredded wreck of a star that exploded 10,000 to 20,000 years ago. Delicate filaments of glowing gas, like lace. An OIII filter makes it pop.",

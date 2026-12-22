@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 278 · Dec 22 (still App Store version 1.2) — What's here? reaches 3,018 notes
+
+- Same request as Build 277 ("We should have at least 3000 responses … Make sure you use my voice").
+- New texts in `docs/data/here/`: con5–7 (288 more constellation notes), con8 (66 "how to find it" star-hops from neighbours), obj5–6 (151 more Messier/Caldwell notes), h400 (338 notes for other bright NGC objects, from catalogue type, size and brightness), zones2 (55 kinds of sky + 16 asterisms), points2 (39 historic spots), stories2–4 (355 general stories), move2 (Moon by day, 30 more terminator craters, planets, Galileans incl. any-moon shadow/hidden notes), extra (planets, Galileans, 10 Moon features, 2 Moon notes).
+- `here-sky.js` / `here-obj.js` / `here-move.js` join every file per key (`joinKeyed`), so notes for the same constellation, object, zone or Moon day from different files add up instead of overwriting.
+- Checks: 3,018 notes, no exact duplicates; all 635 object keys match a catalogue label/id; all 88 constellations have notes; every zone key is one the engine uses; every spot and Moon feature has a position. Voice pass: no invented first-person stories (only the real M51 first-light line). Facts hand-checked; several corrected.
+- Test threshold raised to ≥3000.
+
 ## Build 277 · Dec 22 (still App Store version 1.2) — What's here? (first 1,569 notes)
 
 - Asked for: "a what is here button in observe mode … 'Far away from the galactic plane …', 'circumpolar region that never sets', 'pointing into the very heart of our galaxy', 'dust lane passes through here' … If they are near a bright object or obvious asterism give interesting facts about that. We should have at least 3000 responses … Funny little stories are good. Famous things and people are good. 'A little up and to the right is where a famous supernova (x) happened …' Every region of space should have a response. Planets should be tracked. Phases of the moon should be tracked … The galilean moons should also be tracked … Make sure you use my voice."

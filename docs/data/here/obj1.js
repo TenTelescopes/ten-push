@@ -60,7 +60,7 @@ export default {
     "In 1974 the Arecibo radio telescope beamed a message at M13 with our numbers, DNA and a little stick figure of a person. It'll arrive in about 25,000 years. Don't wait up.",
     "Edmond Halley found M13 by accident in 1714. He wrote that it 'shows itself to the naked eye when the sky is serene and the Moon absent'.",
     "Look for the 'propeller' in M13, three dark lanes coming off the core. Some see it, some don't. It shows best in 8-inch or bigger scopes.",
-    "M13 was one of my first targets at the Bent Nail Observatory: a tight-knit ball of starry splendour. In photos the core is a solid blaze of light.",
+    "I photographed M13 from the Bent Nail Observatory: a tight-knit ball of starry splendour. In photos the core is a solid blaze of light.",
   ],
   M14: [
     "M14 is a globular cluster in Ophiuchus about 30,000 light-years away. In 1938 a nova erupted inside it, but nobody noticed until 1964, when someone looked through old photos.",

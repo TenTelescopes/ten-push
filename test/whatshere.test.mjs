@@ -1,4 +1,4 @@
-// Build 277: What's here? — coverage of the whole sky, the Sun warning, Jupiter's moons and the Moon's terminator.
+// Builds 277–278: What's here? — coverage of the whole sky, the Sun warning, Jupiter's moons and the Moon's terminator.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.localStorage = { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } };
@@ -6,7 +6,7 @@ const { Sky } = await import('../docs/js/astro.js');
 const H = await import('../docs/js/whatshere.js');
 await H.loadHere();
 
-test('there are lots of notes', () => { assert.ok(H.countNotes() >= 1500, `${H.countNotes()}`); });
+test('there are lots of notes', () => { assert.ok(H.countNotes() >= 3000, `${H.countNotes()}`); });
 
 test('every part of the sky gets a note (a 10° grid, above and below the horizon)', async () => {
   const sky = new Sky(); sky.setSite(43.55, -80.25);
