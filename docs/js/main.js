@@ -827,7 +827,9 @@ function renderPlan() { return withPlanSite(renderPlanHere); }
 function renderPlanHere() {
   const el = $('#tab-plan'), P = planState();
   { const pn = sky.nightAt(new Date(P.start)), over = pn.rise ? Date.now() > pn.rise.getTime() : new Date(P.start).getTime() + P.hours * 3600000 < Date.now() - 2 * 3600000;
-    if (over) { P.start = defaultStart().toISOString(); planRows = null; save(); } }   // that night is over: plan for the next one
+    // that night is over: plan for the next one. Build 280: and start its checklist fresh ("just because I've checked
+    // off seeing Saturn doesn't mean that I don't wanna check it again on successive nights").
+    if (over) { P.start = defaultStart().toISOString(); P.done = {}; planRows = null; save(); } }
   const start = new Date(P.start), end = new Date(start.getTime() + P.hours * 3600000), n = sky.nightAt(start);
   const moonTxt = `${Math.round(n.moonFrac * 100)}% lit${n.moonRise ? ', rises ' + hm(n.moonRise) : ''}${n.moonSet ? ', sets ' + hm(n.moonSet) : ''}`;
   const T = P.items.filter((x) => !x.sync), nAlign = P.items.filter((x) => x.align).length, nSync = P.items.length - T.length - nAlign, nDone = T.filter((x) => P.done && P.done[x.key]).length;
@@ -1614,24 +1616,47 @@ function trackMotion(cur) {
 /**
  * Build 277 (asked for: "a what is here button in observe mode would be awesome … at least 3000 responses … Make sure
  * you use my voice"): one note about wherever the scope (or the phone, or the dragged chart) points, from
- * js/whatshere.js and data/here-*.js. "Another" asks again from wherever it points by then.
+ * js/whatshere.js and data/here-*.js. Build 280: "More about here" asks again from wherever it points by then;
+ * "What's nearby" lists everything with notes around the view, and each has "More about …" and "Show me".
  */
-async function openHere() {
+async function openHere(opt = {}) {
   const at = whereLast;
   if (!at) { toast('Point the telescope (or drag the chart) at the sky first'); return; }
   const card = dlgCard(); card.innerHTML = '<p class="muted">Looking around…</p>'; dlg().classList.remove('hidden');
   dlg().onclick = (e) => { if (e.target === dlg()) closeDlg(); };
   let r = null;
-  try { r = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat }); } catch (e) { console.error(e); }
+  try { r = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat, focus: opt.focus || null }); } catch (e) { console.error(e); }
   if (!r) { card.innerHTML = '<p>Sorry, nothing came up there. Try again in a moment.</p><div class="btnrow"><button id="wh-close">Close</button></div>'; $('#wh-close').onclick = closeDlg; return; }
-  nlog('whats-here', { id: r.id, alt: +at.alt.toFixed(1), az: +at.az.toFixed(1) });
-  const guess = !(pointing() && pointing().ready);
-  card.innerHTML = `<div class="small muted hhead">${esc(r.head)}</div><h3 style="margin:2px 0 8px">What's here?</h3>
-    <p class="htext">${esc(r.text)}</p>
+  nlog('whats-here', { id: r.id, alt: +at.alt.toFixed(1), az: +at.az.toFixed(1), focus: opt.focus || undefined });
+  const guess = !(pointing() && pointing().ready), f = r.focus;
+  // Build 280: "Show me" points the arrows at it (catalogue things only, and not when it's already in view).
+  const showKey = f && f.key && f.words !== 'in view' && objByKey(f.key) ? f.key : null;
+  const name = f ? f.label.replace(/^the /, 'the ') : null;
+  card.innerHTML = `<div class="small muted hhead">${esc(r.head)}</div><h3 style="margin:2px 0 8px">${f ? `About ${esc(cap1(name))}` : "What's here?"}</h3>
+    ${f && f.words !== 'in view' && f.words !== 'all around you' ? `<p class="small muted" style="margin:-4px 0 6px">${esc(cap1(f.words))} of where you're pointing.</p>` : ''}
+    <p class="htext">${esc(f && f.words && r.text.toLowerCase().startsWith(f.words.toLowerCase() + ' is ') ? r.text.replace(/^[^.]*?\. /, '') : r.text)}</p>
     ${guess && state.mode !== 'compass' && sensors && sensors.fresh() ? `<p class="small muted">Not aligned yet, so “here” is the phone compass's rough idea of where the ${pointer()} points.</p>` : ''}
-    <div class="btnrow"><button id="wh-more" class="primary">Another</button><button id="wh-close">Close</button></div>
-    <p class="small muted" style="margin:6px 0 0">${r.left ? `${r.left} more about this spot. Move the ${pointer()} and tap Another for somewhere new.` : `That's everything about this spot for now. They'll come round again.`}</p>`;
-  $('#wh-more').onclick = () => openHere(); $('#wh-close').onclick = closeDlg;
+    <div class="btnrow">${f
+      ? `<button id="wh-more" class="primary">More about ${esc(name.length > 22 ? 'this' : name)}</button>${showKey ? '<button id="wh-show">Show me</button>' : ''}<button id="wh-back">Back to the list</button>`
+      : `<button id="wh-more" class="primary">More about here</button><button id="wh-near">What's nearby</button>`}<button id="wh-close">Close</button></div>
+    <p class="small muted" style="margin:6px 0 0">${r.left ? `${r.left} more ${f ? `about ${esc(name)}` : `about this spot. Move the ${pointer()} for somewhere new`}.` : `That's everything ${f ? `about ${esc(name)}` : 'about this spot'} for now. They'll come round again.`}</p>`;
+  $('#wh-more').onclick = () => openHere(opt); $('#wh-close').onclick = closeDlg;
+  if ($('#wh-near')) $('#wh-near').onclick = () => openNearby();
+  if ($('#wh-back')) $('#wh-back').onclick = () => openNearby();
+  if ($('#wh-show')) $('#wh-show').onclick = () => { state.target = showKey; save(); closeDlg(); showTab('push'); renderPush(); toast(`Follow the arrows to ${name}`); nlog('whats-here-show', { key: showKey }); };
+}
+/** Build 280: everything with notes in and around the view, nearest first; tap one for its notes. */
+async function openNearby() {
+  const at = whereLast; if (!at) { toast('Point the telescope (or drag the chart) at the sky first'); return; }
+  const card = dlgCard(); card.innerHTML = '<p class="muted">Looking around…</p>'; dlg().classList.remove('hidden');
+  let r = null; try { r = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat, listOnly: true }); } catch (e) { console.error(e); }
+  const L = (r && r.things) || [];
+  card.innerHTML = `<div class="small muted hhead">${esc((r && r.head) || '')}</div><h3 style="margin:2px 0 4px">What's nearby</h3>
+    <p class="small muted" style="margin:0 0 8px">Everything with notes in the view and up to about a fist around it, closest first. Tap one to read about it.</p>
+    <div class="hnear">${L.length ? L.map((t, i) => `<button class="hitem" data-i="${i}"><span class="hname">${esc(cap1(t.label))}</span><span class="small muted">${esc(t.words === 'in view' ? 'in view' : t.words === 'all around you' ? "the constellation you're in" : t.words)} · ${t.n} note${t.n === 1 ? '' : 's'}</span></button>`).join('') : '<p class="muted">Nothing named close by. Tap More about here for this part of the sky.</p>'}</div>
+    <div class="btnrow"><button id="wh-here" class="primary">More about here</button><button id="wh-close">Close</button></div>`;
+  card.querySelectorAll('.hitem').forEach((b) => b.onclick = () => openHere({ focus: L[+b.dataset.i].th }));
+  $('#wh-here').onclick = () => openHere(); $('#wh-close').onclick = closeDlg;
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#sv-here')) openHere(); });
 // "You're in Cygnus · Northern Cross · near Albireo" — refreshed 4× a second, flashes when the constellation changes.

@@ -1519,3 +1519,6 @@ body.ecfullon { overflow: hidden; }
 .whererow #sv-here { white-space: nowrap; }
 .htext { font-size: 18px; line-height: 1.45; }
 .hhead { text-transform: none; }
+.hnear { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; margin-bottom: 8px; }
+.hitem { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 8px 10px; }
+.hitem .hname { font-weight: 600; }

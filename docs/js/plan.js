@@ -254,7 +254,8 @@ export function autoPlan(rows, { hours = 2, seen = null, featured = null } = {})
     return true;
   });
   const score = (r) => pickScore(r.o, r, r.alt)
-    - (seen && seen.has(r.key) && !r.o.planet ? 0.8 : 0)                              // something new beats a repeat
+    - (seen && seen.has(r.key) && !r.o.planet ? (interest(r.o) >= 5 ? 0.15 : 0.8) : 0)   // something new beats a repeat, but a
+    // showpiece is worth another look on another night (Build 280: "When a good target is up … it's nice to revisit")
     + (r.setting ? 0.4 : 0);                                                           // low in the west at dark: catch it before it's gone for the season
   const ranked = rows.map((r) => ({ ...r, s: score(r) })).sort((a, b) => b.s - a.s || (a.key < b.key ? -1 : 1));
   const roomy = (r) => !r.to || !r.from || r.to - r.from >= 30 * 60000;          // skip things only briefly above the limit

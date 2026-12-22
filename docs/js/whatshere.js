@@ -16,6 +16,8 @@
 import * as A from '../vendor/astronomy.mjs';
 import { altAzToJ2000, constellationAt } from './locate.js';
 import { CON_FULL } from '../data/bounds.js';
+import { activeShowers } from './transients.js';
+import { DIST, ROUGH, ANCHORS, SHOWER_FROM, ALGOL } from '../data/here/tonight.js';
 
 const D = Math.PI / 180, AU_KM = 149597870.7, RJ = 71492, C_AU_DAY = 173.1446327;
 let DATA = null;
@@ -124,13 +126,17 @@ export async function whatsHere(ctx) {
   const { sky, alt, az } = ctx, date = ctx.date || new Date(), lat = ctx.lat ?? sky.lat;
   const eq = altAzToJ2000(sky, alt, az, date), here = vec(eq.ra, eq.dec), con = constellationAt(eq.ra, eq.dec);
   const g = galactic(eq.ra, eq.dec), eb = eclipticLat(eq.ra, eq.dec);
-  const cands = [];   // { id, w, text }
-  const add = (id, w, text) => { if (text) cands.push({ id, w, text }); };
+  const cands = [];   // { id, w, text, th } — th: the thing it's about (for "What's nearby" and "More about M38")
+  const things = new Map();   // th → { th, label, key, sep, words }
+  const thing = (th, label, key, s2, words) => { const o = things.get(th); if (!o || s2 < o.sep) things.set(th, { th, label, key: key || (o && o.key) || null, sep: s2, words }); };
+  const add = (id, w, text, th) => { if (text) cands.push({ id, w, text, th: th || null }); };
   const at = (ra, dec) => sky.altAzRaDec(ra, dec, date);
-  const near = (ra, dec, r, idBase, texts, w, label) => {
-    const s2 = sep(here, vec(ra, dec));
-    if (s2 <= r) texts.forEach((t, i) => add(`${idBase}:${i}`, w, t));
-    else if (s2 <= r + 9 && label) { const p = at(ra, dec), dir = direction(alt, az, p.alt, p.az); texts.forEach((t, i) => add(`${idBase}:${i}`, w * 0.35, `${cap(dir.words)} is ${label}. ${t}`)); }
+  const byLabel = new Map();   // one entry per name in "What's nearby", even when two lists have notes for it
+  const near = (ra, dec, r, idBase, texts, w, label, th, key) => {
+    const s2 = sep(here, vec(ra, dec)); th = th || idBase;
+    if (label) { const k = label.toLowerCase().replace(/^the /, ''); if (byLabel.has(k)) th = byLabel.get(k); else byLabel.set(k, th); }
+    if (s2 <= r) { texts.forEach((t, i) => add(`${idBase}:${i}`, w, t, th)); if (label) thing(th, label, key, s2, 'in view'); }
+    else if (s2 <= r + 9 && label) { const p = at(ra, dec), dir = direction(alt, az, p.alt, p.az); texts.forEach((t, i) => add(`${idBase}:${i}`, w * 0.35, `${cap(dir.words)} is ${label}. ${t}`, th)); thing(th, label, key, s2, dir.words); }
   };
 
   // the Sun: never anything else
@@ -146,36 +152,41 @@ export async function whatsHere(ctx) {
     const s2 = sep(here, vec(p.ra, p.dec)), r = body === 'Moon' ? 4 : 3;
     if (s2 > r + 9) continue;
     const dir = s2 > r ? (() => { const q = at(p.ra, p.dec); return direction(alt, az, q.alt, q.az).words; })() : null;
-    const pre = (t) => (dir ? `${cap(dir)} is ${body === 'Moon' ? 'the Moon' : body}. ${t}` : t), w = dir ? 3 : 12;
+    const pre = (t) => (dir ? `${cap(dir)} is ${body === 'Moon' ? 'the Moon' : body}. ${t}` : t), w = dir ? 3 : 12, th = `pl:${body}`;
+    thing(th, body === 'Moon' ? 'the Moon' : body, `pl:${body}`, s2, dir || 'in view');
+    const add0 = add, addT = (id, ww, text) => add0(id, ww, text, th);
     if (body === 'Moon') {
       const ms = moonState(date), day = Math.min(29, Math.floor(ms.age));
       const fill = (t) => t.replace('{age}', ms.age.toFixed(1)).replace('{lit}', Math.round(ms.lit * 100));
-      (d.MOON_DAY[day] || []).forEach((t, i) => add(`md:${day}:${i}`, w, pre(fill(t))));
-      d.MOON.any.forEach((t, i) => add(`mo:${i}`, w * 0.5, pre(fill(t))));
+      (d.MOON_DAY[day] || []).forEach((t, i) => addT(`md:${day}:${i}`, w, pre(fill(t))));
+      d.MOON.any.forEach((t, i) => addT(`mo:${i}`, w * 0.5, pre(fill(t))));
       if (!dir) {
-        for (const f of onTerminator(d.MOON_FEAT, ms)) f.t.forEach((t, i) => add(`mf:${f.n}:${i}`, w * 1.5, `${ms.waxing ? 'The Sun is rising on' : 'The Sun is setting on'} ${f.n} tonight, right along the shadow line. ${t}`));
-        if (ms.lit > 0.93) d.MOON.full.forEach((t, i) => add(`mfull:${i}`, w, t));
+        for (const f of onTerminator(d.MOON_FEAT, ms)) f.t.forEach((t, i) => addT(`mf:${f.n}:${i}`, w * 1.5, `${ms.waxing ? 'The Sun is rising on' : 'The Sun is setting on'} ${f.n} tonight, right along the shadow line. ${t}`));
+        if (ms.lit > 0.93) d.MOON.full.forEach((t, i) => addT(`mfull:${i}`, w, t));
       }
       continue;
     }
     const dyn = planetNote(body, date, sky);
-    if (dyn) dyn.forEach((t, i) => add(`pd:${body}:${i}:${t.length}`, w * 1.2, pre(t)));
-    (d.PLANET[body] || []).forEach((t, i) => add(`pl:${body}:${i}`, w, pre(t)));
-    if (body === 'Jupiter' && !dir) for (const t of jupiterMoonsNow(date, d)) add(`gal:${t.id}`, w * 1.5, t.text);
+    if (dyn) dyn.forEach((t, i) => addT(`pd:${body}:${i}:${t.length}`, w * 1.2, pre(t)));
+    (d.PLANET[body] || []).forEach((t, i) => addT(`pl:${body}:${i}`, w, pre(t)));
+    if (body === 'Jupiter' && !dir) for (const t of jupiterMoonsNow(date, d)) addT(`gal:${t.id}`, w * 1.5, t.text);
   }
 
   // catalogue objects with notes, by label or id
   for (const o of sky.objects) {
     const texts = d.OBJ[o.label] || d.OBJ[o.id]; if (!texts || o.planet) continue;
     const r = Math.max(1.2, (o.maj || 0) / 60);
-    near(o.ra, o.dec, r, `o:${o.label}`, texts, 8, `${o.label}${o.name && o.name !== o.label ? `, ${o.name}` : ''}`);
+    near(o.ra, o.dec, r, `o:${o.label}`, texts, 8, `${o.label}${o.name && o.name !== o.label ? `, ${o.name}` : ''}`, null, o.key);
   }
   for (const s of d.STAR) near(s.ra, s.dec, 1.2, `s:${s.n}`, s.t, 7, s.n);
   for (const o of sky.objects) {
     if (o.t !== 'AS') continue; const texts = d.AST[o.label] || d.AST[o.id]; if (!texts) continue;
-    near(o.ra, o.dec, Math.max(1.5, (o.maj || 60) / 120), `a:${o.label}`, texts, 5, `the ${o.label}`);
+    near(o.ra, o.dec, Math.max(1.5, (o.maj || 60) / 120), `a:${o.label}`, texts, 5, `the ${o.label}`, null, o.key);
   }
   for (const p of d.PT) near(p.ra, p.dec, p.r, `p:${p.id}`, p.t, 6, p.label);
+
+  // Build 280: notes that are only true tonight
+  tonightNotes({ sky, date, eq, alt, near, add, thing, con, lat });
 
   // the kind of sky
   const Z = (k, w) => (d.ZONE[k] || []).forEach((t, i) => add(`z:${k}:${i}`, w, t));
@@ -197,13 +208,18 @@ export async function whatsHere(ctx) {
   if (lat >= 0 ? eq.dec > 90 - lat : eq.dec < -90 - lat) Z(Math.abs(eq.dec) > 80 ? 'pole' : 'circumpolar', 3.5);
   else if (lat >= 0 ? eq.dec < -(90 - lat) + 12 : eq.dec > 90 + lat - 12) Z('southern', 3);
   const ck = con && con.startsWith('SER') ? 'SER' : con;     // Serpens comes in two halves
-  (d.CON[ck] || []).forEach((t, i) => add(`c:${ck}:${i}`, 2.5, t));
+  (d.CON[ck] || []).forEach((t, i) => add(`c:${ck}:${i}`, 2.5, t, `c:${ck}`));
+  thing(`c:${ck}`, CON_FULL[con] || ck, null, 0, 'all around you');
   (d.STORY[ck] || []).forEach((t, i) => add(`st:${ck}:${i}`, 1.5, t));
   d.STORY.any.forEach((t, i) => add(`st:any:${i}`, 0.4, t));
 
   // pick, nearest and most specific first: what's in view (the object or star you're on, the Moon, a planet, Jupiter's
   // moons, a historic spot) › the kind of sky, the constellation and things off to one side › general stories.
   // Weighted at random within a group, never one already seen; once all here are read, they come round again.
+  const thingList = [...things.values()].filter((t) => cands.some((c) => c.th === t.th)).sort((a, b) => a.sep - b.sep)
+    .map((t) => ({ ...t, n: cands.filter((c) => c.th === t.th).length }));
+  if (ctx.focus) { const f = cands.filter((c) => c.th === ctx.focus); if (f.length) { cands.length = 0; cands.push(...f); } }
+  if (ctx.listOnly) return { head: headLine(con, g, eb, eq, lat, alt), things: thingList, con, gal: g };
   const seen = seenSet(), tier = (c) => (c.w >= 5 ? 0 : c.w >= 1 ? 1 : 2);
   let pool = [];
   for (let k = 0; k < 3 && !pool.length; k++) pool = cands.filter((c) => tier(c) === k && !seen.has(c.id));
@@ -213,7 +229,78 @@ export async function whatsHere(ctx) {
   for (const c of pool) { r -= c.w; if (r <= 0) { pick = c; break; } }
   seen.add(pick.id); keepSeen(seen);
   const head = headLine(con, g, eb, eq, lat, alt);
-  return { head, text: pick.text, id: pick.id, left: Math.max(0, unseenAll - 1), con, gal: g };
+  const focus = ctx.focus && thingList.find((t) => t.th === ctx.focus);
+  return { head, text: pick.text, id: pick.id, left: Math.max(0, unseenAll - 1), con, gal: g, things: thingList, focus: focus || null };
+}
+
+// ---- Build 280: notes only true tonight
+const fmtT = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtDT = (t, now) => { const d = new Date(t), n = new Date(now); const same = d.toDateString() === n.toDateString(); const tmr = new Date(n.getTime() + 86400000).toDateString() === d.toDateString(); return `${same ? 'today' : tmr ? 'tomorrow' : d.toLocaleDateString([], { weekday: 'long' })} at ${fmtT(t)}`; };
+/** "around 1983, about 7 years before the Hubble Space Telescope launched" */
+export function lightLeft(ly, year) {
+  const y = Math.round(year - ly), ago = Math.round(year) - y, yy = y > 0 ? `${y}` : `${1 - y} BC`;
+  if (ly < 30) return `around ${y}. So you're seeing it as it was about ${Math.round(ly)} years ago`;
+  let best = null; for (const [ay, what] of ANCHORS) { const dd = Math.abs(ay - y); if (dd <= 40 && (!best || dd < best.dd)) best = { ay, what, dd }; }
+  if (!best) return `around ${yy}, about ${ago.toLocaleString('en-CA')} years ago`;
+  const n = Math.round(Math.abs(best.ay - y));
+  return `around ${y}, ${n <= 2 ? 'about the year' : `about ${n} years ${y < best.ay ? 'before' : 'after'}`} ${best.what}`;
+}
+/** Algol: { tMin (next or current minimum, ms), inEclipse, hoursFromMin } */
+export function algolState(date) {
+  const P = ALGOL.p * 86400000, t = date.getTime(), k = Math.round((t - ALGOL.t0) / P), near = ALGOL.t0 + k * P, h = (t - near) / 3600000;
+  const next = h > 5 ? near + P : near;
+  return { tMin: next, inEclipse: Math.abs(h) <= 5, hoursFromMin: h, deep: Math.abs(h) <= 2 };
+}
+/** When a J2000 direction is highest, sets and rises: { up, circ, never, toTransitH, toSetH, toRiseH, maxAlt } */
+export function riseSet(sky, ra, dec, date) {
+  const lst = (A.SiderealTime(date) + sky.lon / 15 + 48) % 24;
+  let ha = ((lst - ra / 15) % 24 + 36) % 24 - 12;                          // hours, −12…12 (negative: still climbing)
+  const phi = sky.lat * D, del = dec * D, h0 = -0.57 * D;
+  const c = (Math.sin(h0) - Math.sin(phi) * Math.sin(del)) / (Math.cos(phi) * Math.cos(del));
+  const k = 1.0027379, H0 = c < -1 ? 99 : c > 1 ? -1 : Math.acos(c) / D / 15;
+  const toTransitH = (ha < 0 ? -ha : 24 - ha) / k;
+  return { circ: c < -1, never: c > 1, up: Math.abs(ha) < H0, ha, toTransitH, toSetH: H0 < 99 && ha < H0 ? (H0 - ha) / k : null, toRiseH: H0 > 0 && H0 < 99 && Math.abs(ha) >= H0 ? (((-H0 - ha) % 24) + 24) % 24 / k : null, maxAlt: 90 - Math.abs(sky.lat - dec) };
+}
+function tonightNotes({ sky, date, eq, alt, near, add, thing, con, lat }) {
+  const now = date.getTime(), night = new Date(now - 12 * 3600000).toISOString().slice(0, 10), year = date.getFullYear() + (date.getMonth() + 0.5) / 12;
+  // 1. the light from the stars here left them when…
+  for (const o of sky.stars) {
+    const ly = DIST[o.id]; if (!ly) continue;
+    const rough = ROUGH.has(o.id) ? (ly >= 500 ? ' Distances that far out are rough, so give or take a century.' : ' That distance is good to a few decades either way.') : '';
+    near(o.ra, o.dec, 1.2, `o:${o.label}:ly`, [`The light from ${o.label} hitting your eye tonight left it ${lightLeft(ly, year)}. ${o.label} is about ${ly < 20 ? ly : Math.round(ly)} light-years away.${rough}`], 8, o.label, `o:${o.label}`, o.key);
+  }
+  // 2. meteor showers going on now
+  const sunDown = sky.sunAltAz(date).alt < -12;
+  for (const sh of activeShowers(date)) {
+    const days = sh.daysFromPeak, from = SHOWER_FROM[sh.id], zp = Math.round(sh.zhr), zn = Math.max(1, Math.round(sh.zhrNow));
+    const when = Math.abs(days) < 1 ? `Tonight is the peak: up to about ${zp} an hour under a perfectly dark sky, fewer from town or with the Moon up.`
+      : days < 0 ? `The peak is in about ${Math.round(-days)} day${Math.round(-days) === 1 ? '' : 's'}. Right now, maybe ${zn} an hour at best.`
+        : `The peak was about ${Math.round(days)} day${Math.round(days) === 1 ? '' : 's'} ago. Now maybe ${zn} an hour at best.`;
+    const t = [`This is the radiant of the ${sh.name}, the spot their meteors seem to fly out from. ${when}${from ? ` The bits come from ${from}.` : ''} Don't stare right here: the long-tailed ones show up 30° or more away.`];
+    near(sh.ra, sh.dec, 4, `ms:${sh.id}:${night}`, t, 7, `the ${sh.name} radiant`, `ms:${sh.id}`, `ms:${sh.id}`);
+    if (Math.abs(days) < 1.5 && sh.zhr >= 10 && sunDown) {
+      const p = sky.altAzRaDec(sh.ra, sh.dec, date);
+      add(`msn:${sh.id}:${night}`, 2.2, `Meteor alert: the ${sh.name} ${Math.abs(days) < 1 ? 'peak tonight' : days < 0 ? 'peak in the next day or so' : 'peaked yesterday'}. Their radiant is ${p.alt > 0 ? `${Math.round(p.alt)}° up in the ${['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(p.az / 45) % 8]}` : 'below the horizon right now, so wait until it rises'}. Give your eyes 20 minutes in the dark and look about halfway up.`, `ms:${sh.id}`);
+    }
+  }
+  // 3. Algol, the Demon Star
+  const algol = sky.stars.find((o) => o.id === 'Algol');
+  if (algol) {
+    const a = algolState(date), mins = Math.round(Math.abs(a.hoursFromMin) * 60);
+    const t = a.inEclipse
+      ? `Algol, the Demon Star, is in eclipse right now: its dimmer companion is passing in front of it. ${a.hoursFromMin < 0 ? `It's still fading, and it'll be faintest ${fmtDT(a.tMin, now)}, at about a third of its usual brightness.` : `It was faintest about ${mins < 90 ? `${mins} minutes` : `${Math.round(mins / 60)} hours`} ago and is brightening again.`} Compare it with Almach in Andromeda, which normally matches it. Times are good to about 15 minutes.`
+      : `Algol is at full brightness now. Its next eclipse is faintest ${fmtDT(a.tMin, now)}. The whole dip takes about 10 hours, and at the bottom it's only a third as bright. Times are good to about 15 minutes.`;
+    near(algol.ra, algol.dec, 1.2, `o:Algol:ecl:${Math.round(a.tMin / 600000)}`, [t], a.inEclipse ? 9 : 6, 'Algol', 'o:Algol', algol.key);
+    if (a.deep && sunDown && sky.altAzRaDec(algol.ra, algol.dec, date).alt > 10) add(`algol:${Math.round(a.tMin / 600000)}`, 1.2, `Tonight's bonus: Algol in Perseus is in the middle of an eclipse right now, about a third of its usual brightness. Have a look, then look again tomorrow night to see the difference.`, 'o:Algol');
+  }
+  // 4. rising, highest, setting (for the spot you're pointing at)
+  const rs = riseSet(sky, eq.ra, eq.dec, date), id = `rs:${Math.round(eq.ra / 10)}:${Math.round(eq.dec / 10)}:${night}`, H = 3600000;
+  const hrs = (h) => (h < 1 ? `${Math.round(h * 60)} minutes` : `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')} min`);
+  if (alt < -1) { if (rs.toRiseH != null) add(id, 3, `This part of the sky rises ${fmtDT(now + rs.toRiseH * H, now)}, in about ${hrs(rs.toRiseH)}.`); }
+  else if (rs.circ) { if (rs.ha < 0 && rs.toTransitH < 8) add(id, 2.5, `This part of the sky never sets from here, but it's still climbing. It's highest ${fmtDT(now + rs.toTransitH * H, now)}, ${Math.round(rs.maxAlt)}° up.`); }
+  else if (rs.ha < -0.3) add(id, 3, `This part of the sky is still climbing. It'll be highest ${fmtDT(now + rs.toTransitH * H, now)}, about ${Math.round(Math.min(90, rs.maxAlt))}° up. Higher is better: less air to look through, so a sharper view.`);
+  else if (rs.toSetH != null && rs.toSetH < 2) add(id, 4, `This part of the sky sets in about ${hrs(rs.toSetH)}, ${fmtDT(now + rs.toSetH * H, now)}. Catch it now!`);
+  else if (rs.toSetH != null) add(id, 2.5, `This part of the sky is past its highest and slowly sinking. It sets ${fmtDT(now + rs.toSetH * H, now)}.`);
 }
 
 function headLine(con, g, eb, eq, lat, alt) {
