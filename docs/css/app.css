@@ -1512,3 +1512,10 @@ body.ecfullon { overflow: hidden; }
 /* Build 276: alignment explained */
 .alintro .alsteps { margin: 4px 0 6px; padding-left: 20px; }
 .alintro .alsteps li { margin: 2px 0; }
+
+/* Build 277: What's here? */
+.whererow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+.whererow .whereami { margin: 0; }
+.whererow #sv-here { white-space: nowrap; }
+.htext { font-size: 18px; line-height: 1.45; }
+.hhead { text-transform: none; }

@@ -29,6 +29,7 @@ import { loadSkyGlow, skyGlowAt, nelmToSqm, bortleOfNelm, skyGlowGrid, cellSqm, 
 import { FIELD as STAR_FIELD } from '../data/catalog.js';
 import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
 import { renderEyecam, closeEyecam, infinityFor } from './eyecam.js';
+import { whatsHere } from './whatshere.js';
 import { webCamPossible, makeWebCam } from './webcam.js';
 import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
@@ -1347,7 +1348,7 @@ function renderPush() {
     el.innerHTML = `<div class="target-h"><span class="name">Sky view</span><span class="muted">no target</span></div>
       <div class="pstat" id="pstat"></div>
       ${CHART_BOX(true)}
-      <div id="whereami" class="whereami"></div>
+      <div class="whererow"><div id="whereami" class="whereami"></div><button id="sv-here" class="mini">What's here?</button></div>
       ${EP_ROW()}
       <div class="svpicks">${picksHTML(true)}</div>
       ${mountRowHTML(true, 'push')}
@@ -1379,7 +1380,7 @@ function renderPush() {
       <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
       <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
     </div>`)}
-    <div id="whereami" class="whereami"></div>
+    <div class="whererow"><div id="whereami" class="whereami"></div><button id="sv-here" class="mini">What's here?</button></div>
     <div id="waypt"></div>
     <div class="rateline" id="p-rate">${rateLineHTML(o, sky.altAz(o))}</div>
     ${EP_ROW()}
@@ -1610,9 +1611,33 @@ function trackMotion(cur) {
   while (H.length > 2 && now - H[1].t > 500) H.shift();
   const h0 = H[0]; motion.vz = now - h0.t > 150 ? sepDeg(h0.alt, h0.az, cur.alt, cur.az) / ((now - h0.t) / 1000) : 0;
 }
+/**
+ * Build 277 (asked for: "a what is here button in observe mode would be awesome … at least 3000 responses … Make sure
+ * you use my voice"): one note about wherever the scope (or the phone, or the dragged chart) points, from
+ * js/whatshere.js and data/here-*.js. "Another" asks again from wherever it points by then.
+ */
+async function openHere() {
+  const at = whereLast;
+  if (!at) { toast('Point the telescope (or drag the chart) at the sky first'); return; }
+  const card = dlgCard(); card.innerHTML = '<p class="muted">Looking around…</p>'; dlg().classList.remove('hidden');
+  dlg().onclick = (e) => { if (e.target === dlg()) closeDlg(); };
+  let r = null;
+  try { r = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat }); } catch (e) { console.error(e); }
+  if (!r) { card.innerHTML = '<p>Sorry, nothing came up there. Try again in a moment.</p><div class="btnrow"><button id="wh-close">Close</button></div>'; $('#wh-close').onclick = closeDlg; return; }
+  nlog('whats-here', { id: r.id, alt: +at.alt.toFixed(1), az: +at.az.toFixed(1) });
+  const guess = !(pointing() && pointing().ready);
+  card.innerHTML = `<div class="small muted hhead">${esc(r.head)}</div><h3 style="margin:2px 0 8px">What's here?</h3>
+    <p class="htext">${esc(r.text)}</p>
+    ${guess && state.mode !== 'compass' && sensors && sensors.fresh() ? `<p class="small muted">Not aligned yet, so “here” is the phone compass's rough idea of where the ${pointer()} points.</p>` : ''}
+    <div class="btnrow"><button id="wh-more" class="primary">Another</button><button id="wh-close">Close</button></div>
+    <p class="small muted" style="margin:6px 0 0">${r.left ? `${r.left} more about this spot. Move the ${pointer()} and tap Another for somewhere new.` : `That's everything about this spot for now. They'll come round again.`}</p>`;
+  $('#wh-more').onclick = () => openHere(); $('#wh-close').onclick = closeDlg;
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#sv-here')) openHere(); });
 // "You're in Cygnus · Northern Cross · near Albireo" — refreshed 4× a second, flashes when the constellation changes.
-let whereT = 0, whereCon = null;
+let whereT = 0, whereCon = null, whereLast = null;
 function updateWhere(cur) {
+  if (cur && cur.ready) whereLast = { alt: cur.alt, az: cur.az };   // Build 277: where "What's here?" looks
   const box = $('#whereami'); if (!box || performance.now() - whereT < 250) return; whereT = performance.now();
   if (!cur || !cur.ready) { box.textContent = ''; return; }
   const eq = altAzToJ2000(sky, cur.alt, cur.az); const con = constellationAt(eq.ra, eq.dec);
