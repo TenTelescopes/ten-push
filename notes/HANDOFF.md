@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 284 · Dec 22 (still App Store version 1.2) — "Preview crop", saying what gets saved
+
+- Asked for: "Or maybe we should say crop of preview or zoom preview so that they don't think we're cropping their final image". The group is now "Preview crop"; each description ends with what is saved: Full frame and Centre 1:1 → "Photos and stacks: the full picture"; Centre → "Photos: still the full picture. Stacks: just this middle part, at more detail (good for a planet or a small target)" (that is what the code does: `plug.snap()` has no crop, stacks use `crop: st.mag ? 0.15 : 1`).
+- Fix found on the way: Centre then Centre 1:1 left `st.mag` on, so a stack started from 1:1 would have recorded only the middle. Centre 1:1 now clears Centre; tested: the stack's frames came at crop 1 and the group showed Full frame.
+
 ## Build 283 · Dec 22 (still App Store version 1.2) — eyepiece camera: one "Crop" choice, described
 
 - Asked for (screenshot of the side buttons): "Where it says middle I'm assuming this is some sort of crop control? Maybe we should actually use the word crop. We could say crop full frame, central area, centre one-to-one?", then "Just use the word crop plus a description so that the user isn't left guessing."

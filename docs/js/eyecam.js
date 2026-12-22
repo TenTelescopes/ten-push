@@ -98,8 +98,8 @@ export async function renderEyecam(el, ctx) {
         <div class="ecread" id="ec-read"></div><button id="ec-fsx2" class="ecfsexit">Exit full screen</button></div>
       <div class="ecside">
         <div class="seg ecvert" id="ec-lens" role="group" aria-label="Lens"></div>
-        <div class="small muted eclab">Crop</div>
-        <div class="seg ecvert" id="ec-crop" role="group" aria-label="Crop">
+        <div class="small muted eclab">Preview crop</div>
+        <div class="seg ecvert" id="ec-crop" role="group" aria-label="Preview crop">
           <button id="ec-whole" aria-pressed="false" title="The camera's whole picture">Full frame</button>
           <button id="ec-mag" aria-pressed="false" title="The middle of the picture, larger, with a sharpness number for focusing">Centre</button>
           <button id="ec-11" aria-pressed="false" title="The middle at one camera pixel to one screen pixel">Centre 1:1</button>
@@ -119,7 +119,7 @@ export async function renderEyecam(el, ctx) {
       <p class="small muted" style="margin:2px 0 6px">Brighter and Brightest lift faint glows on the screen so you can find and frame a nebula or galaxy. Your photos are saved as they are.</p>
       <label class="row"><span>Shutter</span><input id="ec-t" type="range" min="0" max="1" step="0.001" aria-label="Shutter time"></label>
       <label class="row"><span>ISO</span><input id="ec-iso" type="range" min="0" max="1" step="0.001" aria-label="ISO"></label>
-      <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on Crop: Centre or Centre 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
+      <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on Preview crop: Centre or Centre 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
     </div>
     <div class="card" id="ec-stackc">
       <b>Many shots</b>
@@ -424,9 +424,9 @@ export async function renderEyecam(el, ctx) {
     const k = one ? '11' : st.mag ? 'mag' : 'whole';
     for (const id of ['whole', 'mag', '11']) { const b = $(`#ec-${id}`); if (b) { b.classList.toggle('on', id === k); b.setAttribute('aria-pressed', id === k); } }
     const d = $('#ec-cropis'); if (d) d.innerHTML = {
-      whole: '<b>Crop: Full frame.</b> The camera\'s whole picture. Best for finding the eyepiece\'s circle and centring it.',
-      mag: '<b>Crop: Centre.</b> Just the middle of the picture, shown larger, with a sharpness number for focusing. A stack records just this middle part, at more detail. Single photos are still the full picture.',
-      '11': '<b>Crop: Centre 1:1.</b> The middle at full detail: one camera pixel to one screen pixel, nothing smoothed. Best for judging focus on a star or a planet. Photos are still full size.',
+      whole: '<b>Preview crop: Full frame.</b> The camera\'s whole picture on screen. Best for finding the eyepiece\'s circle and centring it. Photos and stacks: the full picture.',
+      mag: '<b>Preview crop: Centre.</b> Just the middle of the picture on screen, shown larger, with a sharpness number for focusing. Photos: still the full picture. Stacks: just this middle part, at more detail (good for a planet or a small target).',
+      '11': '<b>Preview crop: Centre 1:1.</b> The middle on screen at full detail: one camera pixel to one screen pixel, nothing smoothed. Best for judging focus on a star or a planet. Photos and stacks: the full picture.',
     }[k];
   }
   const showViews = () => {
@@ -443,7 +443,7 @@ export async function renderEyecam(el, ctx) {
     if (on && !one && !full) view.style.height = `${view.getBoundingClientRect().height}px`;   // keep the box the same size
     one = on; best = 0; showViews();
   };
-  $('#ec-11').onclick = () => setOne(true); $('#ec-fs11').onclick = () => setOne(!one);
+  $('#ec-11').onclick = () => { if (st.mag && !stacking) setMag(false); setOne(true); }; $('#ec-fs11').onclick = () => setOne(!one);
   $('#ec-fs').onclick = () => { full = true; showViews(); };
   const leaveFull = () => { full = false; if (one) view.style.height = ''; one = false; showViews(); };
   $('#ec-fsx').onclick = leaveFull; $('#ec-fsx2').onclick = leaveFull;
