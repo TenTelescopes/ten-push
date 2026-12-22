@@ -27,7 +27,28 @@ const PRESETS = [   // starting points only; the sliders take it from there
   { id: 'moon', name: 'Moon', t: 1 / 250, iso: 'min' },
   { id: 'planet', name: 'Planet', t: 1 / 60, iso: 'mid' },
   { id: 'star', name: 'Bright star', t: 1 / 4, iso: 'mid' },
+  // Build 282 (asked for: "Add nebula or galaxy, some kind of faint object setting"): the longest shutter the camera
+  // allows and a high ISO; stacking then averages the grain away. Also brightens the screen view.
+  { id: 'faint', name: 'Faint fuzzy', t: 30, iso: 'high' },
 ];
+// Build 282 (asked for: "allow them to change the display settings so that they can see faint fuzzies a little more
+// clearly"): a stretch for the screen only. The background is pulled down to black and the faint end lifted (a gamma
+// curve), so a dim glow shows; the saved photo and the stack's arithmetic are untouched.
+const VIEWS = [{ id: 0, name: 'Normal' }, { id: 1, name: 'Brighter' }, { id: 2, name: 'Brightest' }];
+export function stretchLUT(data, level) {
+  if (!level) return null;
+  const hist = new Uint32Array(256); let n = 0;
+  for (let i = 0; i < data.length; i += 4 * 17) { hist[data[i + 1]]++; n++; }        // the green channel of every 17th pixel
+  let bg = 0, c = 0; while (bg < 255 && c + hist[bg] < n * 0.25) c += hist[bg++];   // a quarter of the picture is darker: the sky
+  const gam = level === 1 ? 0.55 : 0.35, lut = new Uint8ClampedArray(256), span = Math.max(8, 255 - bg);
+  for (let v = 0; v < 256; v++) lut[v] = v <= bg ? 0 : Math.round(255 * Math.pow((v - bg) / span, gam));
+  return lut;
+}
+function applyStretch(img, level) {
+  const lut = stretchLUT(img.data, level); if (!lut) return img;
+  const d = img.data; for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+  return img;
+}
 const lensLabel = (l, wide) => {
   if (l.short) return l.short;                               // Android in Chrome: cameras numbered, kinds unknown
   if (l.kind === 'wide') return '1×';
@@ -89,6 +110,8 @@ export async function renderEyecam(el, ctx) {
     <div class="ecstrip">
       <div class="ecrow ecsmall"><b class="small">Exposure</b> <span class="muted small" id="ec-tval" style="flex:1"></span></div>
       <div class="seg" id="ec-pre">${PRESETS.map((p) => `<button data-pre="${p.id}">${p.name}</button>`).join('')}</div>
+      <div class="ecrow ecsmall" style="margin-top:6px"><b class="small">Screen</b><div class="seg" id="ec-view" role="group" aria-label="Brighten the view" style="flex:1">${VIEWS.map((v) => `<button data-view="${v.id}" class="${(st.view || 0) === v.id ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
+      <p class="small muted" style="margin:2px 0 6px">Brighter and Brightest lift faint glows on the screen so you can find and frame a nebula or galaxy. Your photos are saved as they are.</p>
       <label class="row"><span>Shutter</span><input id="ec-t" type="range" min="0" max="1" step="0.001" aria-label="Shutter time"></label>
       <label class="row"><span>ISO</span><input id="ec-iso" type="range" min="0" max="1" step="0.001" aria-label="ISO"></label>
       <p class="muted small" style="margin:2px 0 0">Tap the picture on what you want exposed right (the Moon, a planet, a star): the app sets it bright but not blown out. Focus: try "Auto", then nudge with − and + on "Middle" or 1:1 until the sharpness number is highest; ∞ goes back to this lens's infinity. Or leave the phone's focus alone and turn the telescope's focuser.</p>
@@ -102,6 +125,7 @@ export async function renderEyecam(el, ctx) {
         <div class="seg" id="ec-count" role="group" aria-label="How many photos">${SERIES_COUNTS.map((n) => `<button data-count="${n}" class="${(st.count || 10) === n ? 'on' : ''}">${n}</button>`).join('')}</div>
         <div class="seg" id="ec-gap" role="group" aria-label="Time between photos" style="margin-top:6px">${SERIES_GAPS.map((n) => `<button data-gap="${n}" class="${(st.gap || 0) === n ? 'on' : ''}">${n ? `${n} s apart` : 'Back to back'}</button>`).join('')}</div>
       </div>
+      <div id="ec-epwrap"></div>
       <p class="small muted" id="ec-lennow" style="margin:2px 0 0"></p>
       <p class="small" id="ec-drift" style="margin:6px 0 2px"></p>
       <div class="btnrow"><button id="ec-uselen" class="mini hidden"></button></div>
@@ -224,7 +248,8 @@ export async function renderEyecam(el, ctx) {
     const cross = fromSky ? (sc == null ? 3600 : sc) : lin ? lin.cross : est ? est.seconds : null;
     if (!cross) { $('#ec-drift').textContent = ''; $('#ec-uselen').classList.add('hidden'); return; }
     const rec = Math.max(5, Math.min(300, Math.round(0.66 * cross)));
-    const how = fromSky ? `(worked out from ${ctx.target || 'the target'}'s path across your sky in your ${Math.round(est.mag)}× view)` : lin ? '(measured from the picture)' : `(worked out from your ${ctx.optics ? `${Math.round(est.mag)}× view` : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`;
+    const epw = `${ctx.optics && ctx.optics.name ? `${ctx.optics.name} eyepiece (${Math.round(est.mag)}×)` : `${Math.round(est.mag)}× view`}`;
+    const how = fromSky ? `(worked out from ${ctx.target || 'the target'}'s path across your sky with your ${epw})` : lin ? '(measured from the picture)' : `(worked out for your ${ctx.optics ? epw : 'telescope'}${ctx.targetDec == null ? ', target on the celestial equator, the fastest case' : ''})`;
     let h = `${sc === null ? `The target takes <b>over an hour</b> to cross the view ${how}.` : `The target crosses the view in about <b>${mmss(cross)}</b> ${how}.`} ${st.series ? 'Keep the whole run under' : 'Best stack: up to'} <b>${mmss(rec)}</b>, two-thirds of that${cross * 0.66 > 300 ? ', and 5 minutes at most' : ''}.`;
     const w = cv.width, hh = cv.height, D = picPath(w, hh, lenNow());
     if (D) { const B = boxOf(D, w, hh); if (B.x1 <= B.x0 || B.y1 <= B.y0) h += ` <b>At ${mmss(lenNow())} the target drifts right out of the view: nothing would stay in every frame.</b> Pick a shorter run, or nudge the telescope back during it.`; }
@@ -237,6 +262,20 @@ export async function renderEyecam(el, ctx) {
     $('#ec-drift').innerHTML = h;
     const u = $('#ec-uselen'); u.textContent = `Use ${mmss(rec)}`; u.classList.toggle('hidden', !!st.series || rec === lenNow()); u.onclick = () => { st.len = rec; save(); el.querySelectorAll('[data-len]').forEach((x) => x.classList.toggle('on', +x.dataset.len === rec)); showLen(); showDrift(); };
     showLen();
+  };
+  // Build 282 (asked for: "allow them to change the eyepiece you are using for your assumptions and just state it clearly
+  // right here"): the eyepiece the drift times assume, named, with the others one tap away.
+  const showEp = () => {
+    const ex = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const w = $('#ec-epwrap'), E = ctx.eyepieces || []; if (!w) return;
+    if (E.length < 2) { w.innerHTML = ''; return; }
+    const cur = Math.min(ctx.epIndex || 0, E.length - 1);
+    w.innerHTML = `<p class="small" style="margin:8px 0 4px">These times assume the <b>${ex(E[cur].name)}</b> eyepiece (${Math.round(E[cur].mag)}×) is in the telescope. Swapped it? Tap the one you're using:</p>
+      <div class="chips" id="ec-ep" role="group" aria-label="Eyepiece in the telescope">${E.map((e, i) => `<button data-ecep="${i}" class="${i === cur ? 'on' : ''}">${ex(e.name)} <span class="muted">${Math.round(e.mag)}×</span></button>`).join('')}</div>`;
+    w.querySelectorAll('[data-ecep]').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.ecep, e = E[i]; ctx.epIndex = i; ctx.optics = { ...(ctx.optics || {}), epFl: e.fl, afov: e.afov, name: e.name };
+      if (ctx.setEp) ctx.setEp(i); skyC = null; picC = null; showEp(); showDrift();
+    });
   };
   const showLen = () => { const l = lenNow(); $('#ec-lennow').textContent = st.series ? `About ${mmss(Math.max(1, l))} for all of them at the current exposure.` : STACK_LENGTHS.includes(l) ? '' : `Stack length: ${mmss(l)}`; };
   // The sky moves the picture slowly (a fraction of a pixel a second at the live view's size), so each frame is compared
@@ -308,7 +347,7 @@ export async function renderEyecam(el, ctx) {
     if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
     const img = g.createImageData(f.width, f.height);
     for (let i = 0, j = 0; i < n; i++, j += 4) { const v = px[i]; img.data[j] = v; img.data[j + 1] = v; img.data[j + 2] = v; img.data[j + 3] = 255; }
-    g.putImageData(img, 0, 0);
+    g.putImageData(applyStretch(img, st.view || 0), 0, 0);
     return px;
   };
   // ---- tap to meter (Build 270): the circle shows the spot being metered, for a few seconds after
@@ -400,7 +439,7 @@ export async function renderEyecam(el, ctx) {
     if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
     const img = g.createImageData(f.width, f.height), gr = new Uint8ClampedArray(n);
     for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) { const r = bin.charCodeAt(k), gg = bin.charCodeAt(k + 1), b = bin.charCodeAt(k + 2); img.data[j] = r; img.data[j + 1] = gg; img.data[j + 2] = b; img.data[j + 3] = 255; gr[i] = (r * 54 + gg * 183 + b * 19) >> 8; }
-    g.putImageData(img, 0, 0);
+    g.putImageData(applyStretch(img, st.view || 0), 0, 0);
     cv.style.width = `${f.width / dpr()}px`; cv.style.height = `${f.height / dpr()}px`;
     return gr;
   };
@@ -470,9 +509,13 @@ export async function renderEyecam(el, ctx) {
   $('#ec-iso').onchange = (e) => expose(info.exposure, isoFrom(+e.target.value)).catch((x) => msg(x.message || String(x)));
   el.querySelectorAll('[data-pre]').forEach((b) => b.onclick = () => {
     const p = PRESETS.find((x) => x.id === b.dataset.pre); if (!p || !info) return;
-    const iso = p.iso === 'min' ? info.minISO : Math.min(info.maxISO, Math.max(info.minISO, 400));
+    const iso = p.iso === 'min' ? info.minISO : p.iso === 'high' ? Math.min(info.maxISO, Math.max(info.minISO, 1600)) : Math.min(info.maxISO, Math.max(info.minISO, 400));
     expose(Math.min(p.t, info.maxExposure), iso).catch((x) => msg(x.message || String(x)));
+    if (p.id === 'faint' && !st.view) setView(2);
+    if (p.id === 'faint') msg(`Faint fuzzy: ${fmtT(Math.min(p.t, info.maxExposure))} at ISO ${Math.round(iso)}, the longest this camera allows, and the screen brightened. Stack for a minute or more to smooth the grain.`);
   });
+  const setView = (v) => { st.view = v; save(); el.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('on', +x.dataset.view === v)); };
+  el.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => setView(+b.dataset.view));
   // ---- stacking (Build 269)
   let stacking = null;
   const lockControls = (on) => { el.querySelectorAll('#ec-lens button, #ec-mag, #ec-focus, #ec-fm, #ec-fp, #ec-af, #ec-goinf, #ec-inf, #ec-infhere, #ec-snap, #ec-len button, #ec-mode button, #ec-count button, #ec-gap button').forEach((b) => { b.disabled = on; }); };
@@ -485,7 +528,7 @@ export async function renderEyecam(el, ctx) {
     $('#ec-modeis').textContent = st.series ? 'Separate full-size photos, one after another, each saved as it is.' : 'Many exposures lined up and added together into one picture: smoother, more detail.';
     $('#ec-modehelp').textContent = st.series ? `Each photo goes to ${where} as it's taken. Good for picking the sharpest moments of the Moon or a planet later, or for stacking on a computer.` : `In the stack, edges fewer frames reached are shaded. Frames the app can't line up (a bump, a cloud, the target gone) or that are much blurrier than the rest are set aside. The finished stack goes to ${where}.`;
     if (!stacking) $('#ec-stack').textContent = st.series ? 'Start the photos' : 'Start stacking';
-    showLen(); showDrift();
+    showEp(); showLen(); showDrift();
   };
   el.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { if (stacking) return; st.series = b.dataset.mode === 'series'; save(); showMode(); });
   el.querySelectorAll('[data-count]').forEach((b) => b.onclick = () => { st.count = +b.dataset.count; save(); el.querySelectorAll('[data-count]').forEach((x) => x.classList.toggle('on', x === b)); showLen(); showDrift(); });
@@ -537,7 +580,7 @@ export async function renderEyecam(el, ctx) {
         const r = S.add(px);
         if (!r.used) lastNote = `last set aside: ${r.why}`; else light += fe;
         if (cv.width !== S.w || cv.height !== S.h) { cv.width = S.w; cv.height = S.h; }
-        g.putImageData(new ImageData(S.render(true), S.w, S.h), 0, 0);
+        g.putImageData(applyStretch(new ImageData(S.render(true), S.w, S.h), st.view || 0), 0, 0);
         const t = Math.min(len, (performance.now() - t0) / 1000), aside = S.tried - S.n;
         $('#ec-bar').style.width = `${(100 * t / len).toFixed(1)}%`;
         $('#ec-stat').textContent = `${S.n} frame${S.n === 1 ? '' : 's'} stacked${aside ? ` · ${aside} set aside` : ''} · ${mmss(t)} of ${mmss(len)}${lastNote && aside ? ` (${lastNote})` : ''}`;

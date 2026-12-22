@@ -6956,7 +6956,10 @@ function renderEyecamTab() {
   const pr = profile(), skyAt = ra != null && dec != null ? (d) => sky.altAzRaDec(ra, dec, d) : null, mirrored = !!(lensView(pr) && pr.diagonal);
   const ep = eyepiece();
   renderEyecam($('#tab-eyecam'), { plug: eyecamPlug(), st: state.eyecam, save, toast, nlog, back: BACK, bindBack, target: o ? o.label : null, sunAlt: sky.sunAlt(),
-    targetDec: dec, skyAt, mirrored, optics: { scopeFl: pr.fl, epFl: ep && ep.fl, afov: (ep && ep.afov) || 62 } });
+    targetDec: dec, skyAt, mirrored, optics: { scopeFl: pr.fl, epFl: ep && ep.fl, afov: (ep && ep.afov) || 62, name: ep && ep.name },
+    // Build 282: the eyepiece the drift times assume, changeable right there (it changes the app's eyepiece too)
+    eyepieces: pr.eyepieces.map((e) => ({ name: e.name, fl: e.fl, afov: e.afov || 62, mag: pr.fl / e.fl })), epIndex: Math.min(state.ep, pr.eyepieces.length - 1),
+    setEp: (i) => { state.ep = i; save(); nlog('eyecam-eyepiece', { ep: pr.eyepieces[i] && pr.eyepieces[i].name }); } });
 }
 function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.close(); skyCam = null; }
 // In the iPhone app the camera goes through the native plug-in, which can set the exposure; on the web it is the browser's camera.
