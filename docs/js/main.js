@@ -394,6 +394,14 @@ function restoreScroll() { if (pendingScroll && pendingScroll.t === tab) { $('ma
 let backTo = 'more';                               // the main tab a sub-screen was opened from
 let helpFrom = null;                               // 'start' when the help page was opened from the start screen (Back returns there)
 // The key under the forecast tiles remembers whether it was left open (the toggle event doesn't bubble: capture it).
+// Build 280 (asked for: "It would be nice to be able to collapse this text box when I'm done reading it"): a button at
+// the end of a long story folds it up and brings its title back into view.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('.hlclose'); if (!b) return;
+  const d = b.closest('details'); if (!d) return;
+  d.open = false;
+  const top = d.getBoundingClientRect().top; if (top < 60) d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
 document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.classList && d.classList.contains('tkeyd')) { state.ui = state.ui || {}; state.ui.tileKey = d.open; save(); } }, true);
 const BACK = '<button class="back" data-back>‹ Back</button>';
 function bindBack(el) { const b = $('[data-back]', el); if (!b) return; if (flow && flow.i >= 0 && flow.i < flow.steps.length) { b.remove(); return; } b.onclick = () => showTab(backTo); }
@@ -620,7 +628,7 @@ function hlLineHTML() {
   const by = [hlWhen(it), HL_LOOK[it.look], highlights && highlights.region].filter(Boolean).map(esc).join(' · ');
   return `<details class="hlnews" id="l-hl"${open ? ' open' : ''}><summary><span class="hlkick">This week in the sky</span><span class="hlhead">${esc(it.title)}</span><span class="hlby">${by}</span></summary>
     ${it.what ? `<p class="hlbody">${esc(it.what)}</p>` : ''}${it.why ? `<p class="hlbody hlwhy">${esc(it.why)}</p>` : ''}
-    <button class="mini" id="l-hlall">All of this week's highlights ›</button></details>`;
+    <div class="btnrow hlfoot"><button class="mini" id="l-hlall">All of this week's highlights ›</button><button class="mini hlclose">Done reading ▴</button></div></details>`;
 }
 function wireHlLine() {
   const d = $('#l-hl'), it = hlPick(); if (!d || !it || d.tagName !== 'DETAILS') return;
@@ -642,10 +650,11 @@ async function fillHighlights() {
   // others on this tab, with a gold heading and the region under it.
   el.innerHTML = `<div class="card hlcard"><div class="hlhead"><h3>This week's highlights</h3>${H.region ? `<div class="muted small">${esc(H.region)} · tap one for details</div>` : ''}</div>
     <ul class="list hl">${items.map((it, i) => { const o = hlTarget(it.target), inPlan = o && P.items.some((x) => x.key === o.key);
-      return `<li><details class="grow" data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
+      // Build 280 (asked for: "the text should flow around any buttons"): the button floats top right and the title and
+      // text wrap around it, then use the full width below it.
+      return `<li class="hlflow">${o ? `<button class="mini hlbtn${inPlan ? '' : ' primary'}" data-hl="${i}" title="${inPlan ? 'In your plan' : 'Add to your plan'}">${inPlan ? '✓' : '+'} ${esc(o.label)}</button>` : ''}<details data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
         ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
-        ${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}</details>
-        ${o ? `<button class="mini${inPlan ? '' : ' primary'}" data-hl="${i}" title="${inPlan ? 'In your plan' : 'Add to your plan'}">${inPlan ? '✓' : '+'} ${esc(o.label)}</button>` : ''}</li>`; }).join('')}</ul></div>`;   // Build 165: the button names what it adds
+        <div class="hlfoot2">${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}<button class="linkbtn small hlclose">Done reading ▴</button></div></details></li>`; }).join('')}</ul></div>`;   // Build 165: the button names what it adds
   el.querySelectorAll('[data-hlinfo]').forEach((d) => d.onclick = () => openObject(d.dataset.hlinfo, { row: rowFor(d.dataset.hlinfo) }));
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
     const o = hlTarget(items[+b.dataset.hl].target); if (!o) return;

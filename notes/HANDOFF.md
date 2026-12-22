@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 281 · Dec 22 (still App Store version 1.2) — highlights: text flows around the button; "Done reading"
+
+- Asked for (screenshot of Plan › This week's highlights): "This layout is not wonderful. In this text box and other text boxes the text should flow around any buttons or other items." Plan highlights: the "+ Moon" button now floats top right (`li.hlflow`, `.hlbtn`) and the title and story wrap around it, then use the full width; before, the story sat in a narrow column beside the button all the way down.
+- Asked for: "It would be nice to be able to collapse this text box when I'm done reading it." A "Done reading ▴" button at the end of the start screen's "This week in the sky" story and of each Plan highlight (`.hlclose`, one document click handler): closes it and scrolls its title back into view when it was off the top (`scroll-margin-top` 72 px for the header).
+- Also in this release: camera and Photos permission text mention eyepiece photos (Info.plist and scripts/patch-native.mjs).
+- Browser: story opened, scrolled to the end, Done reading → closed, title at the top of the view; Plan highlight wraps around + Moon and closes from its end. No errors.
+
 ## Build 280 · Dec 22 (still App Store version 1.2) — What's here?: tonight-only notes, What's nearby, Show me; revisits
 
 - Asked for: "Do you feel like we have enough things to keep people engaged …?" → notes only true tonight; "is there like a more button in case they wanna know about more things that are in that Region" → "yes"; and "just because I've checked off seeing Saturn doesn't mean that I don't wanna check it again on successive nights. When a good target is up … it's nice to revisit."

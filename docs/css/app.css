@@ -460,6 +460,14 @@ body.camwin-open { overflow: hidden; }
 .hlline > .hlwhen { grid-column: 2; font-size: 13px; color: var(--hi); }
 .hlline > .chev { grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--dim); font-size: 20px; }
 .list.hl button.mini { white-space: nowrap; flex: none; }
+/* Build 280: text flows around the button instead of sitting in a narrow column beside it */
+.list.hl > li.hlflow { display: flow-root; }
+.hlfoot { flex-wrap: wrap; gap: 8px; }
+.hlfoot2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.hlfoot2 .hlclose { margin-left: auto; }
+.list.hl > li.hlflow > .hlbtn { float: right; margin: 2px 0 6px 12px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+.list.hl > li.hlflow > details > summary b { display: inline; }
+.list.hl > li.hlflow > details > summary .muted { display: block; }
 .gpserr { color: var(--warn, #ffb08a); margin: -4px 0 8px; }
 .list li .tap, .list li [data-goplan] { cursor: pointer; }
 .epzoom { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.97); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: max(12px, var(--safe-t)) 8px max(12px, var(--safe-b)); }
@@ -1522,3 +1530,4 @@ body.ecfullon { overflow: hidden; }
 .hnear { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; margin-bottom: 8px; }
 .hitem { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; padding: 8px 10px; }
 .hitem .hname { font-weight: 600; }
+.hlnews, .list.hl > li { scroll-margin-top: 72px; }
