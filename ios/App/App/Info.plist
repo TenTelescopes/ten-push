@@ -7,11 +7,11 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Saves your camera star-finder pictures to Photos. The app never reads your photos.</string>
+	<string>Saves your star-finder and eyepiece pictures to Photos. The app never reads your photos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location works out where everything is in your sky. It is also sent, with nothing that identifies you, to weather services for the cloud forecast.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera finds stars to work out where your telescope is pointing, and scans game codes from other players' phones.</string>
+	<string>The camera finds stars to work out where your telescope is pointing, takes photos through your telescope's eyepiece, and scans game codes from other players' phones.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Motion sensors measure where your telescope is pointing.</string>
   <key>CAPACITOR_DEBUG</key>
