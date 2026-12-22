@@ -53,7 +53,7 @@ const nightOf = (t = Date.now()) => new Date(t - 12 * 3600e3).toDateString();
 export const infinityFor = (st, kind) => { const v = st && st.inf && Object.values(st.inf).find((x) => x.kind === kind); return v ? v.pos : null; };
 const startFocus = (st, id) => { const f = st.focus && st.focus[id]; if (f && typeof f === 'object' && f.night === nightOf()) return f.pos; const i = st.inf && st.inf[id]; return i ? i.pos : undefined; };
 
-export function closeEyecam() { if (live) { live.stop = true; const p = live.plug; live = null; try { p.close(); } catch (e) { /* already closed */ } } }
+export function closeEyecam() { if (live) { live.stop = true; try { live.cleanup && live.cleanup(); } catch (e) { /* already gone */ } const p = live.plug; live = null; try { p.close(); } catch (e) { /* already closed */ } } }
 
 /**
  * Draw and run the screen in `el`. ctx: { plug (the SkyCam plug-in or null), st (saved settings object), save, toast,
@@ -74,7 +74,7 @@ export async function renderEyecam(el, ctx) {
     <div class="ecstage">
       <div class="ecview" id="ec-view"><canvas id="ec-cv" width="480" height="640"></canvas><div id="ec-sharp" class="ecsharp"></div><div id="ec-still" class="ecstill"></div>
         <div class="ecfsbar"><button id="ec-fs11" class="mini" aria-pressed="false">1:1</button><button id="ec-fsx" class="mini" aria-label="Leave full screen">✕</button></div>
-        <div class="ecread" id="ec-read"></div></div>
+        <div class="ecread" id="ec-read"></div><button id="ec-fsx2" class="ecfsexit">Exit full screen</button></div>
       <div class="ecside">
         <div class="seg ecvert" id="ec-lens" role="group" aria-label="Lens"></div>
         <button id="ec-mag" class="${st.mag ? 'on' : ''}" aria-pressed="${st.mag}">${st.mag ? 'Whole' : 'Middle'}</button>
@@ -120,7 +120,8 @@ export async function renderEyecam(el, ctx) {
     <div class="actionbar"><button id="ec-snap" class="primary wide">Take photo</button><button id="ec-timer">${st.timer ? `${st.timer} s delay` : 'No delay'}</button></div>
     <p id="ec-msg" class="small muted" aria-live="polite"></p>`;
   ctx.bindBack(el);
-  const $ = (s) => el.querySelector(s), msg = (t) => { $('#ec-msg').textContent = t; };
+  const $ = (s) => el.querySelector(s) || document.querySelector(s), msg = (t) => {   // || document: the preview sits on the page itself in full screen
+  $('#ec-msg').textContent = t; };
   let info = null, lenses = [], busy = false;
   closeEyecam(); document.body.classList.remove('ecfullon');
   const me = { stop: false, plug }; live = me;
@@ -361,13 +362,22 @@ export async function renderEyecam(el, ctx) {
   // full screen or even 1:1 if they want to see more detail"). Full screen: the preview fills the phone. 1:1: one
   // camera pixel to one screen pixel, in colour: the middle of the camera's picture, as much of it as fits.
   const view = $('#ec-view'), dpr = () => window.devicePixelRatio || 1;
-  let full = false, one = false, buf = null;          // buf: the camera picture's size (in the preview's orientation)
+  let full = false, one = false, buf = null, fps11 = 0, t11 = performance.now();          // buf: the camera picture's size (in the preview's orientation)
   const crop11 = () => {
     if (!buf) return 1;
     const r = view.getBoundingClientRect();
     return Math.min(1, (r.width * dpr()) / buf.w, (r.height * dpr()) / buf.h);
   };
+  // full screen lifts the preview out of the scrolling page onto the page itself (a fixed box inside iOS's scrolling area
+  // can end up stuck or unreachable), leaving a placeholder of the same height, and puts it back on the way out
+  let ph = null;
+  const place = () => {
+    if (full && !ph) { ph = document.createElement('div'); ph.style.height = `${view.offsetHeight}px`; view.parentNode.insertBefore(ph, view); document.body.appendChild(view); }
+    else if (!full && ph) { ph.replaceWith(view); ph = null; }
+  };
+  me.cleanup = () => { full = false; place(); document.body.classList.remove('ecfullon'); };
   const showViews = () => {
+    place();
     view.classList.toggle('ecfull', full); view.classList.toggle('ec11', one); document.body.classList.toggle('ecfullon', full);
     ['#ec-11', '#ec-fs11'].forEach((q) => { $(q).classList.toggle('on', one); $(q).setAttribute('aria-pressed', one); });
     $('#ec-fs').classList.toggle('on', full);
@@ -382,7 +392,9 @@ export async function renderEyecam(el, ctx) {
   };
   $('#ec-11').onclick = () => setOne(!one); $('#ec-fs11').onclick = () => setOne(!one);
   $('#ec-fs').onclick = () => { full = true; showViews(); };
-  $('#ec-fsx').onclick = () => { full = false; if (one) view.style.height = ''; one = false; showViews(); };
+  const leaveFull = () => { full = false; if (one) view.style.height = ''; one = false; showViews(); };
+  $('#ec-fsx').onclick = leaveFull; $('#ec-fsx2').onclick = leaveFull;
+  document.addEventListener('keydown', (e) => { if (full && e.key === 'Escape') leaveFull(); });
   const paintRGB = (f) => {
     const bin = atob(f.data), n = f.width * f.height;
     if (cv.width !== f.width || cv.height !== f.height) { cv.width = f.width; cv.height = f.height; }
@@ -406,7 +418,9 @@ export async function renderEyecam(el, ctx) {
           const c = crop11(), f = await withTime(plug.rgbFrame({ crop: c, max: 2048 }), 4000 + 2000 * (info.exposure || 0), 'colour frame');
           if (me.stop) break; if (!one) continue;
           const gr = paintRGB(f), sh = sharpness(gr, f.width, f.height); best = Math.max(best, sh);
-          $('#ec-sharp').textContent = `1:1 · sharpness ${Math.round(sh)}${best > sh * 1.05 ? ` · best so far ${Math.round(best)}` : ''}`; showRead();
+          const tn = performance.now(); fps11 = fps11 ? 0.8 * fps11 + 0.2 * (1000 / Math.max(1, tn - t11)) : 1000 / Math.max(1, tn - t11); t11 = tn;
+          // what 1:1 is showing, to check on the phone: picture size, out of the camera's live picture, frames a second
+          $('#ec-sharp').textContent = `1:1 · sharpness ${Math.round(sh)}${best > sh * 1.05 ? ` · best ${Math.round(best)}` : ''} · ${f.width}×${f.height} of ${buf ? `${Math.round(buf.w)}×${Math.round(buf.h)}` : '?'} · ${fps11.toFixed(1)}/s`; showRead();
           continue;
         }
         const crop = st.mag ? 0.15 : 1, f = await withTime(plug.frame({ crop }), 4000 + 1000 * (info.exposure || 0), 'frame');

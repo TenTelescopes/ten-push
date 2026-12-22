@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 275 · Dec 21 (still App Store version 1.2) — full screen exits; 1:1 shows what it is showing
+
+- Reported on the iPhone: "Can't get out of full screen mode. The one to one button seems to work weird".
+- Full screen: the preview is now moved out of the scrolling `main` onto `body` while full (a placeholder keeps its place) and put back on the way out, also when the page is left (`me.cleanup`, called by `closeEyecam`); z-index 80; a second exit button at the bottom ("Exit full screen"); Escape exits; insets use `max(12px, var(--safe-t))` like the app's other full-screen views. `$` in eyecam.js falls back to `document` for the moved parts. Cause on the phone not confirmed (no device here): likely the fixed box inside iOS's touch-scrolling `main`.
+- 1:1: the overlay line now says what it shows: "1:1 · sharpness … · W×H of the camera's live picture W×H · frames a second", so a screenshot shows what "weird" is.
+- Browser test (real mouse taps): Full screen → ✕ → back in place; Full + 1:1 → bottom Exit → back; leaving the page while full → put back, body class cleared.
+
 ## Build 274 · Dec 21 (still App Store version 1.2) — motion sensors back up the shake detection
 
 - Asked for: "the motion sensors can corroborate the vibration detection".

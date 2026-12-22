@@ -1482,20 +1482,22 @@ body.flowing .overlay:not(#gate) { padding-top: calc(var(--fb-bottom, 100px) + 1
 .ecsmall { margin: 2px 0; }
 .ecsmall .mini2 { min-height: 36px; padding: 4px 12px; }
 .ecfsbar, .ecread { display: none; }
-.ecview.ecfull { position: fixed; inset: 0; z-index: 60; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.ecview.ecfull { position: fixed; inset: 0; z-index: 80; border-radius: 0; padding: max(12px, var(--safe-t)) 0 max(12px, var(--safe-b)); }
 .ecview.ecfull canvas { width: 100%; height: 100%; max-height: none; }
 .ecview.ecfull.ec11 canvas { width: auto; height: auto; }
-.ecview.ecfull .ecfsbar { display: flex; gap: 8px; position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 10px; }
+.ecview.ecfull .ecfsbar { display: flex; gap: 8px; position: absolute; top: calc(max(12px, var(--safe-t)) + 6px); right: 10px; z-index: 2; }
 .ecview.ecfull .ecfsbar button { background: rgba(10,14,30,.75); min-width: 48px; min-height: 44px; }
 .ecview.ecfull .ecfsbar button.on { border-color: var(--hi); color: var(--hi); }
-.ecview.ecfull .ecread { display: block; position: absolute; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 10px); font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-.ecview.ecfull .ecsharp { bottom: calc(env(safe-area-inset-bottom) + 34px); }
+.ecview.ecfull .ecread { display: block; position: absolute; left: 10px; bottom: calc(max(12px, var(--safe-b)) + 14px); font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.ecview.ecfull .ecsharp { bottom: calc(max(12px, var(--safe-b)) + 38px); }
+.ecfsexit { display: none; }
+.ecview.ecfull .ecfsexit { display: block; position: absolute; right: 10px; bottom: calc(max(12px, var(--safe-b)) + 6px); z-index: 2; background: rgba(10,14,30,.8); min-height: 44px; padding: 8px 14px; }
 body.ecfullon { overflow: hidden; }
 .ecstill { position: absolute; left: 8px; top: 8px; font-size: 13px; padding: 2px 8px; border-radius: 10px; background: rgba(10,14,30,.7); color: #cfd6ff; }
 .ecstill:empty { display: none; }
 .ecstill.still { color: #8fe3a0; }
 .ecstill.shaking { color: #ffb070; font-weight: 600; }
-.ecview.ecfull .ecstill { top: calc(env(safe-area-inset-top) + 14px); }
+.ecview.ecfull .ecstill { top: calc(max(12px, var(--safe-t)) + 14px); }
 .ecsharp { position: absolute; left: 8px; bottom: 8px; font-size: 14px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .ecrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .ecrow input[type=range] { flex: 1; }
