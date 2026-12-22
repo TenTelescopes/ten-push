@@ -173,22 +173,27 @@ export default {
   M104: [
     "This is the Sombrero Galaxy, M104: a bright core with a dark dust lane across it, like a wide-brimmed hat. It's about 31 million light-years away on the Virgo–Corvus border.",
     "M104 has about 2,000 globular clusters, and a supermassive black hole about a billion times the mass of the Sun.",
+    "Messier's printed list stopped at M103 in 1781. Pierre Méchain found the Sombrero that spring, and Messier wrote it into his own copy of the catalogue by hand. It sat there unnoticed until Camille Flammarion spotted the note and made it M104 in 1921.",
   ],
   M105: [
     "M105 is an elliptical galaxy in Leo, about 32 million light-years away. It's in the same field as two others, NGC 3384 and NGC 3389.",
+    "M105 was found by Pierre Méchain in 1781, but it never made Messier's printed list. It only got its number in 1947, when Helen Sawyer Hogg, a Canadian astronomer, added it from Méchain's old letter.",
   ],
   M106: [
     "M106 is a spiral galaxy in Canes Venatici, about 24 million light-years away, with two strange 'extra' arms seen in radio and X-rays, probably jets from its black hole heating gas.",
     "M106 has a 'water maser' near its core, a natural microwave laser, that let astronomers measure its distance very precisely.",
+    "M106 is one of Pierre Méchain's finds that never made Messier's printed list. Helen Sawyer Hogg, a Canadian astronomer, gave it its number in 1947.",
   ],
   M107: [
     "M107 is a loose globular cluster in Ophiuchus, about 21,000 light-years away. It was added to the Messier list in 1947 by the Canadian astronomer Helen Sawyer Hogg, who found it in Pierre Méchain's old notes.",
   ],
   M108: [
     "M108 is a nearly edge-on spiral galaxy in Ursa Major, near the Owl Nebula. It's nicknamed the Surfboard Galaxy.",
+    "Messier mentioned M108 in his notes on the Owl Nebula but never gave it a number. It was added to the list in the 20th century by Owen Gingerich, an astronomer and historian at Harvard.",
   ],
   M109: [
     "M109 is a barred spiral galaxy just below Phecda in the Big Dipper's bowl, about 83 million light-years away. It's one of the most distant Messier objects.",
+    "Pierre Méchain found M109 near Phecda in 1781. Messier knew of it but never gave it a number. It was added to the list in the 20th century by Owen Gingerich, who also added M108. Fitting that the newest numbers went to some of the faintest objects.",
   ],
   M110: [
     "M110 is a satellite galaxy of the Andromeda Galaxy: a dwarf elliptical, about 2.7 million light-years away. It's the last object in the Messier catalogue.",

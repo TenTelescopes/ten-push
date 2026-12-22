@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 279 · Dec 22 (still App Store version 1.2) — how M104–M109 got their numbers
+
+- Asked: "Messier didn't name M107?" (right: his printed list of 1781 stops at M103), then "yes" to adding the story to the others.
+- `docs/data/here/obj2.js`: one new note each for M104 (Méchain 1781, Messier's handwritten note, Flammarion 1921), M105 and M106 (Méchain; Helen Sawyer Hogg 1947), M108 and M109 (Messier knew of them; Owen Gingerich, 20th century — sources disagree on 1953 vs 1960, so no year given). M107 and M110 already had theirs. 3,023 notes.
+
 ## Build 278 · Dec 22 (still App Store version 1.2) — What's here? reaches 3,018 notes
 
 - Same request as Build 277 ("We should have at least 3000 responses … Make sure you use my voice").
