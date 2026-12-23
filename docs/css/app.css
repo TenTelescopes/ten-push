@@ -1548,3 +1548,11 @@ body.ecfullon { overflow: hidden; }
 .bgways .tile.got { border-color: var(--good, #5c5); background: rgba(80, 200, 120, .16); }
 .bgways .tile.got .ray { stroke: var(--good, #5c5); }
 .bgtilt .cam { fill: var(--dim); }
+
+/* Build 287: sky intro, which part of the phone the ⊕ follows */
+.siway { margin: 4px 0 10px; }
+.siway .seg { margin-top: 4px; }
+.siway .seg button { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.siway .seg button small { font-size: 12px; opacity: .75; }
+.siwayhint { margin: 6px 0 0; color: var(--dim); min-height: 1.3em; }
+.siwayhint.warn { color: var(--hi); font-weight: 600; }

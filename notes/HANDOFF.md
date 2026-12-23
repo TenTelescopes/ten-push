@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 287 · Dec 23 — sky intro: which part of the phone the ⊕ follows, confirmed
+
+- Asked for (screenshot of "Two pictures of the sky · 1 of 2"): "Here's another spot where we should confirm for orientation". The ⊕ there followed the top edge, or the camera only in No-telescope mode, without saying so or checking.
+- Now `siAim` uses `bgPtr` (the same choice as the beginner lessons, `state.bgWay`, falling back to the phone setting). Under the text: "The ⊕ follows [Top edge · phone flat | Camera · standing up]" (`siWayHTML`, tap to switch; night log `way`), and a live line (`siWayHint`, from `bgPose`): "✓ Flat: the top edge is pointing.", or, when the hold doesn't match, "You're holding it standing up, like a camera. If that's how you'll point, tap Camera." (highlighted). The text above follows the choice too.
+- `bgWay`, `bgPtr`, `bgOther`, `bgPose`, `BGW` are now function declarations (hoisted), since the intro can open at startup.
+- Browser with simulated sensors: flat → ✓ line; upright → the mismatch line; tap Camera → text and ✓ follow. No errors.
+
 ## Build 286 · Dec 23 — beginner mode: "Two ways to point a phone", and the lessons follow the chosen way
 
 - Asked for: "We need to be aware of the orientation setting for the phone before we make assumptions about how it looks to the user. Especially when they are beginner mode, they need to be aware that there are different ways, orienting the phone versus the sky. Maybe there should be a training step that shows two different ways and we could practice having them pointed at the horizon with the two major orientations".

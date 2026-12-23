@@ -5404,10 +5404,27 @@ function siSVG(sk, face, aim, u = 0) {
 /** Where the phone points (top edge) and which way the picture faces; a sensible default with no sensors. */
 function siAim(sk) {
   const ph = bgPhone();
-  const d = ph && (state.handheld ? ph.back : ph.top);      // Build 235: with no telescope the phone is held like a camera
+  const d = ph && bgPtr(ph);      // Build 287: the pointing part the person chose (top edge or camera); by default camera with no telescope (Build 235)
   if (ph && ph.compass && d.az != null) return { face: si.face = d.alt < 70 || si.face == null ? d.az : si.face, aim: { az: d.az, alt: d.alt } };
   if (si.face == null) { const big = sk.pts.filter((o) => o.label).sort((a, b) => (a.mag ?? 9) - (b.mag ?? 9))[0]; si.face = big ? big.az : 180; si.dAlt = big ? Math.min(60, Math.max(15, big.alt)) : 30; }
   return { face: si.face, aim: { az: si.face, alt: si.dAlt ?? 30 } };
+}
+// Build 287 (asked for, on the sky intro: "Here's another spot where we should confirm for orientation"): say which part
+// of the phone the ⊕ follows, let the person switch it, and notice when the way they hold the phone doesn't match.
+function siWayHTML() {
+  const w = bgWay();
+  return `<div class="siway"><span class="small muted">The ⊕ follows</span><div class="seg" role="group" aria-label="Which part of the phone points">
+    <button data-siway="top" class="${w === 'top' ? 'on' : ''}" aria-pressed="${w === 'top'}">Top edge<small>phone flat</small></button>
+    <button data-siway="camera" class="${w === 'camera' ? 'on' : ''}" aria-pressed="${w === 'camera'}">Camera<small>standing up</small></button></div>
+    <p class="small siwayhint" id="si-wayhint"></p></div>`;
+}
+function siWayHint() {
+  const e = $('#si-wayhint'); if (!e) return;
+  const ph = bgPhone(), pose = ph && bgPose(ph), w = bgWay();
+  e.classList.toggle('warn', !!pose && pose !== w);
+  e.textContent = !ph ? '' : !pose ? (w === 'camera' ? 'Stand the phone up, screen facing you, camera toward the sky.' : 'Hold the phone flat, screen up, top edge toward the sky.')
+    : pose === w ? (w === 'camera' ? '✓ Standing up: the camera is pointing.' : '✓ Flat: the top edge is pointing.')
+    : pose === 'camera' ? 'You\'re holding it standing up, like a camera. If that\'s how you\'ll point, tap Camera.' : 'You\'re holding it flat. If the top edge is your pointer, tap Top edge.';
 }
 function siDone() {
   const then = si && si.then; clearInterval(siTimer); si = null; state.skyIntro = true; save();
@@ -5443,7 +5460,8 @@ function renderSkyIntro() {
     h = `${back}<div class="obstep">Two pictures of the sky · ${n + 1} of 2</div>`;
     if (si.step === 'rect') {
       h += `<h2>The sky around you</h2>
-        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. ${state.handheld ? 'Hold the phone up like you are taking a photo: the ⊕ is where the back camera points.' : 'The ⊕ is where the top edge of your phone points.'} Turn and tip the phone and the picture follows.</p>
+        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. ${bgWay() === 'camera' ? 'Hold the phone up like you are taking a photo: the ⊕ is where the camera on the back points.' : 'Hold the phone flat, screen up: the ⊕ is where the top edge of the phone points.'} Turn and tip the phone and the picture follows.</p>
+        ${siWayHTML()}
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">Next</button></div>${skip}`;
     } else {
@@ -5471,7 +5489,8 @@ function renderSkyIntro() {
     if (!(Math.abs(la) <= 90) || !(Math.abs(lo) <= 180)) return toast('Latitude is between −90 and 90, longitude between −180 and 180.', 3500);
     state.site = { lat: la, lon: lo, elev: state.site.elev || 0, source: 'entered manually' }; sky.setSite(la, lo, state.site.elev); planRows = null; rateCache.clear(); siteMoved(); save(); renderSkyIntro(); });
   // Live: the window view follows the phone; the zoom plays once when the step opens (or on "again").
-  if (si.step === 'rect') siTimer = setInterval(() => { const v = $('#si-view'); if (!v || !si) return clearInterval(siTimer); const { face, aim } = siAim(si.sky); v.innerHTML = siSVG(si.sky, face, aim); }, 250);
+  if (si.step === 'rect') siTimer = setInterval(() => { const v = $('#si-view'); if (!v || !si) return clearInterval(siTimer); const { face, aim } = siAim(si.sky); v.innerHTML = siSVG(si.sky, face, aim); siWayHint(); }, 250);
+  el.querySelectorAll('[data-siway]').forEach((b) => b.onclick = () => { state.bgWay = b.dataset.siway; save(); nlog('way', { way: state.bgWay, at: 'sky-intro' }); renderSkyIntro(); });
   if (si.step === 'zoom' && si.play) { si.play = false; const v = $('#si-view'), { face, aim } = siAim(si.sky);
     si.zf = face; si.za = aim;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -6122,14 +6141,14 @@ const BG_ALT_OK = 6, BG_AZ_OK = 20, BG_FLAT_OK = 20;
 // two parts of the phone: the top edge (flat, like a tray: how the Skyward dock holds it) or the camera on the back
 // (upright, like taking a photo: hand-held, or a camera-forward mount). The person picks in the "Two ways" step; until
 // then it follows the phone setting.
-const bgWay = () => state.bgWay || (state.handheld || state.mounting === 'camera' ? 'camera' : 'top');
-const bgPtr = (ph) => (bgWay() === 'camera' ? ph.back : ph.top);
-const bgOther = (ph) => (bgWay() === 'camera' ? ph.top : ph.back);
-const BGW = () => (bgWay() === 'camera'
+function bgWay() { return state.bgWay || (state.handheld || state.mounting === 'camera' ? 'camera' : 'top'); }
+function bgPtr(ph) { return bgWay() === 'camera' ? ph.back : ph.top; }
+function bgOther(ph) { return bgWay() === 'camera' ? ph.top : ph.back; }
+function BGW() { return (bgWay() === 'camera'
   ? { cap: 'The camera', it: 'the camera', of: 'its camera', up: 'Tip the top of the phone back', down: 'Tip the top of the phone forward', hold: 'Hold the phone up like a camera, screen facing you, camera on the horizon', start: 'Start with the camera on the horizon', other: 'the top edge' }
-  : { cap: 'The top edge', it: 'the top edge', of: 'its top edge', up: 'Tip the top edge up', down: 'Tip the top edge down', hold: 'Hold the phone flat, screen up, like a tray', start: 'Start with the phone flat', other: 'the back (the camera)' });
+  : { cap: 'The top edge', it: 'the top edge', of: 'its top edge', up: 'Tip the top edge up', down: 'Tip the top edge down', hold: 'Hold the phone flat, screen up, like a tray', start: 'Start with the phone flat', other: 'the back (the camera)' }); }
 /** How the phone is held right now: 'top' (screen up, top edge near level), 'camera' (standing up, camera near level) or null. */
-const bgPose = (ph) => (ph.screen.alt > 50 && Math.abs(ph.top.alt) < 35 ? 'top' : ph.top.alt > 50 && Math.abs(ph.back.alt) < 35 ? 'camera' : null);
+function bgPose(ph) { return ph.screen.alt > 50 && Math.abs(ph.top.alt) < 35 ? 'top' : ph.top.alt > 50 && Math.abs(ph.back.alt) < 35 ? 'camera' : null; }
 /** A phone seen from the side, held one of the two ways, pointing at the horizon (with a little eye where you'd look from). */
 function bgWayIcon(w) {
   return w === 'camera'
