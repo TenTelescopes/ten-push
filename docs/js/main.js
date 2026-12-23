@@ -5689,7 +5689,7 @@ function bgJump(k) {
     if (day) return; k = 'scope';
   }
   const t = target(); if (!t) { toast('Nothing easy to practice with right now. Try again later.', 3500); return; }
-  if (k === 'phone') Object.assign(bg, { step: 'tray', quiz: null, why: false });
+  if (k === 'phone') Object.assign(bg, { step: 'ways', ways: {}, quiz: null, why: false });
   else if (k === 'find') Object.assign(bg, { step: 'turn', done: null, why: false, cur: null, second: false });
   else {
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
@@ -5719,13 +5719,14 @@ function bgDusk(times, at) {
     </div></div>`;
 }
 const BG_STEPS = ['Get ready', 'Find it', 'The telescope', 'Push to it'];   // Build 182: the phone lesson comes first; Build 199: guided finds
-const bgPhoneChip = (n) => `<div class="bgsub">${['Flat', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
+const bgPhoneChip = (n) => `<div class="bgsub">${['Two ways', 'Tip'].map((t, i) => `<span class="${i < n ? 'done' : i === n ? 'on' : ''}">${i < n ? '✓ ' : ''}${t}</span>`).join('<i>›</i>')}</div>`;
 // Build 194: from the horizon up to the zenith (pointing at the ground makes no sense for a telescope), with fists
 // to tie in with "about 4 fists up" later on.
 const BG_TILT = [0, 20, 45, 70, 90], BG_TILT_NAME = { 0: 'Horizon', 20: '20° up', 45: '45° up', 70: '70° up', 90: 'Zenith' };
 const BG_TILT_SUB = { 0: 'straight ahead', 20: '2 fists', 45: '4½ fists', 70: '7 fists', 90: 'straight up' };
 /** A phone seen from the side, tipped to `a` degrees, with its pointer line coming straight out of the top edge. */
 function bgTiltIcon(a) {
+  if (bgWay() === 'camera') return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 32H62" class="hz"/><g transform="rotate(${-a} 18 32)"><rect x="13" y="18" width="5" height="28" rx="2" class="ph"/><path d="M19 32H60" class="ray"/></g></svg>`;
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 32H62" class="hz"/><g transform="rotate(${-a} 18 32)"><rect x="6" y="29.5" width="24" height="5" rx="2" class="ph"/><path d="M31 32H60" class="ray"/></g></svg>`;
 }
 /** Little pictures for the quick check: a flat phone (side view) and where its top edge points. */
@@ -5796,6 +5797,20 @@ function renderBeginner() {
         <div class="btnrow col"><button id="bg-other">Something is in the way (trees, a house): show me something else</button><button id="bg-help">I'm not sure which dot it is: help me point the phone at it</button><button id="bg-cloud">It's cloudy</button></div></div>`
       : `<div class="btnrow"><button class="primary big" id="bg-see">Yes, I see it!</button><button id="bg-cant">I can't see it</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
+  } else if (bg.step === 'ways') {
+    const got = bg.ways || (bg.ways = {}), both = got.top && got.camera, w = bgWay();
+    const tile = (k, name, how, use) => `<div class="tile${got[k] ? ' got' : ''}" data-way="${k}">${bgWayIcon(k)}<b>${got[k] ? '✓ ' : ''}${name}</b><span>${how}</span><small>${use}</small></div>`;
+    h = `${bgStepChip(0)}${bgPhoneChip(0)}<h2>Two ways to point a phone</h2>
+      <p class="bglead">A phone can point at the sky in two different ways, and the app needs to know which one you mean. Try both: point at the <b>horizon</b>, straight ahead of you. Each picture turns green when you've got it.</p>
+      <div class="bgways">${tile('top', 'Top edge points', 'Flat, screen up, like a tiny tray. The top of the phone points at the horizon.', 'How it sits flat on top of the telescope, in the Skyward dock.')}
+        ${tile('camera', 'Camera points', 'Standing up, screen facing you, like taking a photo. The camera on the back points at the horizon.', 'How you hold it with no telescope, or on a camera-forward mount.')}</div>
+      <div id="bg-live" class="bglive"></div>
+      ${both ? `<div class="card bgok"><b>You've got both.</b> Same horizon, two different holds: flat, the top edge does the pointing; standing up, the camera does. Mix them up and the app points you the wrong way.</div>
+        <div class="card bgnote">${bgMountLine()} <button class="linkish" id="bg-wmount">Change</button></div>
+        <p class="bglead">Which way will you point in the lessons?</p>
+        <div class="btnrow col"><button class="${w === 'top' ? 'primary big' : ''}" data-bgway="top">Top edge points${w === 'top' ? ' (matches your phone setting)' : ''}</button><button class="${w === 'camera' ? 'primary big' : ''}" data-bgway="camera">Camera points${w === 'camera' ? ' (matches your phone setting)' : ''}</button></div>`
+      : `<div class="card bgnote">${bgMountLine()} <button class="linkish" id="bg-wmount">Change</button></div><div class="bgback"><button class="mini" id="bg-wskip">Skip: use ${w === 'camera' ? 'the camera' : 'the top edge'}</button></div>`}
+      <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'tray') {
     h = `${bgStepChip(0)}${bgPhoneChip(0)}<h2>Hold your phone like a tiny tray</h2>
       <p class="bglead">Hold the phone flat in front of you, screen up, level with the ground, as if it were a very small serving tray.</p>
@@ -5808,23 +5823,24 @@ function renderBeginner() {
     // each starts grey and turns green once the top edge has pointed that way, and the tile for the way it points
     // right now gets a gold outline.
     const done = bg.visit || (bg.visit = []), all = BG_TILT.every((a) => done.includes(a));
-    h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>Tip the top edge</h2>
-      <p class="bglead">Start flat, then tip the top edge up slowly, all the way from the horizon to straight over your head. Each tile turns green when you get there.</p>
+    const W = BGW(), cam = bgWay() === 'camera';
+    h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>${cam ? 'Tip the camera up' : 'Tip the top edge'}</h2>
+      <p class="bglead">${cam ? 'Hold the phone up like a camera with the camera on the horizon, then tip the top of the phone back slowly, so the camera looks higher and higher, all the way to straight over your head.' : 'Start flat, then tip the top edge up slowly, all the way from the horizon to straight over your head.'} Each tile turns green when you get there.</p>
       <div class="bgtilt">${BG_TILT.map((a) => `<div class="tile${done.includes(a) ? ' got' : ''}" data-tilt="${a}">${bgTiltIcon(a)}<span>${BG_TILT_NAME[a]}</span><small>${BG_TILT_SUB[a]}</small></div>`).join('')}</div>
       <div id="bg-live" class="bglive"></div>
-      ${all ? `<div class="card bgok"><b>Yes!</b> Flat, the top edge points at the horizon. Tip it up and it points higher in the sky. All the way up, it points straight over your head: that point is called the <b>zenith</b>. (The word comes from an Arabic phrase meaning "the path over the head".) That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
+      ${all ? `<div class="card bgok"><b>Yes!</b> ${cam ? 'Standing up, the camera points at the horizon. Tip the phone back and it looks higher in the sky.' : 'Flat, the top edge points at the horizon. Tip it up and it points higher in the sky.'} All the way up, it points straight over your head: that point is called the <b>zenith</b>. (The word comes from an Arabic phrase meaning "the path over the head".) That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
       : `<div class="bgback"><button class="mini" id="bg-turn">Skip</button></div>`}
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'turn') {
     h = `${bgStepChip(1)}${bgFindChip(0)}<h2>Turn to face ${bgName(t)}</h2>
-      <p class="bglead">${bg.at ? `Tonight at ${hm(bg.at)}, ${bgName(t)} will be` : `${bgNameC(t)} is`} in the <b>${bgDir(t.az)}</b>. Keep the phone flat and turn your whole body slowly, like a compass needle, until the arrow points straight ahead: then you're facing ${bgName(t)}.</p>
+      <p class="bglead">${bg.at ? `Tonight at ${hm(bg.at)}, ${bgName(t)} will be` : `${bgNameC(t)} is`} in the <b>${bgDir(t.az)}</b>. ${bgWay() === 'camera' ? 'Hold the phone up like a camera and turn your whole body slowly' : 'Keep the phone flat and turn your whole body slowly, like a compass needle'}, until the arrow points straight ahead: then you're facing ${bgName(t)}.</p>
       <div id="bg-live" class="bglive"></div>
       ${fig8HTML('bg-fig8t')}
       <p class="muted small">Still looks wrong? Phone compasses get confused indoors and near metal, cars or speakers. Check against the iPhone's Compass app, or step outside.</p>
       <div class="btnrow"><button class="primary big" id="bg-faced">I'm facing ${bgName(t)}</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'aim') {
-    h = `${bgStepChip(1)}${bgFindChip(2)}<h2>Point the top edge at ${bgName(t)}</h2>
+    h = `${bgStepChip(1)}${bgFindChip(2)}<h2>Point ${BGW().it} at ${bgName(t)}</h2>
       <p class="bglead">${bg.at ? `Start with the phone flat, then tip the top edge up slowly, like raising a drawbridge, until it points where ${bgName(t)} will be, ${bgFists(t.alt)}.` : `Point the top edge at the bright dot you just found. Start with the phone flat, then tip the top edge up slowly, like raising a drawbridge. Look along the top edge: ${bgName(t)} should sit just above it.`}</p>
       <div id="bg-live" class="bglive aim"></div>
       ${bg.done ? `<div class="card bgcheck">${bg.done}</div>` : ''}
@@ -6035,10 +6051,13 @@ function renderBeginner() {
   on('#bg-cloud', () => { toast('Clouds hide everything, even for big telescopes. Try again when the sky clears.', 5000); go('home', { why: false }); });
   L.querySelectorAll('[data-bgq]').forEach((b) => b.onclick = () => { bg.quiz = b.dataset.bgq; renderBeginner(); });
   on('#bg-flat', () => go('quiz', { quiz: null, visit: [], tiltAt: null }));
+  L.querySelectorAll('[data-bgway]').forEach((b) => b.onclick = () => { state.bgWay = b.dataset.bgway; save(); nlog('beginner-way', { way: state.bgWay, mounting: state.handheld ? 'hand' : state.mounting }); go('quiz', { quiz: null, visit: [], tiltAt: null }); });
+  on('#bg-wskip', () => { state.bgWay = bgWay(); save(); go('quiz', { quiz: null, visit: [], tiltAt: null }); });
+  on('#bg-wmount', () => askMount(() => renderBeginner()));
   on('#bg-turn', () => go('turn'));
   on('#bg-faced', () => go('eyes', { why: false, faced: true }));
   on('#bg-aim', () => { warmSensors(); go('aim', { done: null, hold: 0 }); });
-  on('#bg-back', () => go({ daydock: 'home', push: 'aligned', look: 'push', notthere: 'look', aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'tray', tray: 'home', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
+  on('#bg-back', () => go({ daydock: 'home', push: 'aligned', look: 'push', notthere: 'look', aim: 'eyes', eyes: 'turn', turn: 'quiz', quiz: 'ways', ways: 'home', tray: 'ways', rdfq: 'yay', finder: bg.second ? 'center' : 'rdfq', dock: 'finder', center: bg.second ? 'finder' : 'dock' }[bg.step] || 'eyes', { done: null, why: false, faceArm: false, ...(bg.step === 'finder' && bg.second ? { second: false, cur: (align.obs[0] || {}).key } : {}) }));
   on('#bg-there', bgCheckAim);
   on('#bg-next', () => { bg.list = bgList(); bg.i = (bg.i + 1) % Math.max(1, bg.list.length); go('turn', { done: null, why: false, cur: null, second: false }); });
   on('#bg-demo', () => { bgStop(); openHelpFromStart(true); });   // the live "How this app works" demo; closing it comes back here
@@ -6097,6 +6116,31 @@ function bgPhone() {
   return { back: dir(MOUNTINGS.camera.d), top: dir([0, 1, 0]), right: dir([1, 0, 0]), screen: dir(MOUNTINGS.camera.d.map((x) => -x)), compass: off != null, tilt: Math.acos(Math.max(-1, Math.min(1, up[2]))) * R2D };
 }
 const BG_ALT_OK = 6, BG_AZ_OK = 20, BG_FLAT_OK = 20;
+// Build 286 (asked for: "We need to be aware of the orientation setting for the phone before we make assumptions about
+// how it looks to the user. Especially when they are beginner mode … a training step that shows two different ways and
+// we could practice having them pointed at the horizon with the two major orientations"). The lessons point with one of
+// two parts of the phone: the top edge (flat, like a tray: how the Skyward dock holds it) or the camera on the back
+// (upright, like taking a photo: hand-held, or a camera-forward mount). The person picks in the "Two ways" step; until
+// then it follows the phone setting.
+const bgWay = () => state.bgWay || (state.handheld || state.mounting === 'camera' ? 'camera' : 'top');
+const bgPtr = (ph) => (bgWay() === 'camera' ? ph.back : ph.top);
+const bgOther = (ph) => (bgWay() === 'camera' ? ph.top : ph.back);
+const BGW = () => (bgWay() === 'camera'
+  ? { cap: 'The camera', it: 'the camera', of: 'its camera', up: 'Tip the top of the phone back', down: 'Tip the top of the phone forward', hold: 'Hold the phone up like a camera, screen facing you, camera on the horizon', start: 'Start with the camera on the horizon', other: 'the top edge' }
+  : { cap: 'The top edge', it: 'the top edge', of: 'its top edge', up: 'Tip the top edge up', down: 'Tip the top edge down', hold: 'Hold the phone flat, screen up, like a tray', start: 'Start with the phone flat', other: 'the back (the camera)' });
+/** How the phone is held right now: 'top' (screen up, top edge near level), 'camera' (standing up, camera near level) or null. */
+const bgPose = (ph) => (ph.screen.alt > 50 && Math.abs(ph.top.alt) < 35 ? 'top' : ph.top.alt > 50 && Math.abs(ph.back.alt) < 35 ? 'camera' : null);
+/** A phone seen from the side, held one of the two ways, pointing at the horizon (with a little eye where you'd look from). */
+function bgWayIcon(w) {
+  return w === 'camera'
+    ? '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 46H62" class="hz"/><rect x="18" y="16" width="5" height="30" rx="2" class="ph"/><circle cx="20.5" cy="20" r="1.6" class="cam"/><path d="M24 31H60" class="ray"/><circle cx="8" cy="31" r="2.2" class="eye"/></svg>'
+    : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M2 46H62" class="hz"/><rect x="8" y="34" width="26" height="5" rx="2" class="ph"/><path d="M35 36.5H60" class="ray"/><circle cx="6" cy="27" r="2.2" class="eye"/></svg>';
+}
+/** What the app expects of the phone on the telescope, in one line with a Change button. */
+function bgMountLine() {
+  return state.handheld ? 'With <b>no telescope</b>, the app reads the phone held up like a camera.'
+    : `On your telescope, the app expects the phone <b>${esc(MOUNTINGS[state.mounting].label.charAt(0).toLowerCase() + MOUNTINGS[state.mounting].label.slice(1))}</b>${mountSet() ? '' : ' (not chosen yet)'}.`;
+}
 /** The "is it flat enough" bubble level for the Turn step: the ring is BG_FLAT_OK, the rim is about 48° or more. */
 function bgLevelSVG(ph, cls = '') {
   const k = 16 / BG_FLAT_OK, m = Math.hypot(ph.right.alt, ph.top.alt) || 1, r = Math.min(38, (ph.screen.alt < 0 ? 180 : ph.tilt) * k);
@@ -6109,6 +6153,18 @@ function bgTick() {
   if (!el || !t || !state.beginner || $('#gate').classList.contains('hidden')) return;
   if (bg.step === 'push') { bgPushTick(t, el); return; }
   const ph = bgPhone();
+  if (bg.step === 'ways') {
+    if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'No motion sensors on this phone: tap Skip.'}</p>`; return; }
+    const got = bg.ways || (bg.ways = {}), pose = bgPose(ph), P = pose === 'camera' ? ph.back : pose === 'top' ? ph.top : null;
+    const level = !!P && Math.abs(P.alt) < 6, k = level ? pose : null;
+    if (k !== bg.wayOn) { bg.wayOn = k; bg.wayAt = Date.now(); }
+    if (k && Date.now() - bg.wayAt > 700 && !got[k]) { got[k] = true; tick(); if (got.top && got.camera) { if (state.sound !== false) cue.onTarget(); renderBeginner(); return; } }
+    document.querySelectorAll('.bgways .tile').forEach((x) => { x.classList.toggle('now', x.dataset.way === pose); x.classList.toggle('got', !!got[x.dataset.way]); });
+    const name = pose === 'camera' ? 'The camera' : 'The top edge';
+    el.innerHTML = `<p class="bgsay small">${!pose ? 'Hold it flat like a tray, or stand it up like a camera.' : level ? `${name} points at the horizon. ${got[pose] ? '✓' : 'Hold it…'}` : `${name} points ${Math.round(Math.abs(P.alt))}° ${P.alt > 0 ? 'up' : 'down'}: bring it level with the horizon.`}</p>
+      <p class="muted small">${(got.top ? 1 : 0) + (got.camera ? 1 : 0)} of 2 done</p>`;
+    return;
+  }
   if (bg.step === 'tray') {
     if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : ''}</p>`; return; }
     // A bubble level: the top and right edges both level and the screen facing up means flat.
@@ -6120,14 +6176,14 @@ function bgTick() {
   }
   if (bg.step === 'quiz') {
     if (!ph) { el.innerHTML = `<p class="muted small">${sensorsWaiting() ? 'Starting the motion sensors…' : 'No motion sensors on this phone: tap Skip.'}</p>`; return; }
-    const alt = ph.top.alt, near = BG_TILT.find((a) => Math.abs(alt - a) < (a === 90 ? 12 : 9));
+    const alt = bgPtr(ph).alt, near = BG_TILT.find((a) => Math.abs(alt - a) < (a === 90 ? 12 : 9));
     // held for 0.6 s counts as visited
     if (near !== bg.tiltOn) { bg.tiltOn = near; bg.tiltAt = Date.now(); }
     if (near != null && Date.now() - bg.tiltAt > 600 && !bg.visit.includes(near)) {
       bg.visit.push(near); if (BG_TILT.every((a) => bg.visit.includes(a))) { renderBeginner(); return; }
     }
     document.querySelectorAll('.bgtilt .tile').forEach((t) => { const a = +t.dataset.tilt; t.classList.toggle('now', a === near); t.classList.toggle('got', bg.visit.includes(a)); });
-    el.innerHTML = `<p class="bgsay small">The top edge points ${Math.abs(alt) < 3 ? 'at the horizon' : alt > 85 ? 'at the zenith' : alt < 0 ? `${Math.round(-alt)}° below the horizon: tip it up` : `${Math.round(alt)}° up`}</p>
+    el.innerHTML = `<p class="bgsay small">${BGW().cap} points ${Math.abs(alt) < 3 ? 'at the horizon' : alt > 85 ? 'at the zenith' : alt < 0 ? `${Math.round(-alt)}° below the horizon: tip it up` : `${Math.round(alt)}° up`}</p>
       <p class="muted small">${bg.visit.length} of ${BG_TILT.length} done</p>`;
     return;
   }
@@ -6136,22 +6192,26 @@ function bgTick() {
     if (bg.step === 'turn') {
       // Build 195: the arrow waits for a flat phone, and a live bubble level shows how far off flat it is. The arrow
       // comes on inside 20° (the ring) and stays until 35°, so it doesn't flicker at the edge.
-      bg.flatOk = ph.tilt < (bg.flatOk ? 35 : BG_FLAT_OK);
+      // Build 286: held like a camera, the arrow waits for the phone to stand up with the camera near the horizon instead
+      if (bgWay() === 'camera') {
+        bg.flatOk = ph.top.alt > 30 && Math.abs(ph.back.alt) < (bg.flatOk ? 35 : BG_FLAT_OK);
+        if (!bg.flatOk) { bg.faceAt = 0; el.innerHTML = `<div class="bgaim"><div><p class="bgsay">Stand the phone up</p><p class="small">${BGW().hold}. When it's standing up, the arrow appears.</p></div></div>`; return; }
+      } else bg.flatOk = ph.tilt < (bg.flatOk ? 35 : BG_FLAT_OK);
       if (!bg.flatOk) {
         bg.faceAt = 0;
         el.innerHTML = `<div class="bgaim">${bgLevelSVG(ph)}
           <div><p class="bgsay">${ph.screen.alt < 0 ? 'Screen up, please' : `${Math.round(ph.tilt)}° off flat`}</p><p class="small">Lay the phone flat, like a tray. When the bubble is inside the ring, the arrow appears.</p></div></div>`;
         return;
       }
-    } else if (Math.abs(ph.top.alt) > 35) { el.innerHTML = '<p class="muted small">Not sure which way is ' + bgDir(t.az) + '? Hold the phone flat, screen up, and an arrow will point the way.</p>'; return; }
-    const rot = wrap180(t.az - ph.top.az), ahead = Math.abs(rot) < 15;
+    } else if (Math.abs(bgPtr(ph).alt) > 35) { el.innerHTML = '<p class="muted small">Not sure which way is ' + bgDir(t.az) + `? ${BGW().hold}, and an arrow will point the way.</p>`; return; }
+    const rot = wrap180(t.az - bgPtr(ph).az), ahead = Math.abs(rot) < 15;
     if (bg.step === 'turn') {
       if (!ahead) bg.faceArm = true;                     // after Back, it waits until they have turned away once
       bg.faceAt = ahead ? bg.faceAt || Date.now() : 0;
       if (ahead && bg.faceArm !== false && Date.now() - bg.faceAt > 1200) { if (state.sound !== false) cue.onTarget(); bg.faceAt = 0; bg.step = 'eyes'; bg.why = false; bg.faced = true; renderBeginner(); $('#gate').scrollTop = 0; return; }
     }
     el.innerHTML = `<div class="bgarrow${ahead ? ' good' : ''}"><svg viewBox="0 0 100 100" style="transform:rotate(${rot.toFixed(0)}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg><span>${ahead ? (bg.step === 'turn' ? `That's it! Hold still…` : `${bgNameC(t)} is straight ahead of you, ${bgFists(t.alt)}`) : `Turn ${rot > 0 ? 'right' : 'left'} until the arrow points straight ahead`}</span>${bg.step === 'turn' ? bgLevelSVG(ph, ' mini') : ''}</div>
-      <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(ph.top.az)}</b> (${Math.round(wrap360(ph.top.az))}°).</p>`;
+      <p class="small bgheading">Your phone's compass says you're facing <b>${bgDir(bgPtr(ph).az)}</b> (${Math.round(wrap360(bgPtr(ph).az))}°).</p>`;
     return;
   }
   if (bg.step === 'daydock') { el.innerHTML = bgDockHTML(bgDockRead(BG_DAY_T, 10), BG_DAY_T); el.querySelectorAll('[data-bgmount]').forEach((b) => b.onclick = () => { state.handheld = false; setMounting(b.dataset.bgmount); state.mountSet = true; save(); renderBeginner(); }); return; }
@@ -6159,20 +6219,20 @@ function bgTick() {
   if (bg.step !== 'aim') return;
   if (!ph) { el.innerHTML = `<p class="bgsay">${sensorsWaiting() ? 'Starting the phone\'s motion sensors…' : 'The phone\'s motion sensors are off. Go back to the start screen and tap a button there to switch them on.'}</p>`; return; }
   const sep = (a) => (a.az == null ? null : sepDeg(a.alt, a.az, t.alt, t.az));
-  const P = ph.top, dAlt = t.alt - P.alt, dAz = ph.compass ? wrap180(t.az - P.az) : null;
+  const P = bgPtr(ph), O = bgOther(ph), W = BGW(), dAlt = t.alt - P.alt, dAz = ph.compass ? wrap180(t.az - P.az) : null;
   // Build 180: the top edge is the pointer (sighting along it, the target sits just above the phone). The usual mix-up
   // is holding the phone up like a camera, so the back points at it.
   let say, sub = '', rot = null, good = false;
   // (Held like a camera at about 45°, the top edge points at nearly the same height the other way, so with a compass the
   // direction decides; without one only a clear height difference can.)
-  const camera = ph.compass ? sep(ph.back) < 30 && sep(P) > 50 : Math.abs(ph.back.alt - t.alt) < 8 && Math.abs(dAlt) > 25;
-  if (camera) { say = 'That\'s the back of the phone'; sub = `You're holding it like a camera. In this lesson the top edge is the pointer: start from the flat tray and tip the top edge up toward ${bgName(t)}.`; }
-  else if (P.alt < -10) { say = 'The top edge points at the ground'; sub = `${bgNameC(t)} is ${bgFists(t.alt)}. Tip the top edge up.`; rot = 0; }
+  const camera = ph.compass ? sep(O) < 30 && sep(P) > 50 : Math.abs(O.alt - t.alt) < 8 && Math.abs(dAlt) > 25;   // pointing with the other part
+  if (camera) { say = bgWay() === 'camera' ? 'That\'s the top edge' : 'That\'s the back of the phone'; sub = bgWay() === 'camera' ? `You're pointing the top edge. In this lesson the camera is the pointer: hold the phone up like a camera and aim the back of it at ${bgName(t)}, as if taking its photo.` : `You're holding it like a camera. In this lesson the top edge is the pointer: start from the flat tray and tip the top edge up toward ${bgName(t)}.`; }
+  else if (P.alt < -10) { say = `${W.cap} points at the ground`; sub = `${bgNameC(t)} is ${bgFists(t.alt)}. ${W.up}.`; rot = 0; }
   else {
     const azOk = dAz == null || Math.abs(dAz) < BG_AZ_OK, altOk = Math.abs(dAlt) < BG_ALT_OK;
     good = altOk && azOk;
     if (good) { say = 'Right on it!'; sub = dAz == null ? `The height is right. This phone has no compass reading, so face ${bgDir(t.az)} yourself.` : 'Hold it there.'; }
-    else if (!altOk && (azOk || Math.abs(dAlt) > Math.abs(dAz || 0) * 0.8)) { say = dAlt > 0 ? (dAlt > 15 ? 'Tip the top edge up' : 'A little higher') : (dAlt < -15 ? 'Tip the top edge down' : 'A little lower'); rot = dAlt > 0 ? 0 : 180; }
+    else if (!altOk && (azOk || Math.abs(dAlt) > Math.abs(dAz || 0) * 0.8)) { say = dAlt > 0 ? (dAlt > 15 ? W.up : 'A little higher') : (dAlt < -15 ? W.down : 'A little lower'); rot = dAlt > 0 ? 0 : 180; }
     else { say = dAz > 0 ? (dAz > 45 ? 'Turn right' : 'A little to the right') : (dAz < -45 ? 'Turn left' : 'A little to the left'); rot = dAz > 0 ? 90 : -90; }
   }
   bg.hold = good ? (bg.hold || Date.now()) : 0;
@@ -6181,33 +6241,34 @@ function bgTick() {
   el.innerHTML = `<div class="bgaim${good ? ' good' : ''}">${good ? '<div class="bgtick" aria-hidden="true">✓</div>' : rot != null ? `<svg class="bgarr" viewBox="0 0 100 100" style="transform:rotate(${rot}deg)"><path d="M50 8 74 48H58v40H42V48H26z"/></svg>` : '<div class="bgtick warn" aria-hidden="true">!</div>'}
     <div><p class="bgsay">${say}</p>${sub ? `<p class="small">${sub}</p>` : ''}</div></div>
     <div class="bgwarm" aria-label="How close"><i style="width:${(warm * 100).toFixed(0)}%"></i><span>${warm > 0.9 ? 'Hot!' : warm > 0.6 ? 'Warmer' : 'Cold'}</span></div>
-    <p class="muted small">The phone thinks its top edge is pointing ${pointingWords(P.alt, P.az)}.</p>`;
+    <p class="muted small">The phone thinks ${W.of} is pointing ${pointingWords(P.alt, P.az)}.</p>`;
   if (good && Date.now() - bg.hold > 1500 && bg.step === 'aim') { if (state.sound !== false) cue.onTarget(); bgFound('auto', ph); }
 }
 /** The person says they are pointing at it: compare with the sensors and say what that shows. */
 function bgCheckAim() {
   const t = bgT(), ph = bgPhone();
   if (!ph) { bg.done = 'The phone\'s motion sensors aren\'t on, so it can\'t check. That\'s OK: you found it with your eyes!'; bg.step = 'yay'; renderBeginner(); return; }
-  const dAlt = ph.top.alt - t.alt, offBy = ph.compass ? sepDeg(ph.top.alt, ph.top.az, t.alt, t.az) : 0;
-  const camera = ph.compass && sepDeg(ph.back.alt, ph.back.az, t.alt, t.az) < 30 && offBy > 50;
+  const P = bgPtr(ph), O = bgOther(ph), W = BGW();
+  const dAlt = P.alt - t.alt, offBy = ph.compass ? sepDeg(P.alt, P.az, t.alt, t.az) : 0;
+  const camera = ph.compass && sepDeg(O.alt, O.az, t.alt, t.az) < 30 && offBy > 50;
   if (Math.abs(dAlt) > 12 || camera) {
     // Which mix-up? Held like a camera, the back points at it (the direction tells them apart when there is a compass).
     const near = (v) => (ph.compass ? sepDeg(v.alt, v.az, t.alt, t.az) < 30 : Math.abs(v.alt - t.alt) < 8);
-    const why = camera || near(ph.back) ? ' It looks like you\'re holding it like a camera, with the back pointing at it. In this lesson the top edge is the pointer: start from the flat tray and tip the top edge up.' : '';
-    bg.done = `<b>Hmm, let's check.</b> The phone thinks its top edge is pointing ${pointingWords(ph.top.alt, ph.top.az)}, but ${bgName(t)} is ${bgFists(t.alt)} (${Math.round(t.alt)}°).${why} Try again, slowly.`;
+    const why = camera || near(O) ? (bgWay() === 'camera' ? ' It looks like you\'re pointing the top edge at it. In this lesson the camera is the pointer: hold the phone up like a camera and aim the back of it.' : ' It looks like you\'re holding it like a camera, with the back pointing at it. In this lesson the top edge is the pointer: start from the flat tray and tip the top edge up.') : '';
+    bg.done = `<b>Hmm, let's check.</b> The phone thinks ${W.of} is pointing ${pointingWords(P.alt, P.az)}, but ${bgName(t)} is ${bgFists(t.alt)} (${Math.round(t.alt)}°).${why} Try again, slowly.`;
     renderBeginner(); return;
   }
   bgFound('said', ph);
 }
 function bgFound(how, ph) {
-  const t = bgT(), P = ph.top, dAz = ph.compass ? wrap180(P.az - t.az) : null;
+  const t = bgT(), P = bgPtr(ph), dAz = ph.compass ? wrap180(P.az - t.az) : null;
   bg.done = dAz == null ? `The height was spot on (${Math.round(P.alt)}° up).`
     : Math.abs(dAz) <= BG_AZ_OK ? `The phone agrees: ${Math.round(P.alt)}° up, facing ${bgDir(P.az)}.`
     : `The height was spot on. The phone's compass said you were facing ${bgDir(P.az)}, about ${Math.round(Math.abs(dAz))}° ${dAz > 0 ? 'right' : 'left'} of ${bgName(t)}. Phone compasses are often off by this much, especially near cars, metal railings or a telescope. That's OK: on the telescope, the app learns the right direction from ${bgName(t)} itself.`;
   bg.step = 'yay'; bgStop(); renderBeginner(); $('#gate').scrollTop = 0;
 }
 let bgTimer = 0;
-function bgStart() { clearInterval(bgTimer); if (bg && bg.step === 'home' && bg.pano) { bgTimer = setInterval(bgPanoTick, 200); bgPanoTick(); return; } if (bg && ['eyes', 'tray', 'quiz', 'turn', 'aim', 'dock', 'daydock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
+function bgStart() { clearInterval(bgTimer); if (bg && bg.step === 'home' && bg.pano) { bgTimer = setInterval(bgPanoTick, 200); bgPanoTick(); return; } if (bg && ['eyes', 'ways', 'tray', 'quiz', 'turn', 'aim', 'dock', 'daydock', 'push'].includes(bg.step)) { bgTimer = setInterval(bgTick, bg.step === 'push' ? 80 : 160); bgTick(); } }
 /**
  * Stage 2: the phone has just been put on a telescope that points at a known object, so the phone's height reading
  * should match that object's height (gravity, good to a degree or two). If it doesn't, the phone probably sits another
@@ -6347,8 +6408,8 @@ function bgPanoTick() {
   // Build 222: the ⊕ always follows the phone's top edge, the way it sits on the telescope. (It used to switch to the
   // camera past 50° of tilt, which sent it below the horizon when the top edge was raised.) Near straight up the top
   // edge's compass direction means nothing, so the picture keeps its last facing there.
-  const ph = bgPhone(), az = ph && ph.compass ? (ph.top.alt < 70 || bg.face == null ? ph.top.az : bg.face) : null;
-  const alt = ph ? ph.top.alt : null;
+  const ph = bgPhone(), Pp = ph && bgPtr(ph), az = ph && ph.compass ? (Pp.alt < 70 || bg.face == null ? Pp.az : bg.face) : null;   // Build 286: the chosen way
+  const alt = ph ? Pp.alt : null;
   // Build 217 (the picture didn't turn on Bryan's phone): start the motion sensors from here too (opening the app
   // straight into beginner mode skips the tap that started them); if the phone wants a tap to allow them, say so.
   if (az == null) {
@@ -6364,7 +6425,7 @@ function bgPanoTick() {
   if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5 && Math.abs(bg.aim - box._a) < 1.5) return;
   box._f = bg.face; box._a = bg.aim; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face, bg.aim);
   const f = $('#bg-facing'); if (f) f.textContent = `Facing ${bgDir(bg.face)}`;
-  const hint = $('#bg-panohint'); if (hint) hint.textContent = 'The ⊕ is where the top edge of your phone points: turn and tip it to look around.';
+  const hint = $('#bg-panohint'); if (hint) hint.textContent = `The ⊕ is where ${bgWay() === 'camera' ? 'the camera on the back of your phone' : 'the top edge of your phone'} points: turn and tip it to look around.`;
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
