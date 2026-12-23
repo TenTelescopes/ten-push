@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 288 · Dec 23 — phone-orientation checks everywhere a beginner points the phone by hand
+
+- Asked for: "Are there any other places that a beginner can get to … We should confirm assumptions about phone orientations".
+- Fix first: `bgPose` (Builds 286–287) took a flat phone tipped up past ~50° for "standing up". Now told apart by the screen: pointing with the top edge at height a the screen faces (90 − a)° up, with the camera it faces a° down, so screen.alt > 8° → 'top', else standing (top.alt > 30°) → 'camera'. Tested: flat at 0/30/55/70/80° → no warning; upright at −5/0/20/45° → warning. (Straight up with the top edge and the horizon with the camera are physically the same hold.)
+- `mountWay()`: the way the phone setting implies in the hand ('camera' for No telescope / Camera forward, 'top' for Flat on top, else none).
+- "How this app works" live demo: under the chart, `#hd-wayhint` (`helpWayHint`) says when the hold doesn't match the setting the chart follows, e.g. "You're holding the phone standing up, like a camera, but the app is set for the phone lying flat: the chart follows the top edge. Hold it flat, screen up, or tap Change above."
+- Beginner home sky picture: the hint adds "You're holding it standing up, like a camera. [Follow the camera instead]" (one tap sets `state.bgWay`; the lessons follow it).
+- Trace the skyline, phone in the hand: it traces with the top edge, so held up like a camera it now says so and records nothing until the phone is flat again.
+- Already explicit (no change): the dock steps (they check the position), onboarding's "How to hold it", the sky intro's second picture, Observe (the telescope's position).
+- Browser: all of the above with simulated sensors; Two-ways lesson regression passes. No errors.
+
 ## Build 287 · Dec 23 — sky intro: which part of the phone the ⊕ follows, confirmed
 
 - Asked for (screenshot of "Two pictures of the sky · 1 of 2"): "Here's another spot where we should confirm for orientation". The ⊕ there followed the top edge, or the camera only in No-telescope mode, without saying so or checking.

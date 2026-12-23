@@ -3417,6 +3417,8 @@ function updateHorizon() {
     live.textContent = `Raise the phone to the skyline… ${left}`; return;
   }
   if (!p) { live.textContent = 'Waiting for the sensors…'; return; }
+  // Build 288: in the hand this traces with the top edge; held up like a camera it would record the sky above instead
+  if (hzTrace.mode === 'hand') { const ph = bgPhone(); if (ph && bgPose(ph) === 'camera') { live.textContent = 'You\'re holding it standing up, like a camera. For tracing, hold it flat like a spyglass: screen up, top edge toward the skyline. (Nothing is recorded while it stands up.)'; live.classList.add('warn'); return; } live.classList.remove('warn'); }
   if (hzTrace.rec && p.alt > -8 && p.alt < 88) {
     traceAdd(hzTrace.T, p.alt, p.az); if (hzTrace.az0 == null) { hzTrace.az0 = p.az; hzTrace.turn = 0; }
     else hzTrace.turn += ((p.az - hzTrace.azL + 540) % 360) - 180;          // how far round they have actually turned
@@ -6148,7 +6150,12 @@ function BGW() { return (bgWay() === 'camera'
   ? { cap: 'The camera', it: 'the camera', of: 'its camera', up: 'Tip the top of the phone back', down: 'Tip the top of the phone forward', hold: 'Hold the phone up like a camera, screen facing you, camera on the horizon', start: 'Start with the camera on the horizon', other: 'the top edge' }
   : { cap: 'The top edge', it: 'the top edge', of: 'its top edge', up: 'Tip the top edge up', down: 'Tip the top edge down', hold: 'Hold the phone flat, screen up, like a tray', start: 'Start with the phone flat', other: 'the back (the camera)' }); }
 /** How the phone is held right now: 'top' (screen up, top edge near level), 'camera' (standing up, camera near level) or null. */
-function bgPose(ph) { return ph.screen.alt > 50 && Math.abs(ph.top.alt) < 35 ? 'top' : ph.top.alt > 50 && Math.abs(ph.back.alt) < 35 ? 'camera' : null; }
+// Build 288: told apart by the screen. Pointing with the top edge at height a, the screen faces (90 − a)° up; pointing
+// with the camera at height a, it faces a° down (toward you). So screen up means the top edge, screen level or down with
+// the phone standing means the camera. (Straight up with the top edge and the horizon with the camera are the same hold.)
+function bgPose(ph) { return ph.screen.alt > 8 ? 'top' : ph.top.alt > 30 ? 'camera' : null; }
+/** The way the phone setting implies for a hand-held phone ('top', 'camera'), or null for positions that aren't either. */
+function mountWay() { return state.handheld || state.mounting === 'camera' ? 'camera' : state.mounting === 'top-sky' ? 'top' : null; }
 /** A phone seen from the side, held one of the two ways, pointing at the horizon (with a little eye where you'd look from). */
 function bgWayIcon(w) {
   return w === 'camera'
@@ -6444,7 +6451,17 @@ function bgPanoTick() {
   if (box._f != null && Math.abs(((((bg.face - box._f) % 360) + 540) % 360) - 180) < 1.5 && Math.abs(bg.aim - box._a) < 1.5) return;
   box._f = bg.face; box._a = bg.aim; box.innerHTML = bgSkyPano(bg.pano.list, bg.pano.pick, bg.pano.tap, bg.face, bg.aim);
   const f = $('#bg-facing'); if (f) f.textContent = `Facing ${bgDir(bg.face)}`;
-  const hint = $('#bg-panohint'); if (hint) hint.textContent = `The ⊕ is where ${bgWay() === 'camera' ? 'the camera on the back of your phone' : 'the top edge of your phone'} points: turn and tip it to look around.`;
+  const hint = $('#bg-panohint');
+  if (hint) {
+    // Build 288: if it's held the other way, say so and offer the switch (one tap: the lessons follow it too)
+    const pose = bgPose(ph), w = bgWay(), bad = !!pose && pose !== w, k = `${w}|${bad}`;
+    if (hint.dataset.k !== k) {
+      hint.dataset.k = k;
+      hint.innerHTML = `The ⊕ is where ${w === 'camera' ? 'the camera on the back of your phone' : 'the top edge of your phone'} points: turn and tip it to look around.`
+        + (bad ? ` <b class="warnword">You're holding it ${pose === 'camera' ? 'standing up, like a camera' : 'flat'}.</b> <button class="linkish" id="bg-wayswap">Follow the ${pose === 'camera' ? 'camera' : 'top edge'} instead</button>` : '');
+      const sw = $('#bg-wayswap'); if (sw) sw.onclick = () => { state.bgWay = pose; save(); nlog('way', { way: pose, at: 'beginner-home' }); hint.dataset.k = ''; };
+    }
+  }
 }
 function bgStop() { clearInterval(bgTimer); bgTimer = 0; }
 
@@ -6866,6 +6883,7 @@ function renderHelp() {
     ${helpFromBg ? '' : state.handheld ? `<p class="helplead">No telescope needed: hold the phone up like a camera and it shows what is in the sky behind it, with names. When you get a telescope, the same app guides it.</p>` : `<p class="helplead">Your telescope is hand-guided: you do the steering. The phone rides on the tube, feels where the telescope is pointing, and shows which way to push, and how far, to reach the targets you have selected.</p>`}
     ${!mountSet() && !mountSkipped ? `<div class="helpmount" id="hd-ask">${mountAskHTML(true)}</div>` : `<div id="hd-cap" class="hdcap"><b>The sky right now</b></div>
     <canvas id="hd-chart" class="chart helpchart" width="800" height="800" aria-hidden="true"></canvas>
+    <p class="small siwayhint" id="hd-wayhint"></p>
     <div class="helpmount">${mountRowHTML(true, 'help')}<p class="muted small">${state.handheld ? `Hold the phone up and aim its back camera at the sky: the chart shows what is behind the phone. When you get a telescope, tap Change. Looking for one? ${skywardLink()}.` : `${mountSet() ? 'That is how the app takes the phone to sit, on every screen. ' : ''}Not on the telescope yet? In your hand, ${handHint()}.`}</p></div>`}
 
     ${state.handheld ? `<h3>Exploring with just your phone</h3>
@@ -6967,6 +6985,17 @@ function helpTargets() {
   const out = []; for (const o of pool) if (out.length < 4 && !out.some((p) => sepDeg(o.alt, o.az, p.alt, p.az) < 20)) out.push(o);
   return { list: out, day: !!S && S.alt > -6 };
 }
+// Build 288 (asked for: "Are there any other places that a beginner can get to … We should confirm assumptions about
+// phone orientations"): the demo chart follows the phone setting; say so when the phone is held the other way.
+function helpWayHint() {
+  const e = $('#hd-wayhint'); if (!e) return;
+  const ph = bgPhone(), w = mountWay(), pose = ph && bgPose(ph), bad = !!(w && pose && pose !== w);
+  const k = bad ? pose : '';
+  if (e.dataset.k === k) return; e.dataset.k = k; e.classList.toggle('warn', bad);
+  e.textContent = !bad ? '' : pose === 'camera'
+    ? 'You\'re holding the phone standing up, like a camera, but the app is set for the phone lying flat: the chart follows the top edge. Hold it flat, screen up, or tap Change above.'
+    : 'You\'re holding the phone flat, but the app is set for the camera: the chart follows the back of the phone. Stand it up like you are taking a photo, or tap Change above.';
+}
 function helpDemoStart() {
   if (helpDemo) clearInterval(helpDemo.timer);
   const d = helpDemo = { n: 0, off: null, okN: 0, hold: 0, found: false, view: 32, drawn: 0, said: '', ...helpTargets(), timer: setInterval(() => helpDemoTick(d), 66) };
@@ -7001,6 +7030,7 @@ function helpDemoTick(d) {
     say(o ? `The sky around ${name} right now` : 'The sky to the south right now', o ? `With the motion sensors on, this chart follows the phone and you steer it to ${name}.` : '');
     return;
   }
+  helpWayHint();
   const R = avgR(0.25) || sensors.R, raw = altAzFromVec(mulMV(R, model.axis())), cmp = sensors.compassOffset();
   const co = azOffset() ?? (cmp == null ? null : cmp + compassExtra());   // the alignment, else the compass
   if (co == null && d.off == null) d.off = wrap180((tgt ? tgt.az - 25 : 180) - raw.az);

@@ -1556,3 +1556,7 @@ body.ecfullon { overflow: hidden; }
 .siway .seg button small { font-size: 12px; opacity: .75; }
 .siwayhint { margin: 6px 0 0; color: var(--dim); min-height: 1.3em; }
 .siwayhint.warn { color: var(--hi); font-weight: 600; }
+
+.warnword { color: var(--hi); }
+#hd-wayhint:empty { display: none; }
+#hz-live.warn { color: var(--hi); font-weight: 600; }
