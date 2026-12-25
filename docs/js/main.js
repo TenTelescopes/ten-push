@@ -1138,7 +1138,7 @@ function fillPlanSuggestionsHere() {
   ul.innerHTML = L.slice(0, planLimit).map((r) => `<li class="wrap"><div class="main" data-info="${esc(r.key)}"><div class="t1">${nameHTML(r.o)}${kindTag(r.o)}${seen.has(r.key) ? ' <span class="seen">✓</span>' : ''}</div>
       <div class="t2">${esc(r.desc)}${r.cause === 'moon' && planDarkNight ? ` — better from ${planDarkNight.toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''}</div>
       <div class="t2"><span class="dots lv${r.level}">${DOTS[r.level]}</span> ${hm(r.best)} · ${r.alt.toFixed(0)}° ${compassName(r.az)}${r.ep ? ' · ' + esc(r.ep.name) : ''}${when(r)}</div></div>
-      <button class="ibtn ${inPlan.has(r.key) ? '' : 'primary'}" data-add="${esc(r.key)}" aria-label="${inPlan.has(r.key) ? 'Remove from plan' : 'Add to plan'}">${inPlan.has(r.key) ? '✓' : '+'}</button></li>`).join('')
+      ${epBtnHTML(r.o)}<button class="ibtn ${inPlan.has(r.key) ? '' : 'primary'}" data-add="${esc(r.key)}" aria-label="${inPlan.has(r.key) ? 'Remove from plan' : 'Add to plan'}">${inPlan.has(r.key) ? '✓' : '+'}</button></li>`).join('')
     + (L.length > planLimit ? `<li><button id="pl-more" style="width:100%">Show more (${L.length - planLimit})</button></li>` : '')
     + (!L.length ? '<li class="muted">Nothing at this level during your session.</li>' : '');
   ul.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
@@ -1276,7 +1276,7 @@ function findRow(o, seen) {
   const line2 = (o.key.startsWith('st:') ? [kindLabel(o), mag, o.sub] : [kindLabel(o), mag, sizeText(o), fullCon(o.con)]).filter(Boolean).join(' · ');
   return `<li data-k="${esc(o.key)}" class="${state.target === o.key ? 'sel' : ''} ${o.alt < state.minAlt ? 'below' : ''}">
     <div class="main"><div class="t1">${nameHTML(o)}${seen.has(o.key) ? ' <span class="seen">✓</span>' : ''}</div><div class="t2">${esc(line2)}</div></div>
-    <div class="r">${r ? `<div class="dots lv${r.level}">${DOTS[r.level]}</div>` : ''}<div class="num">${up ? `${o.alt.toFixed(0)}° ${compassName(o.az)}` : 'not up'}</div></div></li>`;
+    <div class="r">${r ? `<div class="dots lv${r.level}">${DOTS[r.level]}</div>` : ''}<div class="num">${up ? `${o.alt.toFixed(0)}° ${compassName(o.az)}` : 'not up'}</div></div>${epBtnHTML(o)}</li>`;
 }
 function fillFind() {
   const L = filtered(); const ul = $('#flist'); if (!ul) return;
@@ -1387,7 +1387,7 @@ function renderPush() {
     <div class="target-h"><span class="name">${esc(o.label)}</span>${o.name ? `<span class="cname">${esc(o.name)}</span>` : ''}${o.name && o.name.toLowerCase().includes(kindLabel(o).toLowerCase()) ? '' : `<span class="muted">${esc(kindLabel(o))}</span>`}</div>
     ${sky.sunAlt() > -2 && sunSep(o) < SUN_KEEP ? `<div class="card bad" style="border-color:var(--hi)">${WARN} ${esc(o.label)} is only ${sunSep(o).toFixed(0)}° from the Sun. Don't sweep toward the Sun — a moment of sunlight through the scope or finder can blind you. Keep the cap on the finder and approach from the side away from the Sun.</div>` : ''}
     <div class="pstat" id="pstat"></div>
-    ${CHART_BOX(false, `<button id="sv-here" class="herebtn">What's here?</button><div class="guide">
+    ${CHART_BOX(false, `<button id="sv-here" class="herebtn">What's here?</button>${epPreviewable(o) ? `<button class="epthumb" data-epv="${esc(o.key)}" data-from="chart" id="ep-thumbbtn" aria-label="${esc(o.label)} in the eyepiece, full screen"><canvas id="epthumb" width="180" height="180"></canvas><span id="epthumb-l"></span></button>` : ''}<div class="guide">
       <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
       <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
     </div>`)}
@@ -1484,9 +1484,10 @@ const lookFor = (o) => { const b = blurbFor(o); if (!b) return ''; const m = /^.
 function onTargetHTML(o, wide, U, loggable) {
   if (wide) return `<div class="ontarget"><b>Close</b><div class="small">Within about ±${fmt.am(U)} — more than this eyepiece shows. Sweep gently around, or drop to a lower power. Sync on a nearby bright star to tighten it up.</div></div>`;
   const last = lastEntry(state.log, o.key), recent = last && last.seen === 'yes' && Date.now() - last.t < 6 * 3600000;
-  if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b><div class="small">Centre it, then tap <b>It’s centred — sync</b>.</div></div>`;
-  if (recent) return `<div class="ontarget"><b>✓ In the eyepiece</b><div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
-  return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look${lookFor(o)}
+  const see = epPreviewable(o) ? ` <button class="linkish" data-epv="${esc(o.key)}" data-ep="${state.ep}" data-from="ontarget">See what it looks like</button>` : '';   // Build 290
+  if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Centre it, then tap <b>It’s centred — sync</b>.</div></div>`;
+  if (recent) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
+  return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look${see}${lookFor(o)}
     <div class="seenrow"><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
 }
 let wpT = 0, wpDismissed = null, eyeT = 0;
@@ -1498,6 +1499,8 @@ function updateEyeview(o, tgt) {
   const matrix = state.rot180 ? (lensView(p) ? viewMatrix(p, tgt) : newtonianMatrix(tgt, fz)) : null;
   const r = drawEyepiece(cv, sky, o.pairs && o.key.startsWith('st:') ? { ...o, t: 'DS' } : o, tgt, ep, p, { matrix, bright: vis(), nelm: skyNelm(), env: eyeEnv(tgt), refExit: p.aperture / (p.fl / longest.fl) });
   const exit = p.aperture / r.mag;
+  // Build 290: the same picture, small, on the chart (tap: full screen in this eyepiece)
+  const th = $('#epthumb'); if (th) { const g = th.getContext('2d'); g.clearRect(0, 0, th.width, th.height); g.drawImage(cv, 0, 0, th.width, th.height); const l = $('#epthumb-l'); if (l) l.textContent = `${ep.name} · ${r.mag.toFixed(0)}×`; const b = $('#ep-thumbbtn'); if (b) b.dataset.ep = String(p.eyepieces.indexOf(ep)); }
   $('#eyenote').innerHTML = `${esc(ep.name)} · ${r.mag.toFixed(0)}× · ${r.tfov >= 1 ? r.tfov.toFixed(1) + '°' : (r.tfov * 60).toFixed(0) + '′'} across${r.mag > 2 * p.aperture ? ' · <b>more power than this scope can use</b>' : ''}${r.note ? '<br>' + esc(r.note) : ''}${r.inset ? `<br>To scale in the view; the small circle shows it ${r.inset}× larger.` : ''}`;
   const dim = r.rel < 0.999 ? `Nebulae, galaxies and the sky background are <b>${(1 / r.rel).toFixed(r.rel > 0.1 ? 1 : 0)}× dimmer</b> at this power than in the ${esc(longest.name)}; stars stay as bright, so faint stars can be easier to see. Dimming is drawn on a compressed scale.`
     : 'This is your brightest view of nebulae and galaxies; higher powers dim them, but not stars.';
@@ -5001,6 +5004,21 @@ function eyeEnv(tg, t = new Date()) {
 /** One eyepiece view filling the screen (tap a small preview). The eyepieces sit side by side on a track that scrolls
  *  and snaps natively, so the next one follows your finger and settles with the phone's own momentum. Same order as the
  *  previews (longest first). Redrawn every few seconds as the sky turns. Tap outside the picture, or ✕, to close. */
+// Build 290 (asked for: "make the eyepiece previews more easily accessible. Feels like we're always a few clicks away"):
+// one tap from a Find or Plan row, from the on-target message, or from the thumbnail on the Observe chart.
+function epIcon() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><circle cx="7.5" cy="9" r=".9"/><circle cx="16" cy="15.5" r=".7"/></svg>'; }
+/** Can this object be previewed in the eyepiece? (not a meteor shower's radiant) */
+function epPreviewable(o) { return !!o && !o.shower && o.t !== 'MS'; }
+/** The eyepiece to open on: the one the rating picked for it, else the current one. */
+function epForPreview(o) { const p = profile(), r = o.alt > 0 ? rateNow(o) : null, i = r && r.ep ? p.eyepieces.indexOf(r.ep) : -1; return i >= 0 ? i : Math.min(state.ep, p.eyepieces.length - 1); }
+function epBtnHTML(o) { return epPreviewable(o) ? `<button class="epbtn" data-epv="${esc(o.key)}" aria-label="See ${esc(o.label)} in the eyepiece" title="Eyepiece view">${epIcon()}</button>` : ''; }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-epv]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const o = objByKey(b.dataset.epv); if (!epPreviewable(o)) return;
+  refreshSky(false); nlog('ep-preview', { key: o.key, from: b.dataset.from || 'row' });
+  openEpZoom(o, b.dataset.ep != null ? +b.dataset.ep : epForPreview(o));
+}, true);
 function openEpZoom(o, epi, at0 = null) {
   const p = profile(); if (!p.eyepieces[epi]) return;
   const order = epsFor(o).map((x) => x.i);

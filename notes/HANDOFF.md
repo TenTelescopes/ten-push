@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 290 · Dec 25 — eyepiece previews one tap away
+
+- Asked for: "consider how to make the eyepiece previews more easily accessible. Feels like we're always a few clicks away from them"; options A–C proposed, "Ok".
+- A. Observe with a target: a live round thumbnail of the eyepiece view on the chart, bottom centre above the Turn/Tilt boxes, labelled "23 mm · 33×" (`#epthumb`, copied from `#eyeview` each time `updateEyeview` draws it, about once a second). Tap: the full-screen view (`openEpZoom`) in that eyepiece; swipe for the others.
+- B. Find rows and Plan suggestions: an eyepiece button at the end of each row (`epBtnHTML`, `data-epv`) opens the full-screen view at once, in the eyepiece the rating picks for it (`epForPreview`), without leaving the list; the row's own tap is unchanged. Not shown for meteor-shower radiants.
+- C. "✓ In the eyepiece": a "See what it looks like" button (current eyepiece).
+- One capture-phase click handler for `[data-epv]` (stops the row's own tap); night log `ep-preview` with where it came from. New helpers are function declarations (lists can draw during startup).
+- Browser: Find (150 rows, 150 buttons) → Moon in the 10 mm full screen; thumbnail shows M45 (23 mm · 33×) and opens full screen; after a two-star alignment, on M45 the on-target message has the button → "in the 23 mm · 33×"; Plan suggestions have 15 buttons. No errors.
+
 ## Build 289 · Dec 25 — one guided Align, What's here? always in reach, Show me in What's nearby
 
 - Asked for: "I don't like how what's here button is quite often hidden. The align button always seems to be visible. Can we have those at the same level? Now that the align step is more guided with confirmations do we need two align buttons?" (feedback first, then "Yes, do that"), and "when we give a response to what's here and what's nearby there should be a button to initiate navigation to the item we present".
