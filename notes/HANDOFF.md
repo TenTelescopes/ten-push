@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 289 · Dec 25 — one guided Align, What's here? always in reach, Show me in What's nearby
+
+- Asked for: "I don't like how what's here button is quite often hidden. The align button always seems to be visible. Can we have those at the same level? Now that the align step is more guided with confirmations do we need two align buttons?" (feedback first, then "Yes, do that"), and "when we give a response to what's here and what's nearby there should be a button to initiate navigation to the item we present".
+- Sky view bar (sticky): Find a target | What's here? | Align (Sync once aligned). The separate "Align" (to the Align page) is gone: the one button runs the guided flow (is something centred? → which → confirm, or "No, or not sure: guide me" → the Align page). Sheet heading "Align: is something centred?"; the explainer is now "Not sure what's centred?". "Sync on this" wording → "Sync".
+- With a target: What's here? sits on the chart, top left under the field-width label (`.herebtn`), since the bar (‹ | It's centred — sync | Log | ›) is full. The What's here? under the chart in both layouts is gone (it scrolled away).
+- The status pill opens the same guided flow (was: the Align page). The Align buttons inside the "Not aligned" status lines are gone; they say "Tap Align below" (sky view) or "Tap the status at the top, or centre it and tap It's centred" (with a target).
+- What's nearby: each row with something the app can aim at has Show me (or "Your target"); the item's own card shows Show me even when it's in view. Night log `whats-here-show` from 'nearby'.
+- Browser: both bars, pill → guided sheet, nearby Show me → Capella target, chart button → card; the alignq2 flow (Capella → confirm → Step 1 of 2) still passes. No errors.
+
 ## Build 288 · Dec 23 — phone-orientation checks everywhere a beginner points the phone by hand
 
 - Asked for: "Are there any other places that a beginner can get to … We should confirm assumptions about phone orientations".

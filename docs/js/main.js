@@ -1359,14 +1359,14 @@ function renderPush() {
     el.innerHTML = `<div class="target-h"><span class="name">Sky view</span><span class="muted">no target</span></div>
       <div class="pstat" id="pstat"></div>
       ${CHART_BOX(true)}
-      <div class="whererow"><div id="whereami" class="whereami"></div><button id="sv-here" class="mini">What's here?</button></div>
+      <div class="whererow"><div id="whereami" class="whereami"></div></div>
       ${EP_ROW()}
       <div class="svpicks">${picksHTML(true)}</div>
       ${mountRowHTML(true, 'push')}
       ${ZOOM_ROW()}
       <div class="btnrow"><button id="p-hz" class="mini">${placeLabel() ? hzLine() : `Blocked sky: ${hzLine()}`}</button></div>
       <p class="muted small">${state.handheld ? 'The chart follows the phone: hold it up and aim its back camera at the sky.' : `The chart follows the scope. In your hand, ${handHint()}.`} When it says you're near something, tap the name to read about it.</p>
-      <div class="actionbar"><button id="sv-find" class="primary">Find a target</button><button id="sv-what"${mountRowOpen === 'push' ? ' disabled' : ''}>${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync on this' : 'Align on this'}</button>${align.fit || state.mode === 'compass' ? '' : `<button id="sv-align"${mountRowOpen === 'push' ? ' disabled' : ''}>Align</button>`}</div>`;
+      <div class="actionbar"><button id="sv-find" class="primary">Find a target</button><button id="sv-here">What's here?</button><button id="sv-what"${mountRowOpen === 'push' ? ' disabled' : ''}>${state.mode === 'compass' || align.obs.length >= alignNeeded() ? 'Sync' : 'Align'}</button></div>`;   // Build 289: one guided Align (or Sync) button, and What's here? at the same level
     chartCentre = 'scope';
     bindChartControls(); wireMountRow(renderPush, el, 'push');
     $('#sv-find').onclick = () => showTab('find');
@@ -1387,11 +1387,11 @@ function renderPush() {
     <div class="target-h"><span class="name">${esc(o.label)}</span>${o.name ? `<span class="cname">${esc(o.name)}</span>` : ''}${o.name && o.name.toLowerCase().includes(kindLabel(o).toLowerCase()) ? '' : `<span class="muted">${esc(kindLabel(o))}</span>`}</div>
     ${sky.sunAlt() > -2 && sunSep(o) < SUN_KEEP ? `<div class="card bad" style="border-color:var(--hi)">${WARN} ${esc(o.label)} is only ${sunSep(o).toFixed(0)}° from the Sun. Don't sweep toward the Sun — a moment of sunlight through the scope or finder can blind you. Keep the cap on the finder and approach from the side away from the Sun.</div>` : ''}
     <div class="pstat" id="pstat"></div>
-    ${CHART_BOX(false, `<div class="guide">
+    ${CHART_BOX(false, `<button id="sv-here" class="herebtn">What's here?</button><div class="guide">
       <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
       <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
     </div>`)}
-    <div class="whererow"><div id="whereami" class="whereami"></div><button id="sv-here" class="mini">What's here?</button></div>
+    <div class="whererow"><div id="whereami" class="whereami"></div></div>
     <div id="waypt"></div>
     <div class="rateline" id="p-rate">${rateLineHTML(o, sky.altAz(o))}</div>
     ${EP_ROW()}
@@ -1532,7 +1532,7 @@ function updateSkyView() {
   }
   const live = cur.ready ? cur : roughPointing();
   if (!live.guess) { setPstat('sv', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) f.textContent = `${cur.alt.toFixed(0)}° up, facing ${compassName(cur.az)}`; }
-  else if (live.src === 'compass') setPstat('sv-guess', `<b>Not aligned yet:</b> the ${pointer()}'s position comes from the phone's compass, so it's rough. Align for an accurate one. <button class="mini primary" id="ps-align">Align</button>`, bindAlignBtn);
+  else if (live.src === 'compass') setPstat('sv-guess', `<b>Not aligned yet:</b> the ${pointer()}'s position comes from the phone's compass, so it's rough. Tap Align below for an accurate one.`);
   else setPstat('sv-nocomp', `<b>No compass.</b> Tap the way the scope points, or drag the chart.<div class="dirs">${DIRS.map((d, i) => `<button data-dir="${i * 45}">${d}</button>`).join('')}</div>`,
     (el) => el.querySelectorAll('[data-dir]').forEach((bt) => bt.onclick = () => {
       const g = roughPointing(); if (!g) return;
@@ -1562,12 +1562,12 @@ function updatePush() {
     const gp = roughPointing(), ALIGN = '<button class="mini primary" id="ps-align">Align</button>';
     setDelta(altEl, tgt.alt - cur.alt, 'alt', false);
     if (gp.src === 'assumed') {                      // no compass and no direction given: don't invent a turn arrow
-      setDelta(azEl, null); setPstat('noaz', `<b>Not aligned</b>, and no compass reading — the tilt arrow is real; align to get the turn. ${ALIGN}`, bindAlignBtn);
+      setDelta(azEl, null); setPstat('noaz', `<b>Not aligned</b>, and no compass reading — the tilt arrow is real; align to get the turn (tap the status at the top).`);
       drawReticle(null, tgt, o, { banner: ['Not aligned yet', `No compass reading: the sky around ${o.label}`] }); return;
     }
     setDelta(azEl, guidance(gp, tgt).dAz, 'az', false, true);
-    if (gp.src === 'hand') setPstat('guess-hand', `<b>Not aligned</b> — the turn arrow uses the direction you set by hand. ${ALIGN}`, bindAlignBtn);
-    else setPstat('guess', `<b>Not aligned</b> — the turn arrow is a rough compass guess. ${ALIGN}`, bindAlignBtn);
+    if (gp.src === 'hand') setPstat('guess-hand', `<b>Not aligned</b> — the turn arrow uses the direction you set by hand. Tap the status at the top to align.`);
+    else setPstat('guess', `<b>Not aligned</b> — the turn arrow is a rough compass guess until you align. Tap the status at the top, or centre it and tap It's centred.`);
     drawReticle(cur, tgt, o); return;
   }
   trackMotion(cur); updateWhere(cur);
@@ -1639,7 +1639,7 @@ async function openHere(opt = {}) {
   nlog('whats-here', { id: r.id, alt: +at.alt.toFixed(1), az: +at.az.toFixed(1), focus: opt.focus || undefined });
   const guess = !(pointing() && pointing().ready), f = r.focus;
   // Build 280: "Show me" points the arrows at it (catalogue things only, and not when it's already in view).
-  const showKey = f && f.key && f.words !== 'in view' && objByKey(f.key) ? f.key : null;
+  const showKey = f && f.key && f.key !== state.target && objByKey(f.key) ? f.key : null;   // Build 289: also when in view (to centre it)
   // Build 285 (asked for: "Should be option to point here"): the note's own object, one tap to aim at it
   const ab = !f && r.about && r.about.key && objByKey(r.about.key) && r.about.key !== state.target ? r.about : null;
   const name = f ? f.label.replace(/^the /, 'the ') : null;
@@ -1666,9 +1666,11 @@ async function openNearby() {
   const L = (r && r.things) || [];
   card.innerHTML = `<div class="small muted hhead">${esc((r && r.head) || '')}</div><h3 style="margin:2px 0 4px">What's nearby</h3>
     <p class="small muted" style="margin:0 0 8px">Everything with notes in the view and up to about a fist around it, closest first. Tap one to read about it.</p>
-    <div class="hnear">${L.length ? L.map((t, i) => `<button class="hitem" data-i="${i}"><span class="hname">${esc(cap1(t.label))}</span><span class="small muted">${esc(t.words === 'in view' ? 'in view' : t.words === 'all around you' ? "the constellation you're in" : t.words)} · ${t.n} note${t.n === 1 ? '' : 's'}</span></button>`).join('') : '<p class="muted">Nothing named close by. Tap More about here for this part of the sky.</p>'}</div>
+    <div class="hnear">${L.length ? L.map((t, i) => `<div class="hrow"><button class="hitem" data-i="${i}"><span class="hname">${esc(cap1(t.label))}</span><span class="small muted">${esc(t.words === 'in view' ? 'in view' : t.words === 'all around you' ? "the constellation you're in" : t.words)} · ${t.n} note${t.n === 1 ? '' : 's'}</span></button>${t.key && objByKey(t.key) ? (t.key === state.target ? '<span class="hgo muted small">Your target</span>' : `<button class="hgo mini primary" data-go="${i}" aria-label="Show me ${esc(t.label)}">Show me</button>`) : ''}</div>`).join('') : '<p class="muted">Nothing named close by. Tap More about here for this part of the sky.</p>'}</div>
     <div class="btnrow"><button id="wh-here" class="primary">More about here</button><button id="wh-close">Close</button></div>`;
   card.querySelectorAll('.hitem').forEach((b) => b.onclick = () => openHere({ focus: L[+b.dataset.i].th }));
+  // Build 289 (asked for: "there should be a button to initiate navigation to the item we present"): Show me on each row
+  card.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => { const t = L[+b.dataset.go]; state.target = t.key; save(); closeDlg(); showTab('push'); renderPush(); toast(`Follow the arrows to ${t.label}`); nlog('whats-here-show', { key: t.key, from: 'nearby' }); });
   $('#wh-here').onclick = () => openHere(); $('#wh-close').onclick = closeDlg;
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#sv-here')) openHere(); });
@@ -2275,7 +2277,7 @@ function alignWords() {
   if (state.mode === 'compass') return { k: 'compass', pill: 'Compass mode', line: `<b>Compass mode.</b> The app goes by the phone's compass, so no star alignment is used. It's rough: it can be 5–20° off.` };
   if (!n) return { k: 'none', pill: 'Not aligned', line: `<b>Not aligned.</b> Nothing has been lined up yet, so the app only knows roughly where the ${t} points, from the phone's compass (often 5–20° off).` };
   if (n < need) return { k: 'half', pill: `${n} of ${need} stars`, line: `<b>Half aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>. It's good near ${esc(names)}; one more star, far from it, makes it accurate all over the sky.` };
-  if (align.suspect) return { k: 'drift', pill: 'Re-sync on a star', line: `<b>Aligned on ${esc(names)}, but it may have drifted.</b> Centre any bright star or planet in ${viewWord()} and tap <b>Sync on this</b>.` };
+  if (align.suspect) return { k: 'drift', pill: 'Re-sync on a star', line: `<b>Aligned on ${esc(names)}, but it may have drifted.</b> Centre any bright star or planet in ${viewWord()} and tap <b>Sync</b>.` };
   return { k: 'full', pill: cap1(syncAgo()) || 'Aligned', line: `<b>Aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>, so the app knows where it points.${syncAgo() ? ` Last touch-up: ${syncAgo().replace(/^synced /, '')}.` : ''}` };
 }
 /** After an alignment star is taken: what happened, what it means, what's next. */
@@ -2283,7 +2285,7 @@ function alignDoneCard(o) {
   const n = align.obs.length, need = alignNeeded(), t = pointer(), done = n >= need;
   dlgCard().innerHTML = `<h3 style="margin-top:0">✓ ${done ? 'Aligned' : `Step ${n} of ${need} done`}</h3>
     <p>The ${t} is now lined up on <b>${esc(alignLabel(o))}</b>${done && n > 1 ? ` (and ${esc(align.obs.slice(0, -1).map((x) => x.label).join(', '))})` : ''}.</p>
-    <p class="small">${done ? `What changed: the app now knows where the ${t} points, so the arrows and the chart are accurate. If they slowly drift later, centre any bright star or planet and tap <b>Sync on this</b> for a quick touch-up.` : `What changed: the app now knows where the ${t} pointed when ${esc(alignLabel(o))} was centred. That fixes the direction, but not yet how the phone sits on the tube. Next: swing to a second bright star, far away from this one (more than 60° is best), centre it, and align on it.`}</p>
+    <p class="small">${done ? `What changed: the app now knows where the ${t} points, so the arrows and the chart are accurate. If they slowly drift later, centre any bright star or planet and tap <b>Sync</b> for a quick touch-up.` : `What changed: the app now knows where the ${t} pointed when ${esc(alignLabel(o))} was centred. That fixes the direction, but not yet how the phone sits on the tube. Next: swing to a second bright star, far away from this one (more than 60° is best), centre it, and align on it.`}</p>
     <div class="btnrow">${done ? '<button id="ad-ok" class="primary">Got it</button>' : '<button id="ad-next" class="primary">Align a second star</button><button id="ad-later">Later</button>'}</div>`;
   const b = (id, f) => { const e = $(id); if (e) e.onclick = () => { closeDlg(); if (f) f(); }; };
   b('#ad-ok'); b('#ad-later'); b('#ad-next', () => showTab('align'));
@@ -2429,12 +2431,12 @@ function openWhatsThis(from = tab) {
     const g = r.how !== 'aligned' ? guessPointing() : null, so = r.list.find((c) => c.o.key === sel);
     const t = pointer(), T = cap1(t), V = cap1(verb), aw = alignWords();
     if (stage === 'ask') {
-      P.innerHTML = `<div class="wthead"><h3>${V} on this: is something centred?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
+      P.innerHTML = `<div class="wthead"><h3>${V}: is something centred?</h3><button id="wt-close" class="mini" aria-label="Close">Close</button></div>
         <p class="small wtnow">${aw.line}</p>
-        <p class="small"><b>${V} on this</b> tells the app: <i>“the ${t} is pointing exactly at this star or planet right now.”</i> ${needAlign ? `The app uses it to work out where the ${t} points everywhere else.` : `It's a quick touch-up: the app nudges its pointing to match. Nothing starts over.`}</p>
+        <p class="small">${needAlign ? '<b>Aligning</b>' : '<b>A sync</b>'} tells the app: <i>“the ${t} is pointing exactly at this star or planet right now.”</i> ${needAlign ? `The app uses it to work out where the ${t} points everywhere else.` : `It's a quick touch-up: the app nudges its pointing to match. Nothing starts over.`}</p>
         <p class="small"><b>${state.handheld ? 'Is the phone aimed right at a bright star or planet' : 'Look through the eyepiece (not at the phone): is a bright star or planet in the middle'} right now?</b></p>
         <div class="btnrow"><button id="wt-yes" class="primary">Yes, it's centred</button><button id="wt-guide">No, or not sure: guide me</button></div>
-        <details class="small"><summary>Align, or ${verb} on this?</summary><p><b>Align</b> walks you through it: the app picks a bright star, helps you find it and centre it, then you tell it when it's centred. Best when you're starting out.</p><p><b>${V} on this</b> is the shortcut: something is already centred, and you tell the app which one it is.</p><p>Either way, the ${t}'s view is what counts, not where the chart on the phone says it is. ${state.handheld ? '' : 'The phone rides on the telescope, so aligning teaches the app how the two line up.'}</p></details>`;
+        <details class="small"><summary>Not sure what's centred?</summary><p>Tap <b>No, or not sure: guide me</b>. The app picks a bright star, helps you find it and centre it, then you tell it when it's centred. Best when you're starting out.</p><p><b>Yes, it's centred</b> is the shortcut: something is already in the middle, and you tell the app which one it is.</p><p>Either way, the ${t}'s view is what counts, not where the chart on the phone says it is. ${state.handheld ? '' : 'The phone rides on the telescope, so aligning teaches the app how the two line up.'}</p></details>`;
       $('#wt-close').onclick = closeWhatsThis;
       $('#wt-yes').onclick = () => { stage = 'list'; draw(); };
       $('#wt-guide').onclick = () => { closeWhatsThis(); showTab('align'); };
@@ -8026,7 +8028,8 @@ async function init() {
   $('#hb-home').onclick = (e) => { e.stopPropagation(); showStart(); };
   $('#hb-fs').onclick = (e) => { e.stopPropagation(); toggleFullscreen(); };
   $('#st-scope').onclick = () => showTab('setup');
-  $('#st-pill').onclick = () => { const st = pointState(); if (st === 'off' || st === 'nodata') { showStart(); } else showTab('align'); };
+  // Build 289: the status pill opens the same guided Align / Sync as the button (is something centred? → which → confirm, or "guide me")
+  $('#st-pill').onclick = () => { const st = pointState(); if (st === 'off' || st === 'nodata') { showStart(); } else openWhatsThis(tab); };
   // iOS ignores user-scalable=no: stop the page itself from pinch-zooming (the charts handle their own pinch).
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   if (IS_STANDALONE()) $('#hb-fs').classList.add('hidden');

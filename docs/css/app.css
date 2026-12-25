@@ -1560,3 +1560,9 @@ body.ecfullon { overflow: hidden; }
 .warnword { color: var(--hi); }
 #hd-wayhint:empty { display: none; }
 #hz-live.warn { color: var(--hi); font-weight: 600; }
+
+/* Build 289: What's here? on the chart (with a target), and Show me on each What's nearby row */
+.chartwrap .herebtn { position: absolute; top: 40px; left: 10px; z-index: 3; min-height: 44px; padding: 6px 14px; border-radius: 22px; font-size: 15px; background: rgba(10, 14, 40, .82); border: 1px solid var(--line); color: var(--hi); }
+.hrow { display: flex; align-items: center; gap: 8px; }
+.hrow .hitem { flex: 1; min-width: 0; }
+.hrow .hgo { flex: none; white-space: nowrap; }
