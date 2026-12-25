@@ -7,7 +7,7 @@ Read this first, then `README.md`. Written 2026-11-16 at Build 54.
 - The app is a plain web app (HTML, CSS, vanilla ES modules) in `docs/`, served by GitHub Pages at
   https://tentelescopes.github.io/skyward-pushto/ from branch `main` of `TenTelescopes/skyward-pushto`.
 - Since Build 153 the assistant makes each commit on the Mac ("Build NNN" plus a short description, same author as
-  the earlier commits, no co-author or session lines). The owner presses Push in GitHub Desktop. Never push for him.
+  the earlier commits, no co-author or session lines). Since Dec 25 2026 the assistant pushes each build itself (asked for: "Go ahead and push unless you feel like there is a major risk of instability or other problems"); hold back and ask when a build carries a real risk. Never force-push without asking.
 - `README.md` and the repository's About text on GitHub are kept up to date as the app changes (asked for at Build 155).
 - No personal names or private details anywhere in this public repository.
 - Screenshots are kept current too (asked for Nov 30): the three in `media/shots/` (README, and the Discord intro post
