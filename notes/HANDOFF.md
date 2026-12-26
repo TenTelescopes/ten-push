@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 291 · Dec 25 — App Store version 1.3 (1.2 is live)
+
+- 1.2 (build 284) passed review and is live ("Ready for Distribution"). Uploading build 290 as 1.2 failed: "Invalid Pre-Release Train. The train version '1.2' is closed for new build submissions" and "CFBundleShortVersionString [1.2] … must contain a higher version than that of the previously approved version [1.2]".
+- MARKETING_VERSION 1.2 → 1.3 (both configurations), build 291. Version 1.3 contains Builds 285–291 (What's here? Show me / nearby Show me, Two ways to point a phone, orientation checks, one guided Align, What's here? in the bar and on the chart, eyepiece previews one tap away). No code change in 291 itself.
+
 ## Build 290 · Dec 25 — eyepiece previews one tap away
 
 - Asked for: "consider how to make the eyepiece previews more easily accessible. Feels like we're always a few clicks away from them"; options A–C proposed, "Ok".
