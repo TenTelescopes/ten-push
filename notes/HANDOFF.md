@@ -723,6 +723,13 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 292 · Dec 27 — Android project added (for Google Play)
+
+- Asked for: "I need a native version of this app for android. Please help me release it."
+- `npx cap add android` (Capacitor 8: minSdk 24, compile/target SDK 36 = Android 16, which Google Play requires for new apps) and `scripts/patch-native.mjs` (already had Android steps): location + camera permissions, GPS optional, portrait, keep screen on. App id `com.tentelescopes.skyward`, versionName 1.3, versionCode 292 (`android/app/build.gradle`; keep versionCode rising with each upload).
+- No Android native plugins yet: SkyMotion, SkyCam and SkyWeather are iOS-only, so the app uses the browser paths it uses in Chrome on Android (device orientation, getUserMedia camera incl. Build 271's Chrome camera controls, Environment Canada forecast). To check on a real phone: compass/motion quality in the WebView, camera permission prompt and eyecam controls, saving photos and exporting files (WebView has no downloads by default; sharing may or may not work), the Add-to-Home-Screen prompt must not show in the app.
+- Google Play facts (checked Dec 27): new personal developer accounts need a closed test with 12+ testers opted in for 14 days in a row before production; organization accounts are exempt but need a D-U-N-S number. New apps must target API 36.
+
 ## Build 291 · Dec 25 — App Store version 1.3 (1.2 is live)
 
 - 1.2 (build 284) passed review and is live ("Ready for Distribution"). Uploading build 290 as 1.2 failed: "Invalid Pre-Release Train. The train version '1.2' is closed for new build submissions" and "CFBundleShortVersionString [1.2] … must contain a higher version than that of the previously approved version [1.2]".
