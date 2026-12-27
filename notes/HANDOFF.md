@@ -723,6 +723,12 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 293 · Dec 27 — Android package name: com.tentelescopes.tenpush
+
+- Google Play app "Ten Telescopes Push" created in Play Console with package name `com.tentelescopes.tenpush` (chosen over the iOS id; permanent on Google Play). `android/app/build.gradle` applicationId changed to match; versionCode 293.
+- The iOS bundle id stays `com.tentelescopes.skyward` (Xcode project), and `capacitor.config.json` appId is unchanged so iOS sync is unaffected. The Java namespace/MainActivity package stays `com.tentelescopes.skyward` (only applicationId matters to Google Play). `npx cap sync` does not rewrite applicationId.
+- Play Console account: personal, developer name "Ten Telescopes", non-trader; identity, website, Android device and phone verified Dec 27. Still needs the 12-tester / 14-day closed test before production.
+
 ## Build 292 · Dec 27 — Android project added (for Google Play)
 
 - Asked for: "I need a native version of this app for android. Please help me release it."
