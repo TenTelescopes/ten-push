@@ -4545,7 +4545,7 @@ function ensureForecast(site, t, done) {
   const n = sky.nightAt(t), from = n.naut || n.set, to = n.nautAm || n.rise;
   if (!from || !to || from.getTime() - Date.now() > 3.3 * 864e5 || to < Date.now()) return old || null;
   const rest = from < new Date(), hours = hoursBetween(rest ? new Date() : from, to);
-  const fin = (r, rows) => { r.rows = rows; r.ol = outlook(rows, { moonUp: (h) => { const m = sky.moonInfo(h); return { up: m.alt > 0, frac: m.frac }; }, nelm: skyNelm(), fromCheck: !!skyQ(), restOfNight: rest }); };
+  const fin = (r, rows) => { r.rows = rows; r.ol = outlook(rows, { moonUp: (h) => { const m = sky.moonInfo(h); return { up: m.alt > 0, frac: m.frac }; }, nelm: skyNelm(), fromCheck: !!skyQ(), restOfNight: rest, levelOf: (h) => hourLevel(h).lvl }); };
   // Build 171 (asked for: show the saved copy while the fresh one loads, and make it plain that data is coming): a
   // forecast saved in the last 12 hours is shown at once, marked as being updated; with none, the hour tiles show
   // as empty, pulsing placeholders until the forecast arrives.
@@ -4640,6 +4640,16 @@ const FACEPIC = [0, 1, 2, 3].map((l) => {
   const cloud = l === 3 ? `<path d="${'M7 19h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.3 3.3 0 0 0 7 19z'}" transform="translate(5 6) scale(.75)" fill="currentColor" stroke="${ink}" stroke-width="1.4"/>` : '';
   return `<svg viewBox="0 0 24 24" class="skp"><circle cx="12" cy="12" r="10.5" fill="currentColor"/>${eyes}${mouth}${cloud}</svg>`;
 });
+/** Build 294: a so-so hour held back by cloud (50–79%) gets a small cloud on its face, so it looks different from a
+ *  clear hour that is so-so because of the Moon or twilight. */
+const FACEPIC_CLOUDY = FACEPIC[2].replace('</svg>', `<path d="${CLOUD}" transform="translate(10.5 9.5) scale(.6)" fill="currentColor" stroke="var(--bg)" stroke-width="1.6"/></svg>`);
+const facePic = (r, lvl) => (lvl === 2 && r && r.cloud != null && r.cloud >= 50 ? FACEPIC_CLOUDY : FACEPIC[lvl]);
+/** Build 294: the forecast chip in tile terms: "Best 11 PM" when the summary leads with the best hours, else
+ *  "Clear 5 AM–6 AM" (first to last clear tile). */
+function chipWindow(o) {
+  const hr = (t) => t.toLocaleTimeString([], { hour: 'numeric' }), span = (a, b) => (a.getTime() === b.getTime() ? hr(a) : `${hr(a)}–${hr(b)}`);
+  return o.peak ? `Best ${span(o.peak.from, o.peak.last)}` : `Clear ${span(o.from, o.last || new Date(o.to.getTime() - 3600000))}`;
+}
 // A bright Moon: a crescent with a soft glow and a few short rays off its lit side, so it reads as shining and not
 // as a Sun (Build 114).
 const MOONPIC = '<svg viewBox="0 0 24 24" class="skm"><circle cx="11.5" cy="12.5" r="9.2" fill="currentColor" opacity=".16"/><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".8"><path d="M10.8 20.8L10.6 23.3"/><path d="M6.2 18.9L4.6 20.8"/><path d="M3.5 14.6L1.1 15.3"/><path d="M3.7 9.7L1.4 8.8"/><path d="M6.7 5.7L5.3 3.7"/></g><path fill="currentColor" transform="translate(2.3 2.5) scale(.8)" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
@@ -4699,6 +4709,7 @@ function tileBG(sl) {
   return `linear-gradient(to bottom, ${c(ramp(MOON_RAMP, sl.moon))}, ${c(ramp(LP_RAMP, sl.lp))})`;
 }
 function verdictFace(o, rows) {
+  if (o.peak) o = { ...o, from: o.peak.from, to: o.peak.to, kind: 'partly' };   // Build 294: the face matches the best hours the summary leads with
   const win = rows && o.kind !== 'cloudy' ? rows.filter((r) => o.from && r.t >= o.from && r.t < o.to && r.cloud != null) : [];
   const med = win.length ? win.map((r) => hourLevel(r).lvl).sort((a, b) => a - b)[Math.floor((win.length - 1) / 2)] : null;
   const lvl = o.kind === 'cloudy' ? 3 : med != null ? Math.max(med, o.kind === 'partly' ? 1 : 0)
@@ -4718,7 +4729,7 @@ const SEE5 = ['cloudy', 'very bad', 'poor', 'average', 'good', 'excellent'];
  */
 function openHourDetail(rec, ix) {
   const r = rec.rows[ix]; if (!r) return;
-  const t = r.t, hl = hourLevel(r), sl = hourSkyLight(t), f = FACEPIC[hl.lvl], W = ['Great', 'Good', 'So-so', 'Clouded out'][hl.lvl];
+  const t = r.t, hl = hourLevel(r), sl = hourSkyLight(t), f = facePic(r, hl.lvl), W = ['Great', 'Good', 'So-so', 'Clouded out'][hl.lvl];
   const m = sky.moonInfo(t), sun = sky.sunAlt(t), nelm = nelmFromSky(sl.sb);
   const lpSb = skyFromNelm(skyNelm()), mp = skyQ() ? null : mapSky(), bort = skyQ() ? bortleOfNelm(checkNelm()) : mp && mp.bortle;
   const lpText = `${bort ? `Bortle ${bort}, ` : ''}${lpSb.toFixed(1)} mag/arcsec² with no Moon (${skyQ() ? 'your darkness check' : 'light-pollution map'})${lpSb < 19 ? ': faint galaxies and nebulae hard from here; a darker site makes the biggest difference' : lpSb < 20.5 ? ': brighter galaxies and nebulae show, faint ones struggle' : ': a dark sky'}`;
@@ -4801,7 +4812,7 @@ function glanceHTML(rec, n, t = new Date()) {
   const chips = [], o = rec && rec.ol;
   if (rec && rec.loading) chips.push(`<span class="fcbusy" data-fcwait="${esc(rec.key || '')}">${fcWaitText(rec)}</span>`);
   else if (rec && rec.failed && !isOnline()) chips.push('<span>No data connection</span>');
-  else if (o) { const f = verdictFace(o, rec.rows); chips.push(`<span class="${o.kind === 'cloudy' ? '' : 'go'}" title="${f.word}">${f.svg}${o.kind === 'cloudy' ? 'Cloudy' : o.kind === 'clear' ? 'Clear' : `Clear ${hm(o.from)}–${hm(o.to)}`}</span>`); if (rec.cached) chips.push(`<span title="${fcCachedNote(rec)}">Cached ${hm(new Date(rec.at))}</span>`); }
+  else if (o) { const f = verdictFace(o, rec.rows); chips.push(`<span class="${o.kind === 'cloudy' ? '' : 'go'}" title="${f.word}">${f.svg}${o.kind === 'cloudy' ? 'Cloudy' : o.kind === 'clear' ? 'Clear' : chipWindow(o)}</span>`); if (rec.cached) chips.push(`<span title="${fcCachedNote(rec)}">Cached ${hm(new Date(rec.at))}</span>`); }
   if (rec && rec.refreshing && rec.ol) chips.push(`<span class="fcbusy" title="Showing the forecast saved at ${hm(new Date(rec.at))} while a new one loads">Updating · from ${hm(new Date(rec.at))}</span>`);
   else if (rec && rec.stale && rec.ol) chips.push(`<span title="The forecast service didn't answer; this is the forecast saved at ${hm(new Date(rec.at))}">Saved at ${hm(new Date(rec.at))}</span>`);
   const dark = n.astro || n.naut, now = new Date();
@@ -4825,9 +4836,9 @@ function glanceHTML(rec, n, t = new Date()) {
       const lab = h === 0 ? '12a' : h === 12 ? '12p' : `${h % 12}${edge ? ap : ''}`;          // am/pm on the ends and at midnight
       const hl = hourLevel(r);
       const sl = hourSkyLight(r.t);
-      return `<i role="button" tabindex="0" data-g="${gid}" data-hi="${ix}" class="q${hl.lvl}${dk ? ' dk' : ''}" style="background:${tileBG(sl)}" title="${hh(r.t)}: ${QN[hl.lvl]}${hl.why.length ? ' (' + hl.why.join(', ') + ')' : ''} · sky about ${sl.sb.toFixed(1)} mag/arcsec² (top: Moon and twilight; bottom: light pollution)">${moon ? MOONPIC : '<em class="skg"></em>'}${FACEPIC[q(r)]}<b>${lab}</b></i>`;
+      return `<i role="button" tabindex="0" data-g="${gid}" data-hi="${ix}" class="q${hl.lvl}${dk ? ' dk' : ''}" style="background:${tileBG(sl)}" title="${hh(r.t)}: ${QN[hl.lvl]}${hl.why.length ? ' (' + hl.why.join(', ') + ')' : ''} · sky about ${sl.sb.toFixed(1)} mag/arcsec² (top: Moon and twilight; bottom: light pollution)">${moon ? MOONPIC : '<em class="skg"></em>'}${facePic(r, q(r))}<b>${lab}</b></i>`;
     }).join('');
-    chips.push(`<div class="cbar" aria-label="Sky by hour (tap an hour for details): ${rec.rows.map((r) => QN[q(r)]).join(', ')}">${cells}<details class="tkeyd"${state.ui && state.ui.tileKey ? ' open' : ''}><summary><span>Tap an hour for details</span><span class="tkeyb">What the tiles mean</span></summary><div class="cbl"><span class="qkey"><b class="kq0">${FACEPIC[0]} great</b> · <b class="kq1">${FACEPIC[1]} good</b> · <b class="kq2">${FACEPIC[2]} so-so</b> · <b class="kq3">${FACEPIC[3]} cloud</b> · <b>${MOONPIC} bright Moon</b></span><span class="qkey tkey"><b>Tile top: <i class="swm"></i> moonlight</b> · <b>bottom: <i class="swl"></i> light pollution</b></span></div></details></div>`);
+    chips.push(`<div class="cbar" aria-label="Sky by hour (tap an hour for details): ${rec.rows.map((r) => QN[q(r)]).join(', ')}">${cells}<details class="tkeyd"${state.ui && state.ui.tileKey ? ' open' : ''}><summary><span>Tap an hour for details</span><span class="tkeyb">What the tiles mean</span></summary><div class="cbl"><span class="qkey"><b class="kq0">${FACEPIC[0]} great</b> · <b class="kq1">${FACEPIC[1]} good</b> · <b class="kq2">${FACEPIC[2]} so-so</b> · <b class="kq2">${FACEPIC_CLOUDY} so-so: cloudy</b> · <b class="kq3">${FACEPIC[3]} cloud</b> · <b>${MOONPIC} bright Moon</b></span><span class="qkey tkey"><b>Tile top: <i class="swm"></i> moonlight</b> · <b>bottom: <i class="swl"></i> light pollution</b></span></div></details></div>`);
   }
   // Build 135: the chips keep to one line that scrolls sideways (they used to wrap to three), so the hour tiles, which
   // are the part worth looking at, and the two start tiles below them stay on the first screen.

@@ -258,7 +258,7 @@ export const transpAdj = (i) => (i == null || i === 0 ? 0 : [0, -0.8, -0.4, 0, 0
  * rows: hourlyForecast rows. moonUp(t) → { up, frac }. nelm: the sky's moonless naked-eye limit (map or check).
  * Returns { kind: 'clear'|'partly'|'cloudy', from, to, seeing, transp, text, best: [..], hints: [..] }.
  */
-export function outlook(rows, { moonUp, nelm, fromCheck = false, restOfNight = false } = {}) {
+export function outlook(rows, { moonUp, nelm, fromCheck = false, restOfNight = false, levelOf = null } = {}) {
   const ok = rows.filter((r) => r.cloud != null);
   if (!ok.length) return null;
   const clear = (r) => r.cloud < 35 && !r.cloudSplit;                       // an hour the forecasts dispute is not a clear hour (Build 158)
@@ -283,7 +283,21 @@ export function outlook(rows, { moonUp, nelm, fromCheck = false, restOfNight = f
   if (!out.length || brightMoon || effNelm < 4.8) out.push(brightMoon ? 'the Moon, planets, doubles and bright clusters' : 'planets, doubles, clusters and the brighter showpieces');
   const kind = best.n >= Math.max(2, ok.length * 0.75) ? 'clear' : 'partly';
   const hhmm = (t) => t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const window = kind === 'clear' && best.n === ok.length ? (restOfNight ? 'Clear for the rest of the night' : 'Clear all night') : `Clear from about ${hhmm(best.from)} to ${hhmm(new Date(best.to.getTime() + 3600000))}`;
+  // Build 294: hour labels as on the tiles ("5 AM–6 AM" is the 5 and 6 AM tiles), never past the last tile.
+  const hr = (t) => t.toLocaleTimeString([], { hour: 'numeric' });
+  const span = (a, b) => (a.getTime() === b.getTime() ? `around ${hr(a)}` : `${hr(a)}–${hr(b)}`);
+  // Build 294: the best hours by the same score as the tiles' faces (levelOf: 0 great … 3 clouded out). When they fall
+  // outside the clear run and score better than it, the summary leads with them, so words and tiles agree.
+  let peak = null;
+  if (levelOf) {
+    const lv = ok.map((r) => ({ r, l: levelOf(r) })), minL = Math.min(...lv.map((x) => x.l));
+    if (minL < 3) { let c = null; for (const x of lv) { if (x.l === minL) { c = c ? { ...c, to: x.r.t, n: c.n + 1 } : { from: x.r.t, to: x.r.t, n: 1, lvl: minL }; if (!peak || c.n > peak.n) peak = c; } else c = null; } }
+    const wl = win.map((r) => levelOf(r)).sort((a, b) => a - b), winL = wl.length ? wl[Math.floor((wl.length - 1) / 2)] : 3;
+    if (peak && !(peak.lvl < winL && (peak.to < best.from || peak.from > best.to))) peak = null;
+  }
+  const LV = ['great', 'good', 'so-so'];
+  const window = kind === 'clear' && best.n === ok.length ? (restOfNight ? 'Clear for the rest of the night' : 'Clear all night')
+    : `${peak ? `Best ${span(peak.from, peak.to)} (${LV[peak.lvl]}). ` : ''}Clear ${span(best.from, best.to)}`;
   const bits = [];
   if (see != null && see > 0) bits.push(`${SCALE[see]} steadiness (seeing)`);
   if (tr != null && tr > 0) bits.push(`${SCALE[tr] === 'average' ? 'medium' : SCALE[tr]} transparency`);
@@ -326,6 +340,6 @@ export function outlook(rows, { moonUp, nelm, fromCheck = false, restOfNight = f
   if (seeingWord(see) === 'poor') hints.push('Unsteady air (poor seeing) blurs planets at high power. Stay at medium power, or wait: the air often settles later in the night.');
   if (seeingWord(see) === 'good' && tr != null && tr <= 3) hints.push('Steady air (good seeing) often comes with a little haze — the same calm, moist air. Good news for planets and doubles.');
   hints.push('Transparency is how clear the air is, which matters for faint galaxies and nebulae. Seeing is how steady it is, which matters for detail on planets and close doubles. The two rarely peak together: crisp nights after a cold front are often unsteady, and calm, slightly hazy nights are often the steadiest.');
-  return { kind, from: best.from, to: new Date(best.to.getTime() + 3600000), seeing: see, transp: tr, brightMoon, effNelm, extra,
+  return { kind, from: best.from, to: new Date(best.to.getTime() + 3600000), last: best.to, peak: peak ? { from: peak.from, last: peak.to, to: new Date(peak.to.getTime() + 3600000), n: peak.n, lvl: peak.lvl } : null, seeing: see, transp: tr, brightMoon, effNelm, extra,
     text: `${window}${bits.length ? ', with ' + bits.join(', ') : ''}.`, best: out, hints };
 }

@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 294 · Dec 27 — Forecast words match the tiles
+
+- Asked for: "The words don't seem to match up with the illustrated forecast" (Tuesday: summary "Clear 5:00 AM–7:00 AM", but the only good tile was 11 PM and 5–6 AM were so-so). Cause: the summary took the longest run of <35% cloud; the faces count every hold-back (cloud, bright Moon, twilight, haze, poor seeing). Bryan: "do it all".
+- `outlook()` (forecast.js) takes `levelOf` (main.js passes `hourLevel(h).lvl`). It finds the best-scoring run of hours; if that run is outside the clear run and scores better, the text leads with it: "Best around 11 PM (good). Clear 5 AM–6 AM, with …". Returns `peak {from,last,to,n,lvl}` and `last` (start of the last clear hour).
+- Times are tile hours now ("5 AM–6 AM" = the 5 and 6 AM tiles), never past the last tile. Chip: `chipWindow()` → "Best 11 PM" or "Clear 5 AM–6 AM"; `verdictFace()` uses the peak's hours so the chip's face matches the tile.
+- Tiles: so-so hours held back by cloud (50–79%) get a small cloud on the face (`FACEPIC_CLOUDY`, `facePic(r,lvl)`), also in the hour card and the key ("so-so: cloudy").
+- Tested: forecast tests pass; outlook text checked with made-up rows; app loads without errors. Not tested with a live forecast (the workspace can't reach Environment Canada).
+
 ## Build 293 · Dec 27 — Android package name: com.tentelescopes.tenpush
 
 - Google Play app "Ten Telescopes Push" created in Play Console with package name `com.tentelescopes.tenpush` (chosen over the iOS id; permanent on Google Play). `android/app/build.gradle` applicationId changed to match; versionCode 293.
