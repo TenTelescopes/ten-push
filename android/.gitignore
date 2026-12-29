@@ -102,3 +102,9 @@ app/src/main/res/xml/config.xml
 
 # Android Studio project settings (local)
 .idea/
+
+# Signing keys and release outputs: never commit (public repo)
+*.jks
+*.keystore
+keystore.properties
+app/release/
