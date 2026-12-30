@@ -43,6 +43,29 @@ function cap(name) {
   if (!(name in capCache)) capCache[name] = (C.Plugins && C.Plugins[name]) || (C.registerPlugin ? C.registerPlugin(name) : null);
   return capCache[name];
 }
+const isAndroidApp = () => { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'android'); };
+/**
+ * Build 296: the Android app's WebView has no Web Share (navigator.share) and drops blob downloads silently, so
+ * saving and sharing files go through Capacitor's Filesystem (a copy in the app's cache) and Share (the system share
+ * sheet: Files, Drive, Photos, mail…). `data` is text, or { base64 } for a picture. Returns true when the sheet
+ * opened (or was cancelled), false when the plug-ins are missing, so the caller can fall back.
+ */
+async function androidShareFile(name, data, title) {
+  if (!isAndroidApp()) return false;
+  const fs = cap('Filesystem'), sh = cap('Share'); if (!fs || !sh) return false;
+  try {
+    const w = typeof data === 'string' ? await fs.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' })
+      : await fs.writeFile({ path: name, data: data.base64, directory: 'CACHE' });
+    await sh.share({ title: title || name, files: [w.uri], dialogTitle: title || name });
+  } catch (e) { const m = String((e && e.message) || e); if (!/cancel/i.test(m)) toast('Could not share: ' + m, 5000); }
+  return true;
+}
+async function androidShareText(title, text) {
+  if (!isAndroidApp()) return false; const sh = cap('Share'); if (!sh) return false;
+  try { await sh.share({ title, text, dialogTitle: title }); } catch (e) { const m = String((e && e.message) || e); if (!/cancel/i.test(m)) toast('Could not share: ' + m, 5000); }
+  return true;
+}
+const blobB64 = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
 // Build 205 (asked for: "too much room at the top", seen on the set-up screen in the iPhone app): the iPhone app's
 // web view is set to keep clear of the status bar and home bar itself (capacitor.config: contentInset "always"), but
 // iOS still reports the safe-area insets to the page, so the app's own safe-area padding was added a second time.
@@ -440,6 +463,7 @@ function askText(title, value = '', { hint = '', ok = 'OK', placeholder = '', ma
 function backupText() { return JSON.stringify({ app: 'skyward-pushto', v: 1, saved: new Date().toISOString(), state }); }
 async function backupData() {
   const text = backupText(), d = new Date(), name = `ten-push-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  if (await androidShareFile(name, text, 'Ten Push backup')) { state.backedUp = Date.now(); save(); return true; }
   try { const f = new File([text], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Ten Push backup' }); state.backedUp = Date.now(); save(); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); state.backedUp = Date.now(); save(); toast(`Saved as ${name}`, 4000); return true; } catch (e) { toast('Could not save a file here. Use Copy instead.', 4000); return false; }
 }
@@ -467,8 +491,9 @@ function openNightLogs() {
 async function shareNight(night) {
   nlog('snapshot', nightSnap());
   flushNightLog();
-  const head = [`Build: ${(($('#build') || {}).textContent || '').trim()} · ${window.Capacitor ? 'iPhone app' : 'web app'}`, `Phone: ${navigator.userAgent}`, `Setup now: ${JSON.stringify(nightSetup())}`];
+  const head = [`Build: ${(($('#build') || {}).textContent || '').trim()} · ${isAndroidApp() ? 'Android app' : window.Capacitor ? 'iPhone app' : 'web app'}`, `Phone: ${navigator.userAgent}`, `Setup now: ${JSON.stringify(nightSetup())}`];
   const text = nightText(night, head), name = `ten-push-night-${night}.txt`;
+  if (await androidShareFile(name, text, name)) return;
   try { const f = new File([text], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   exportText(name, text, $('#nl-box'));
 }
@@ -1197,7 +1222,7 @@ function tonightPicks(n = 8) {
 /** The row of best targets right now. On Find its corner button goes to the sky view; on the sky view (`inSky`) it goes to the full Find list. */
 function picksHTML(inSky = false) {
   const sun = sky.sunAlt(), P = tonightPicks();
-  return `<div class="sech"><h3>${sun > 0 ? 'Visible in daylight' : sun > -12 ? 'Good in twilight' : 'Best right now'} <span class="muted small">for your ${profile().aperture} mm</span></h3>${inSky ? '<button id="sv-all" class="mini">All targets</button>' : '<button id="qs-explore" class="mini">Sky view</button>'}</div>
+  return `<div class="sech"><h3>${sun > 0 ? 'Visible in daylight' : sun > -12 ? 'Good in twilight' : 'Best right now'} ${state.handheld ? '' : `<span class="muted small">for your ${profile().aperture} mm</span>`}</h3>${inSky ? '<button id="sv-all" class="mini">All targets</button>' : '<button id="qs-explore" class="mini">Sky view</button>'}</div>
     ${P.length ? `<div class="picks">${P.map(({ o, r }) => `<button data-go="${esc(o.key)}"><b>${esc(o.label)}</b><span>${esc(o.name || kindLabel(o))}</span><span class="dots lv${r.level}">${DOTS[r.level]}</span><span>${o.alt.toFixed(0)}° up, ${compassName(o.az)}</span></button>`).join('')}</div>`
       : '<p class="muted small">Nothing is well placed right now. Try the Plan tab for later tonight.</p>'}`;
 }
@@ -1300,7 +1325,7 @@ const SUN_KEEP = 20;   // degrees: warn when a target is this close to the Sun
 function sunSep(o) { const S = sky.sunAltAz(); return sepDeg(o.alt, o.az, S.alt, S.az); }
 const targetObj = () => sky.objects.find((o) => o.key === state.target);
 const HZ_TOGGLE = () => (horizonNow() ? `<button id="z-hz" class="${state.hzShow === false ? '' : 'on'}" title="Show or hide the hatching over sky you marked as blocked">${state.hzShow === false ? 'Blocked sky: hidden' : 'Blocked sky: shown'}</button>` : '');
-const EP_ROW = () => `<div class="chips epq" id="ep-quick" aria-label="Eyepiece">${profile().eyepieces.map((e, i) => `<button data-epq="${i}" class="${i === state.ep ? 'on' : ''}">${esc(e.name)}<span> ${(profile().fl / e.fl).toFixed(0)}×</span></button>`).join('')}</div>`;
+const EP_ROW = () => state.handheld ? '' : `<div class="chips epq" id="ep-quick" aria-label="Eyepiece">${profile().eyepieces.map((e, i) => `<button data-epq="${i}" class="${i === state.ep ? 'on' : ''}">${esc(e.name)}<span> ${(profile().fl / e.fl).toFixed(0)}×</span></button>`).join('')}</div>`;
 const ZOOM_ROW = () => `<div class="btnrow zoom"><button id="z-out" aria-label="Zoom out">−</button><button id="z-in" aria-label="Zoom in">+</button><button id="z-auto" class="${zoom == null ? 'on' : ''}">${zoom == null ? 'Auto zoom: on' : 'Auto zoom'}</button>${HZ_TOGGLE()}</div>`;
 // ---- The sky chart on Observe: always the full width of the screen (Builds 146 to 148) ----
 // This is the most important view in the app, and the chart is what it is for.
@@ -1395,7 +1420,7 @@ function renderPush() {
     <div id="waypt"></div>
     <div class="rateline" id="p-rate">${rateLineHTML(o, sky.altAz(o))}</div>
     ${EP_ROW()}
-    <div class="btnrow"><button id="p-eyecam" class="mini">Take a photo at the eyepiece</button></div>
+    ${state.handheld ? '' : '<div class="btnrow"><button id="p-eyecam" class="mini">Take a photo at the eyepiece</button></div>'}
     ${mountRowHTML(true, 'push')}
     ${ZOOM_ROW()}
     <h3>In the eyepiece</h3>
@@ -1849,7 +1874,7 @@ function drawReticle(cur, tgt, o, opt = {}) {
   // "What is it" panel open and the pointing only a guess: the chart shows the sky around the picked star, to compare with the finder.
   const wPick = whatMarks && whatMarks.sel && guess && !opt.view ? sky.objects.find((x) => x.key === whatMarks.sel) : null;
   if (wPick) centre = wPick;
-  const half = tfov() / 2;
+  const half = state.handheld ? 10 : tfov() / 2;   // Build 296: no telescope: the chart stays about a phone camera's width, with no eyepiece field
   const U = guess ? (src === 'compass' ? guessUncertainty() : null) : cur ? pointingUncertainty(tgt) : null;   // arcmin
   minViewGuess = !!guess;
   minView = guess ? Math.max(5, U ? 3 * U / 60 : 0) : U ? Math.max(ZMIN, Math.min(ZMAX, 3 * U / 60)) : ZMIN;   // a guess never zooms in past 5°     // never zoom tighter than ~3× what the phone can know
@@ -2054,9 +2079,9 @@ function drawReticle(cur, tgt, o, opt = {}) {
   if (scope && guess) { c.setLineDash([4, 10]); }
   if (scope && U) { c.strokeStyle = col(200, 40, 15); c.lineWidth = 2; c.setLineDash([8, 8]); c.beginPath(); c.arc(scope.x, scope.y, U / 60 * s, 0, 7); c.stroke(); c.setLineDash([]); }
   if (scope) {
-    c.strokeStyle = col(230, 50, 25); c.lineWidth = 3; if (guess) c.setLineDash([10, 8]); c.beginPath(); c.arc(scope.x, scope.y, Math.max(5, half * s), 0, 7); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = col(230, 50, 25); c.lineWidth = 3; if (guess) c.setLineDash([10, 8]); if (!state.handheld) { c.beginPath(); c.arc(scope.x, scope.y, Math.max(5, half * s), 0, 7); c.stroke(); } c.setLineDash([]);
     if (guess && opt.noBanner) { c.fillStyle = col(230, 50, 25); c.font = f(28, 'bold'); c.textAlign = 'center'; c.fillText('Not aligned yet (compass)', scope.x, scope.y + Math.max(28, half * s + 26)); c.textAlign = 'left'; }
-    if (half * s > 40) { c.fillStyle = col(230, 50, 25); c.font = f(24); c.textAlign = 'center'; c.fillText(eyepiece().name, scope.x, scope.y - half * s - 10); c.textAlign = 'left'; }
+    if (half * s > 40 && !state.handheld) { c.fillStyle = col(230, 50, 25); c.font = f(24); c.textAlign = 'center'; c.fillText(eyepiece().name, scope.x, scope.y - half * s - 10); c.textAlign = 'left'; }
     const L = Math.max(14, half * s * 0.35); c.beginPath(); c.moveTo(scope.x - L, scope.y); c.lineTo(scope.x + L, scope.y); c.moveTo(scope.x, scope.y - L); c.lineTo(scope.x, scope.y + L); c.stroke();
   }
 
@@ -3622,6 +3647,7 @@ function renderTest() {
 }
 function confirmTwice(id) { const b = $('#' + id); if (b.dataset.arm) return true; const label = b.textContent; b.dataset.arm = 1; b.textContent = 'Tap again to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = label; } }, 3000); return false; }
 async function exportText(name, text, box = $('#exp-box')) {
+  if (await androidShareFile(name, text, name)) return;
   if (navigator.share) { try { await navigator.share({ title: name, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); toast('Copied to clipboard'); } catch (e) { /* fall back to the text box */ }
   if (box) { box.value = text; box.classList.remove('hidden'); box.focus(); box.select(); }
@@ -4364,7 +4390,7 @@ function pointState() {
   return align.suspect ? 'resync' : 'aligned';
 }
 function updateStatus() {
-  const short = shortScope(profile().name), sc = $('#st-scope'); if (sc.dataset.name !== short) { sc.dataset.name = short; sc.innerHTML = `<small>Scope:</small><span>${esc(short)}</span>`; sc.setAttribute('aria-label', `Scope: ${short} — telescope settings`); }
+  const short = state.handheld ? 'Phone only' : shortScope(profile().name), sc = $('#st-scope'); /* Build 296: no telescope mode says so */ if (sc.dataset.name !== short) { sc.dataset.name = short; sc.innerHTML = `<small>Scope:</small><span>${esc(short)}</span>`; sc.setAttribute('aria-label', `Scope: ${short} — telescope settings`); }
   const st = pointState();
   const txt = (st === 'off' ? 'Turn sensors on' : st === 'nodata' ? 'No sensor data' : alignWords().pill);
   const pill = $('#st-pill'); if (pill.textContent !== txt) pill.textContent = txt; if (pill.dataset.st !== st) pill.dataset.st = st;
@@ -7239,6 +7265,7 @@ async function savePicture(marked) {
       const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       await sc.savePhoto({ data: b64 }); toast('Saved to Photos'); return;
     }
+    if (await androidShareFile(name, { base64: await blobB64(blob) }, 'Skyward camera picture')) return;
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Skyward camera picture' }); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

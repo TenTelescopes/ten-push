@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 296 · Dec 30 — Android: saving and sharing files; no-telescope mode cleaned up
+
+- Asked for: keep reviewing the Android build, then upload all the changes at once.
+- Android's WebView has no Web Share (`navigator.share`) and drops blob downloads silently, so in the Android app saving eyepiece/camera pictures, backups, night logs and exports did nothing. Added `@capacitor/share` and `@capacitor/filesystem` (package.json; native plug-ins, also built into iOS but only used on Android). main.js: `isAndroidApp()`, `androidShareFile(name, text | {base64}, title)` (writes to the app cache, opens the system share sheet), `androidShareText`, `blobB64`; used by `backupData`, `shareNight`, `exportText`, `savePicture`. webcam.js `download()` does the same on Android (`where` says "the place you choose in the share sheet"). Untested on a device. Series mode opens one share sheet per photo on Android (no gallery write without storage-permission questions).
+- No-telescope mode (`state.handheld`): status shows "Scope: Phone only"; no eyepiece row (`EP_ROW`), no eyepiece field circle or name on the chart, chart floor about 20° (half = 10); "for your N mm" dropped from the picks heading; no "Take a photo at the eyepiece" button.
+- Start screen Plan & play ticks: checked, they are the designed CSS animation (Build 150), not a bug.
+- Night log header now says "Android app" in the Android app.
+
 ## Build 295 · Dec 30 — Android: a still phone no longer reads as "No sensor data"
 
 - Found while testing the Android build on the emulator (Dec 30): a few seconds into the sky view the pill said "No sensor data" and "Sensors are off", and Turn on didn't help.

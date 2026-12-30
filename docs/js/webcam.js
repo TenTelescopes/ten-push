@@ -67,14 +67,25 @@ export function makeWebCam() {
     wg.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
     return { w, h, d: wg.getImageData(0, 0, w, h).data };
   };
+  // Build 296: in the Android app the WebView drops downloads, so the picture goes to the system share sheet
+  // (Photos, Files, Drive…) through Capacitor's Filesystem and Share plug-ins instead.
+  const C = typeof window !== 'undefined' && window.Capacitor;
+  const androidApp = !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'android' && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share);
   const download = async (blob, ext) => {
+    if (androidApp) {
+      const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+      const name = `TenPush-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`;
+      const w = await C.Plugins.Filesystem.writeFile({ path: name, data: b64, directory: 'CACHE' });
+      try { await C.Plugins.Share.share({ title: 'Ten Push picture', files: [w.uri], dialogTitle: 'Save or share the picture' }); } catch (e) { if (!/cancel/i.test(String((e && e.message) || e))) throw e; }
+      return;
+    }
     const a = document.createElement('a'), u = URL.createObjectURL(blob), d = new Date();
     a.href = u; a.download = `TenPush-${d.toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000);
   };
 
   return {
-    where: 'your Downloads',
+    where: androidApp ? 'the place you choose in the share sheet' : 'your Downloads',
     async lenses() {
       const L = await backCams();
       return { lenses: L.map((d, i) => ({ id: d.deviceId, name: d.label || `Back camera ${i + 1}`, kind: d.deviceId === devId ? kind : 'other', short: L.length > 1 ? `Cam ${i + 1}` : '1×', current: d.deviceId === devId })) };
