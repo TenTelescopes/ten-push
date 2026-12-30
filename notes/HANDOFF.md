@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 295 · Dec 30 — Android: a still phone no longer reads as "No sensor data"
+
+- Found while testing the Android build on the emulator (Dec 30): a few seconds into the sky view the pill said "No sensor data" and "Sensors are off", and Turn on didn't help.
+- Cause: Chromium (Android WebView and Chrome) fires deviceorientation only when an angle changes by 0.1° or more (`DeviceOrientationEventPump::kOrientationThreshold = 0.1`), so a phone held still (on a telescope, or the emulator's fixed virtual sensors) sends nothing, and `Sensors.fresh()` required an orientation event within 1 s.
+- Fix (`docs/js/sensors.js`): devicemotion, which keeps firing at a steady rate while the sensors run, sets `motionAt`; `fresh()` is true if orientation OR motion arrived within 1 s. New `test/sensorsfresh.test.mjs` (in `npm test`).
+- Not yet checked on a real Android phone. `compassNow()` (main.js) still wants a compass sample within 1.5 s, so the live compass readout can blank while the phone is perfectly still; pointing itself uses `compassOffset()`, which keeps the last samples.
+- Android emulator walk-through (Dec 30, Build 294): start screen, highlights, forecast tiles and hour card, Observe › Just look around, What's here?, Find all worked. Seen but not looked into: the sky view says "Scope: Skyward 150" with eyepiece buttons while the mount is "No telescope: held like a camera"; the start screen's plan ticks changed between visits. Find's "Motion sensors are off · Start" opens the start screen (`showStart`). Not tested: Plan & play, Beginner mode, camera, settings, game.
+
 ## Build 294 · Dec 27 — Forecast words match the tiles
 
 - Asked for: "The words don't seem to match up with the illustrated forecast" (Tuesday: summary "Clear 5:00 AM–7:00 AM", but the only good tile was 11 PM and 5–6 AM were so-so). Cause: the summary took the longest run of <35% cloud; the faces count every hold-back (cloud, bright Moon, twilight, haze, poor seeing). Bryan: "do it all".

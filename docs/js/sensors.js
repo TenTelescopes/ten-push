@@ -24,7 +24,7 @@ export class Sensors {
     window.addEventListener('deviceorientationabsolute', (e) => this._onAbs(e));
     // Gyroscope detection: phones without a gyro deliver devicemotion with rotationRate null (or all-null fields).
     window.addEventListener('devicemotion', (e) => {
-      this.motionEvents++;
+      this.motionEvents++; this.motionAt = performance.now();
       const rr = e.rotationRate;
       if (rr && (rr.alpha != null || rr.beta != null || rr.gamma != null)) this.gyroEvents++;
       // Build 187: gravity straight from the accelerometer, lightly smoothed (about 0.1 s), for tilt. Unlike the
@@ -121,7 +121,12 @@ export class Sensors {
   /** true = gyro confirmed, false = motion events arrive without rotation rates, null = can't tell yet. */
   hasGyro() { if (this.gyroEvents > 0) return true; return this.motionEvents >= 20 ? false : null; }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
-  fresh() { return this.R && performance.now() - this.t < 1000; }
+  /**
+   * Readings are current. Build 295: Chromium (Android's WebView and Chrome) sends deviceorientation only when an
+   * angle changes by 0.1° or more, so a phone held still on a telescope goes quiet and looked like "No sensor data".
+   * devicemotion keeps coming at a steady rate while the sensors run, so it counts too: still means unchanged.
+   */
+  fresh() { if (!this.R) return false; const now = performance.now(); return now - this.t < 1000 || (this.motionAt != null && now - this.motionAt < 1000); }
   /**
    * Build 187: which way is up, in the phone's own axes (x right edge, y top edge, z out of the screen), for tilt.
    * Best first: the iPhone app's Core Motion; then the accelerometer (its sign differs between browsers, so it is
