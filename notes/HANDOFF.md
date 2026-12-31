@@ -723,7 +723,7 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
-## Build 300 · Dec 31 — More usability fixes
+## Build 300 · Dec 31 — More usability fixes (app version 1.4 on iPhone and Android)
 
 - More tab with no telescope: Camera star finder, Eyepiece camera and Collimation are hidden (Telescope simulator stays, for people thinking about a telescope).
 - Sky view with no telescope: the status line says "Compass guide: … Point at a bright star or planet and tap Align below to correct it." instead of "Not aligned yet".
