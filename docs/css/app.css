@@ -444,6 +444,7 @@ body.camwin-open { overflow: hidden; }
 #st-scope small { font-size: 12px; opacity: .8; }
 #st-scope span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
 .list.hl .hlwhy { font-style: italic; opacity: .85; margin-top: 2px; }
+.list.hl .hlhere, .hlbody.hlhere { color: var(--hi); margin: 2px 0 4px; }   /* Build 298: from where you are */
 /* Build 161: the highlights list is compact, title and time; tap opens the text. */
 .list.hl details > summary { list-style: none; cursor: pointer; }
 .list.hl details > summary::-webkit-details-marker { display: none; }

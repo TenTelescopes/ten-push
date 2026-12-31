@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 298 · Dec 31 — Highlights checked from where the user is
+
+- Asked for: relevant highlights worldwide without writing a feed per region ("yes" to the visibility check).
+- New `docs/js/hlvis.js` (`highlightHere`, `bestView`): for each feed item with a `target`, the best altitude in the dark (Sun below −12°, −6° for planets brighter than mag 1) during the item's start–end window, sampled every 20 min, from the user's location. Below 20° (telescope) or 15° (eye, binoculars, any) the item is left out of the start-screen headline, the Plan highlights list and "Build a plan for me" (`hlItems`, `hlKeysFor`). Items with no target, or a target the app can't find, are kept.
+- More than 600 km from the feed's region: the byline says "written for Southern Ontario" and each item gets a line "From where you are: highest about 43° up in the NW, Tonight 9:00 PM. The times and heights in the text are for Southern Ontario." (`hlHereLine`, CSS `.hlhere`).
+- Checked with today's feed: Guelph shows all 9; Sydney, Cape Town and Singapore drop the Quadrantids; Tromsø drops Sigma Orionis, M42 and Venus. New `test/hlvis.test.mjs`.
+- The "Skyward feed" scheduled task needed no change: its items already carry `target`, and meteor showers resolve to the app's active shower radiants.
+
 ## Build 297 · Dec 30 — Full walk-through as a student, a beginner, an experienced observer and an outreach host
 
 - Asked for: "Exercise the crap out of the app. Consider the experience of everyone from grade 6 student to experienced astronomer conducting an outreach event and everything in between."

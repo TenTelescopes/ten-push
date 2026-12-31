@@ -30,6 +30,7 @@ import { FIELD as STAR_FIELD } from '../data/catalog.js';
 import { nlog, nightList, nightText, nightName, clearNightLogs, flushNightLog, nightOf as logNight } from './nightlog.js';
 import { renderEyecam, closeEyecam, infinityFor } from './eyecam.js';
 import { whatsHere } from './whatshere.js';
+import { highlightHere } from './hlvis.js';
 import { webCamPossible, makeWebCam } from './webcam.js';
 import { addSample as clAdd, closeNight as clClose, spread as clSpread, emptyLearn } from './compasslearn.js';
 import { finderSVG, viewSVG, eyepiecesSVG, farSVG, sightSVG, dockSVG, playDock } from './rdfart.js';
@@ -612,6 +613,19 @@ async function loadHighlights() {
   return highlights;
 }
 const hlTarget = (t) => { if (!t) return null; const k = String(t).toLowerCase().replace(/\s+/g, ''); return sky.objects.find((o) => [o.label, o.id, o.name].some((x) => x && String(x).toLowerCase().replace(/\s+/g, '') === k)) || null; };
+// Build 298: each item checked from where the user is (hlvis.js): left out if its target never gets high enough in the
+// dark during the item's window; `far` when the feed's own times and heights were written for somewhere else.
+const hlHereCache = new Map();
+function hlHere(it) {
+  const k = [it.id || it.title, it.start, it.end, it.target, sky.lat && sky.lat.toFixed(1), sky.lon && sky.lon.toFixed(1)].join('|');
+  if (!hlHereCache.has(k)) { let r; try { r = highlightHere(it, sky, highlights && highlights.region, hlTarget); } catch (e) { r = { show: true, far: false }; } hlHereCache.set(k, r); }
+  return hlHereCache.get(k);
+}
+/** "From where you are: best about 62° up in the north, Sun 9:40 PM." — only when the feed was written for somewhere far. */
+function hlHereLine(it) {
+  const h = hlHere(it); if (!h.far || h.alt == null || !h.at) return '';
+  return `From where you are: highest about ${h.alt}° up in the ${h.dir}, ${dayLabel(h.at)} ${h.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. The times and heights in the text are for ${highlights.region}.`;
+}
 const HL_LOOK = { eye: 'Naked eye', binoculars: 'Binoculars', telescope: 'Telescope', any: 'Eye or telescope' };
 const HL_AHEAD = 7 * 864e5, HL_EVENT = 864e5;   // show what starts within a week; under a day long counts as an event
 /** The feed's items still worth showing at `now`, soonest first: not over, and starting within a week. */
@@ -620,6 +634,7 @@ function hlItems(H = highlights, now = Date.now()) {
   const today = new Date(now).toISOString().slice(0, 10); if (H.validUntil && H.validUntil < today) return [];
   return H.items.map((it) => ({ ...it, s: Date.parse(it.start || ''), e: Date.parse(it.end || '') }))
     .filter((it) => { const end = isNaN(it.e) ? (isNaN(it.s) ? Infinity : it.s + 6 * 3600e3) : it.e; return end > now && (isNaN(it.s) || it.s - now < HL_AHEAD); })
+    .filter((it) => H !== highlights || hlHere(it).show)
     .sort((x, y) => (isNaN(x.s) ? 0 : x.s) - (isNaN(y.s) ? 0 : y.s));
 }
 /** When, in a few words: "Sat 6:00 AM", "Tonight 9:30 PM", or for a spell of days "Evenings through Tue". */
@@ -638,7 +653,7 @@ function hlPick(now = Date.now()) {
 function hlKeysFor(from, to) {
   const out = new Set(); if (!highlights || !Array.isArray(highlights.items)) return out;
   for (const it of highlights.items) {
-    const s = Date.parse(it.start || ''), e = Date.parse(it.end || ''), o = hlTarget(it.target); if (!o) continue;
+    const s = Date.parse(it.start || ''), e = Date.parse(it.end || ''), o = hlTarget(it.target); if (!o || !hlHere(it).show) continue;
     const a = isNaN(s) ? -Infinity : s, b = isNaN(e) ? (isNaN(s) ? Infinity : s + 6 * 3600e3) : e;
     if (a <= +to && b >= +from) out.add(o.key);
   }
@@ -650,9 +665,9 @@ function hlKeysFor(from, to) {
 function hlLineHTML() {
   const it = hlPick(); if (!it) return '<div id="l-hl"></div>';
   const id = it.id || it.title, open = state.ui && state.ui.hlNews === id;
-  const by = [hlWhen(it), HL_LOOK[it.look], highlights && highlights.region].filter(Boolean).map(esc).join(' · ');
+  const far = hlHere(it).far, by = [hlWhen(it), HL_LOOK[it.look], highlights && highlights.region && (far ? `written for ${highlights.region}` : highlights.region)].filter(Boolean).map(esc).join(' · ');
   return `<details class="hlnews" id="l-hl"${open ? ' open' : ''}><summary><span class="hlkick">This week in the sky</span><span class="hlhead">${esc(it.title)}</span><span class="hlby">${by}</span></summary>
-    ${it.what ? `<p class="hlbody">${esc(it.what)}</p>` : ''}${it.why ? `<p class="hlbody hlwhy">${esc(it.why)}</p>` : ''}
+    ${hlHereLine(it) ? `<p class="hlbody hlhere">${esc(hlHereLine(it))}</p>` : ''}${it.what ? `<p class="hlbody">${esc(it.what)}</p>` : ''}${it.why ? `<p class="hlbody hlwhy">${esc(it.why)}</p>` : ''}
     <div class="btnrow hlfoot"><button class="mini" id="l-hlall">All of this week's highlights ›</button><button class="mini hlclose">Done reading ▴</button></div></details>`;
 }
 function wireHlLine() {
@@ -673,12 +688,12 @@ async function fillHighlights() {
   const P = planState();
   // Build 164 (asked for: a border consistent with the design and a heading consistent with the app): a card like the
   // others on this tab, with a gold heading and the region under it.
-  el.innerHTML = `<div class="card hlcard"><div class="hlhead"><h3>This week's highlights</h3>${H.region ? `<div class="muted small">${esc(H.region)} · tap one for details</div>` : ''}</div>
+  el.innerHTML = `<div class="card hlcard"><div class="hlhead"><h3>This week's highlights</h3>${H.region ? `<div class="muted small">${hlHere(items[0]).far ? 'Written for ' : ''}${esc(H.region)} · tap one for details</div>` : ''}</div>
     <ul class="list hl">${items.map((it, i) => { const o = hlTarget(it.target), inPlan = o && P.items.some((x) => x.key === o.key);
       // Build 280 (asked for: "the text should flow around any buttons"): the button floats top right and the title and
       // text wrap around it, then use the full width below it.
       return `<li class="hlflow">${o ? `<button class="mini hlbtn${inPlan ? '' : ' primary'}" data-hl="${i}" title="${inPlan ? 'In your plan' : 'Add to your plan'}">${inPlan ? '✓' : '+'} ${esc(o.label)}</button>` : ''}<details data-hlid="${esc(it.id || it.title)}"><summary><b>${esc(it.title)}</b><span class="muted small">${esc(hlWhen(it))}${HL_LOOK[it.look] ? ' · ' + esc(HL_LOOK[it.look]) : ''}</span></summary>
-        ${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
+        ${hlHereLine(it) ? `<div class="small hlhere">${esc(hlHereLine(it))}</div>` : ''}${it.what ? `<div class="small">${esc(it.what)}</div>` : ''}${it.why ? `<div class="small hlwhy">${esc(it.why)}</div>` : ''}
         <div class="hlfoot2">${o ? `<button class="linkbtn small" data-hlinfo="${esc(o.key)}">About ${esc(o.label)} ›</button>` : ''}<button class="linkbtn small hlclose">Done reading ▴</button></div></details></li>`; }).join('')}</ul></div>`;   // Build 165: the button names what it adds
   el.querySelectorAll('[data-hlinfo]').forEach((d) => d.onclick = () => openObject(d.dataset.hlinfo, { row: rowFor(d.dataset.hlinfo) }));
   el.querySelectorAll('[data-hl]').forEach((b) => b.onclick = () => {
@@ -716,7 +731,7 @@ function syncTransients(date = new Date()) {
   for (const sh of activeShowers(date)) add.push({ id: sh.id, key: 'ms:' + sh.id, label: sh.name, name: sh.name, sub: 'Meteor shower', t: 'MS', type: 'Meteor shower', cats: ['Meteor showers'], shower: sh, ra: sh.ra, dec: sh.dec, v: j2000Vec(sh.ra, sh.dec) });
   for (const o of feedObjects(highlights)) { if (o.orbit) sky.altAz(o, date); else o.v = j2000Vec(o.ra, o.dec); add.push(o); }
   sky.objects = keep.concat(add);
-  planRows = null; rateCache.clear();
+  planRows = null; rateCache.clear(); try { hlHereCache.clear(); } catch (e) { /* not set up yet */ }
 }
 let kpList = null;
 async function refreshAurora() { const L = await loadKp(); if (L) kpList = L; }
