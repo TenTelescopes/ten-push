@@ -106,7 +106,7 @@ edit('android/app/src/main/AndroidManifest.xml', (s) => {
 const mainAct = (() => { const base = 'android/app/src/main/java'; if (!fs.existsSync(base)) return null; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(`${d}/${e.name}`) : e.name === 'MainActivity.java' ? [`${d}/${e.name}`] : []); return walk(base)[0]; })();
 if (mainAct) edit(mainAct, (s) => s.includes('FLAG_KEEP_SCREEN_ON') ? s : s
   .replace(/import com\.getcapacitor\.BridgeActivity;/, 'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;\nimport android.view.WindowManager;')
-  .replace(/public class MainActivity extends BridgeActivity \{\s*\}/, 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        // Keep the screen on while observing\n        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n    }\n}'));
+  .replace(/public class MainActivity extends BridgeActivity \{\s*\}/, 'public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(SkyCamPlugin.class);   // Build 302: camera star finder (Camera2, manual exposure)\n        super.onCreate(savedInstanceState);\n        // Keep the screen on while observing\n        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n    }\n}'));
 else log('skip MainActivity (android not added)');
 
 // ---- Build 213: leave the website's blog pictures out of the apps. docs/blog holds the images for the Ten Telescopes

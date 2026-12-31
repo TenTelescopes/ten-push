@@ -7207,7 +7207,8 @@ function closeCamera() { camStop = true; camFloat(false); if (skyCam) skyCam.clo
 const nativeCam = () => cap('SkyCam');
 // the eyepiece camera: the iPhone app's plug-in, or Chrome's camera controls on Android (Build 271)
 let webCamPlug = null;
-const eyecamPlug = () => nativeCam() || (webCamPossible() ? (webCamPlug = webCamPlug || makeWebCam()) : null);
+const eyecamPlug = () => (!isAndroidApp() && nativeCam()) || (webCamPossible()   // Build 302: Android's SkyCam is the star finder only; the eyepiece camera uses Chrome's camera
+  ? (webCamPlug = webCamPlug || makeWebCam()) : null);
 const camBore = () => profile().camBore || [0, 0, 1];          // where the telescope points in the camera's picture (a ray; [0,0,1] = dead centre)
 /** Sky direction (J2000, then alt/az now) of the telescope under a solution. */
 function camTruth(sol) {
@@ -7330,7 +7331,7 @@ async function savePicture(marked) {
   const name = `skyward-${stamp}${marked ? '-labelled' : ''}.png`;
   const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
   try {
-    const sc = cap('SkyCam');
+    const sc = isAndroidApp() ? null : cap('SkyCam');   // Build 302: Android saves through the share sheet
     if (sc) {
       const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
       await sc.savePhoto({ data: b64 }); toast('Saved to Photos'); return;

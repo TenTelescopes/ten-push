@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 302 · Dec 31 — Android camera star finder with manual exposure (Camera2)
+
+- Asked for: frames of about 1/8 s on as many Android phones as possible ("OK, let's implement").
+- New `android/app/src/main/java/com/tentelescopes/skyward/SkyCamPlugin.java` (jsName `SkyCam`, registered in MainActivity and in patch-native's MainActivity template): `open({focus})`, `setExposure({seconds, iso, auto})`, `frame()`, `close()`, `status()`, `raw()` (rejects). Same answers as the iPhone plug-in, so `NativeSkyCamera` in camera.js runs unchanged: its 3-picture exposure trial (sky background aimed at ~11% of full scale) and stacking choose the exposure and ISO.
+  - First back camera (main lens). YUV_420_888 at a 4:3 size near 1280 px, brightness plane averaged to ≤480 px and turned upright by `SENSOR_ORIENTATION`. Noise reduction and edge sharpening off.
+  - Manual exposure only when the phone reports `MANUAL_SENSOR`: AE off, `SENSOR_EXPOSURE_TIME`/`SENSOR_FRAME_DURATION`/`SENSOR_SENSITIVITY` clamped to `SENSOR_INFO_EXPOSURE_TIME_RANGE`/`SENSITIVITY_RANGE`, at most 2 s. Answers when a frame with the new exposure arrives (±5%), else after 2× exposure + 0.8 s with `confirmed: false`. Without `MANUAL_SENSOR`: automatic exposure stays, `manual: false`, `maxExposure` 0.1.
+  - Focus: the app's 0..1 (1 = farthest, as on iPhone) → `LENS_FOCUS_DISTANCE = (1 − f) × minimum focus distance` dioptres, AF off.
+  - Field of view across the long side from `SENSOR_INFO_PHYSICAL_SIZE` and the first focal length (corrected when the output is narrower than the sensor), as the solver's scale hint (±15%).
+  - Camera permission through Capacitor's permission alias `camera`. Manifest: camera feature `required="false"`.
+- JS: on Android the eyepiece camera keeps using Chrome's camera (`eyecamPlug`), and star-finder pictures save through the share sheet (the Android plug-in has no `savePhoto`).
+- Expected (not yet run on a phone): Galaxy S23 main camera allows other apps up to 1/7 s and ISO 3200 (Camera FV-5 device page); Android requires phones with manual sensor control to reach at least 100 ms.
+
 ## Build 301 · Dec 31 — Camera star finder back for phone-only
 
 - Build 300 hid More › Camera star finder with no telescope. Wrong: it was written for that case too ("Works out where the phone's camera is pointing from the stars"). Back in the list. App Store and Play builds 300 (in review) still have it hidden in phone-only mode.
