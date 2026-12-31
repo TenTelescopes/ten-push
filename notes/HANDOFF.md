@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 300 · Dec 31 — More usability fixes
+
+- More tab with no telescope: Camera star finder, Eyepiece camera and Collimation are hidden (Telescope simulator stays, for people thinking about a telescope).
+- Sky view with no telescope: the status line says "Compass guide: … Point at a bright star or planet and tap Align below to correct it." instead of "Not aligned yet".
+- Catalogue names in OpenNGC's short form now read properly: Southern Pleiades (Caldwell 102), Omicron Velorum Cluster, S Normae Cluster, Running Chicken Nebula, Tarantula Nebula, 47 Tucanae, Small Sagittarius Star Cloud (`docs/data/catalog.js`).
+- Checked and fine: What's here (light-travel story), the log prompt and Observing log with milestones, Telescope settings, a daytime visit, plans from Sydney, Nairobi and Reykjavik, accessible names and tap sizes on the main tabs.
+- Not changed (for the owner): M42 rates "Visible: stars with a faint glow" from a Bortle 8 city sky and the eyepiece preview shows almost no nebula, because brightness is spread over OpenNGC's full 85′×60′; its bright core is easy from cities.
+
 ## Build 299 · Dec 31 — Search as people type it; phone-only plans, races and the sky view
 
 - Asked for: "please keep testing usability too".

@@ -1614,6 +1614,7 @@ function updateSkyView() {
   }
   const live = cur.ready ? cur : roughPointing();
   if (!live.guess) { setPstat('sv', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) f.textContent = `${cur.alt.toFixed(0)}° up, facing ${compassName(cur.az)}`; }
+  else if (live.src === 'compass' && state.handheld) setPstat('sv-guess', `<b>Compass guide:</b> where the phone points comes from its compass, so it can be a few degrees off. Point at a bright star or planet and tap Align below to correct it.`);   // Build 299
   else if (live.src === 'compass') setPstat('sv-guess', `<b>Not aligned yet:</b> the ${pointer()}'s position comes from the phone's compass, so it's rough. Tap Align below for an accurate one.`);
   else setPstat('sv-nocomp', `<b>No compass.</b> Tap the way the scope points, or drag the chart.<div class="dirs">${DIRS.map((d, i) => `<button data-dir="${i * 45}">${d}</button>`).join('')}</div>`,
     (el) => el.querySelectorAll('[data-dir]').forEach((bt) => bt.onclick = () => {
@@ -5359,11 +5360,11 @@ function renderMore() {
     ${item('help', 'How this app works', 'What it does, a first night, and astronomy terms explained')}
     <h3>Each night</h3>
     ${item('align', 'Star alignment', state.mode === 'compass' ? 'Compass mode: no alignment needed' : alignedNow() ? `Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')} · ${syncAgo()}` : 'Not aligned yet. Two minutes, and the app shows you which stars')}
-    ${item('camera', 'Camera star finder', state.mounting === 'camera' ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
-    ${item('eyecam', 'Eyepiece camera', eyecamPlug() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app, or Chrome on Android)')}
+    ${state.handheld ? '' : item('camera', 'Camera star finder', state.mounting === 'camera' ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
+    ${state.handheld ? '' : item('eyecam', 'Eyepiece camera', eyecamPlug() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app, or Chrome on Android)')}
     ${item('sky', 'Sky darkness check', skyQ() ? `${esc(skyCheckName())} · ${shortDate(state.skyq.when)}` : mapSky() ? `Map estimate: ${esc(skyGuessName())}. A 30-second check makes it exact` : '30 seconds: tunes the visibility ratings to your sky')}
     <h3>Now and then</h3>
-    ${item('collim', lensView(profile()) ? 'Collimation' : state.active.startsWith('sw') ? 'Collimate your Skyward' : 'Collimate your telescope', profile().collimated ? `Last done ${shortDate(profile().collimated)} · laser, about 10 minutes` : 'Line up the mirrors with the laser for sharper views. About 10 minutes')}
+    ${state.handheld ? '' : item('collim', lensView(profile()) ? 'Collimation' : state.active.startsWith('sw') ? 'Collimate your Skyward' : 'Collimate your telescope', profile().collimated ? `Last done ${shortDate(profile().collimated)} · laser, about 10 minutes` : 'Line up the mirrors with the laser for sharper views. About 10 minutes')}
     ${item('sim', 'Telescope simulator', 'Build any telescope and eyepiece, set the sky and the air, and see what each one changes')}
     ${item('horizon', 'Blocked sky', horizonNow() ? esc(horizonSummary(state.horizon)) : 'Mark trees and buildings so the app never sends you behind them')}
     ${item('test', 'Phone check-up and sensor tests', chk ? `This phone: ${V[chk.result.verdict] || esc(chk.result.verdict)} · ${shortDate(chk.when)}` : 'Find out how accurate this phone can be. 4 minutes')}
