@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 304 · Dec 31 — Monkey testing; Android star finder checked on the emulator
+
+- Asked for: "do some monkey testing … make sure the code is good even with random swipes/taps/interaction/stuff happening periodically."
+- New `tools/monkey.mjs` (Playwright; `node tools/monkey.mjs <seed> <steps>` against the docs folder served on :8766 with `?sim`; writes `mk-<seed>.txt`): touch taps on any visible control (12% double), swipes, scrolls, back, app hidden and shown with up to 10 min passing, rotation, time jumps up to 3 h (`clock.fastForward`), random pointing via `simGoto`, junk typed into boxes, bursts of 6 random taps. Places: Guelph, Sydney, Reykjavik, Singapore; start times evening, afternoon, 5:50 AM, June night, 23:58 on Dec 31; 320–430 px wide. Watchdog pauses the page through CDP if a step takes 25 s and prints the JS stack.
+- Result: 8 runs × 200 steps, no page errors, console errors, freezes, blank screens or sideways scrolling. Two freezes seen during setup were the test tool's own fake clock (on privacy.html, which has no script; and `clock.runFor` over 3 h of 30 Hz sensor timers), not the app.
+- Android emulator, Build 303: More › Camera star finder (phone-only wording) › Start the camera → Android asks for camera access → live picture upright → Find where I'm pointing → 3-picture exposure trial set 1/100 s, ISO 200 in the bright virtual room → 53 frames stacked → "Not enough stars" with the sky mask. So `SkyCamPlugin.java` open, setExposure, frame and close all work end to end.
+- Collecting window says "Keep the phone still" with no telescope.
+
 ## Build 303 · Dec 31 — Camera star finder never counted as open (since Build 268)
 
 - Found on the Android emulator: the camera started (status-bar camera light on) but the screen stayed on "Start the camera". Cause in `camera.js` `NativeSkyCamera.open()`: Build 268 added a comment at the end of the `open` call's line, and `this.opened = true; this.alive = true;` ended up inside that comment. So `skyCam.on` stayed false, the live loop never ran and the camera page never moved on. This hit the iPhone app too, from Build 268 (Dec 21) until now: the camera star finder could not be used. Fixed by putting them on their own line. A scan of docs/js for other statements inside // comments found none.

@@ -7670,7 +7670,7 @@ function camFloat(on) {
   if (f) return;
   f = document.createElement('div'); f.id = 'cam-float'; f.className = 'camwin';
   f.innerHTML = `<div class="camwin-box"><b class="camwin-title">Collecting starlight</b>
-    <div class="muted small">Keep the telescope still · up to ${state.camLight || 3} s of light</div>
+    <div class="muted small">Keep the ${state.handheld ? 'phone' : 'telescope'} still · up to ${state.camLight || 3} s of light</div>
     <div id="camf-stage" class="camwin-stage"></div>
     <div id="camf-text" class="small">Starting…</div><div class="hzbar"><i id="camf-bar" style="width:0"></i></div>
     <button id="camf-stop">Stop and use what I have</button></div>`;
