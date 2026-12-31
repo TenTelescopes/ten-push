@@ -723,6 +723,24 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 305 · Dec 31 — M42's bright core, "Find another" after a find, outreach show mode
+
+- **M42 rated from its core** (js/astro.js `CORES`): the Huygens Region, 5′ at V 4.5, from O'Dell & Harris 2010
+  (arXiv:0909.0538: the core is "more than two orders of magnitude" brighter in surface brightness than the 30′ × 27′
+  Extended Orion Nebula, so it holds at least ¾ of the light). Through a 150 mm at 45° up it is now Obvious at naked-eye
+  limit 3.5 (was Challenging) and 4.0 (was Visible). The eyepiece drawing gives the core its own glow (js/eyeview.js),
+  so it shows from town. Other bright-core nebulae (M8, M17) are unchanged: no cited core figures yet.
+- **Phone only, after "I'm pointing at it"**: the bar changes to What is it? (the object card), Find another (the next
+  plan target, else the best unseen pick for the eye), Log ✓ and ✕. The toast no longer says "Tap Log".
+- **Phone only**: the rating line drops "best with the 10 mm…" and the "awkward to aim a Dobsonian" note.
+- **Show mode** (Observe screen, under the buttons): a full-screen page in big type for the queue at an outreach
+  night: name, type, the one-line note, and Tell me more (What's here? notes about that object). Follows the target
+  once a second; ✕ closes. Red night colours as everywhere.
+- Checked: npm test; harness walk-through of the found bar and show mode; monkey seeds 3, 5, 6 × 150 steps (only
+  harness noise). Not checked on a phone. Note: there is no Android back-button handling anywhere, so back exits.
+- Also today, outside the app: blog post "Can You Help Me Test the Ten Push App?" got iPhone and Android steps; Play
+  listing has 6 new screenshots (media/play/phone-1…6.png) saved as a draft, website change typed but not published.
+
 ## Build 304 · Dec 31 — Monkey testing; Android star finder checked on the emulator
 
 - Asked for: "do some monkey testing … make sure the code is good even with random swipes/taps/interaction/stuff happening periodically."

@@ -134,7 +134,10 @@ export function drawEyepiece(cv, sky, o, tgt, ep, scope, opts = {}) {
     // Bright nebulae are far from even: M42's heart and the Lagoon's centre outshine their outskirts by a few magnitudes,
     // and they are what you see from town. The faint outer glow uses the average brightness; an inner glow, about a
     // third the size and 2 mag/arcsec² brighter, gets its own contrast (Build 119; before, M42 vanished under a city sky).
-    ell(o.maj || 10, o.min, o.pa, (a, b) => { glow(a, b, 0.35, 0.05); c.globalAlpha = Math.max(dsoA, alphaFor(sbObj != null ? sbObj - 2 : null)); glow(a * 0.32, b * 0.32, 0.6); c.globalAlpha = dsoA; });
+    ell(o.maj || 10, o.min, o.pa, (a, b) => { glow(a, b, 0.35, 0.05); c.globalAlpha = Math.max(dsoA, alphaFor(sbObj != null ? sbObj - 2 : null)); glow(a * 0.32, b * 0.32, 0.6);
+      // A catalogued bright core (M42's Huygens Region, Build 305) gets its own contrast: it is what shows from town.
+      if (o.core && o.maj) { const k = Math.max(0.08, o.core.size / o.maj); c.globalAlpha = Math.max(dsoA, alphaFor(o.core.mag + 2.5 * Math.log10(Math.PI / 4 * o.core.size ** 2 * 3600) + ext)); glow(a * k * 1.4, a * k * 1.4, 0.85); }
+      c.globalAlpha = dsoA; });
     if (t === 'CN') sprinkle((o.maj || 10) * 0.7, (o.mag ?? 7) + 1);
   }
   else if (t === 'DN') { ell(o.maj || 10, o.min, o.pa, (a, b) => { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.ellipse(0, 0, a, b, 0, 0, 7); c.fill(); }); note = 'A dark cloud: look for a patch with fewer stars, not a glow'; }

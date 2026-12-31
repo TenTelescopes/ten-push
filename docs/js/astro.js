@@ -62,7 +62,11 @@ export { LINES, j2000Vec };
  *  M31: the bulge holds about 23% of the galaxy's light (V 3.44 total, so about 5.0) and has an effective radius of
  *  1.0 kpc, about 4.4′ (Courteau et al. 2011, arXiv:1106.3564); half that light (about 5.8) lies inside 8.8′. Observers
  *  under light pollution see this core as "a slightly fuzzy star" (observing.skyhound.com, M31). */
-const CORES = { 'NGC 224': { size: 8.8, mag: 5.8 } };
+/*  M42: the Huygens Region round the Trapezium is about 5′ across and "more than two orders of magnitude higher surface
+ *  brightness" than the 30′ × 27′ Extended Orion Nebula around it (O'Dell & Harris 2010, arXiv:0909.0538). 100 × its
+ *  19.6 arcmin² against the EON's 636 arcmin² puts at least three quarters of M42's light (V 4.0) in the core, about 4.3;
+ *  4.5 is used to stay on the cautious side. It is what city observers see: "bright from town" where the wings vanish. */
+const CORES = { 'NGC 224': { size: 8.8, mag: 5.8 }, 'NGC 1976': { size: 5, mag: 4.5 } };
 function clusterMembers(objs) {
   for (const o of objs) if (CORES[o.id]) o.core = CORES[o.id];
   const cosR = (deg) => Math.cos(deg * Math.PI / 180);

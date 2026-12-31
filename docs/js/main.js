@@ -1497,6 +1497,7 @@ function renderPush() {
       <div class="kv" id="pinfo"></div>
     </details>
     <div class="btnrow"><button id="b-info">About ${esc(o.label)}</button><button id="b-free">Sky view</button><button id="p-hz">Blocked sky</button></div>
+    <button id="b-show" class="wide">Show mode: big words for a crowd</button>
     <div class="actionbar" id="p-actions"></div>`;
   el.querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => { state.ep = +b.dataset.ep; save(); renderPush(); });
   $('#rot180').onchange = (e) => { state.rot180 = e.target.checked; save(); eyeT = 0; };
@@ -1513,7 +1514,7 @@ function renderPush() {
     $('#b-sync').onclick = () => {
       if (planAligning(planList().find((x) => x.key === o.key && x.sync))) {   // Build 199: the plan's opening stars align
         addAlignStar(o, false, { stay: true });   // a doubtful star opens the Align screen with its warning, as everywhere
-      } else doSync(o);
+      } else if (doSync(o) && state.handheld) foundBar();
     };
     $('#b-prev').onclick = () => step(-1); $('#b-next').onclick = () => step(1);
     if ($('#b-log')) $('#b-log').onclick = () => {
@@ -1522,22 +1523,74 @@ function renderPush() {
       $('#b-logx').onclick = mainBar;
     };
   };
+  // Build 305 (asked for: "Find another" and "What is it?" after "Found Saturn!"): with the phone in hand, a find offers
+  // the next step straight away instead of leaving a child at a bare toast.
+  const foundBar = () => {
+    const seen = seenSet().has(o.key);
+    bar.innerHTML = `<button id="f-what">What is it?</button><button id="f-another" class="primary">Find another</button>${loggable && !seen ? '<button id="f-log">Log ✓</button>' : ''}<button class="ibtn" id="f-x" aria-label="Back">✕</button>`;
+    $('#f-what').onclick = () => openObject(o.key);
+    $('#f-another').onclick = () => {
+      if (planList().some((x) => x.key === o.key)) return step(1);
+      const s = seenSet(), next = tonightPicks(12).map((x) => x.o).find((x) => x.key !== o.key && !s.has(x.key));
+      if (next) { state.target = next.key; save(); renderPush(); $('main').scrollTop = 0; } else step(1);
+    };
+    if ($('#f-log')) $('#f-log').onclick = () => { logObservation(o, 'yes'); pstatKey = null; foundBar(); };
+    $('#f-x').onclick = mainBar;
+  };
   mainBar(); pushBar = mainBar;
   $('#b-free').onclick = () => { state.target = null; save(); renderPush(); };
   $('#p-hz').onclick = () => openHorizon('push');
   if ($('#p-eyecam')) $('#p-eyecam').onclick = () => showTab('eyecam');   // Build 267
   $('#b-info').onclick = () => openObject(o.key);
+  $('#b-show').onclick = () => openShow();
   $('#whereami').onclick = (e) => { const a = e.target.closest('[data-near]'); if (a) openObject(a.dataset.near); };
   bindChartControls(); wireMountRow(renderPush, el, 'push');
   fitChart(true);
 }
 let pushBar = null;
+/**
+ * Build 305 (asked for: an outreach "show mode", big text about what's in the eyepiece). One screen in large type for
+ * the people queuing at the telescope: what it is, what to look for, and "Tell me more" for the notes What's here? has
+ * about it. It follows the target, so moving to the next object changes the words; tap ✕ to go back.
+ */
+let showT = null, showKey = null;
+function closeShow() { clearInterval(showT); showT = null; showKey = null; const el = $('#showmode'); if (el) el.remove(); }
+function openShow() {
+  closeShow();
+  const el = document.createElement('div'); el.id = 'showmode'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Show mode');
+  document.body.append(el);
+  const draw = () => {
+    const o = state.target && objByKey(state.target);
+    if (!o) { el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">Show mode</p><h1>Pick a target</h1><p class="sm-text">Choose something to look at, and its name and story show here in big letters.</p></div>`; }
+    else {
+      const name = o.name || o.label, sub = [o.name && o.label !== name ? o.label : null, kindLabel(o)].filter(Boolean).join(' · ');
+      el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">${state.handheld ? 'Up there now' : 'In the telescope now'}</p><h1>${esc(name)}</h1>${sub ? `<p class="sm-sub">${esc(sub)}</p>` : ''}<p class="sm-text">${esc(blurbFor(o) || describe(o, rateNow(o) || { level: 1 }))}</p><p class="sm-more" aria-live="polite"></p><button id="sm-more" class="primary">Tell me more</button></div>`;
+      $('#sm-more', el).onclick = () => showMore(o, el);
+    }
+    $('.sm-x', el).onclick = closeShow;
+  };
+  draw(); showKey = state.target;
+  showT = setInterval(() => { if (!document.body.contains(el)) return closeShow(); if (state.target !== showKey) { showKey = state.target; draw(); } }, 1000);
+}
+async function showMore(o, el) {
+  const out = $('.sm-more', el), b = $('#sm-more', el); if (!out) return;
+  b.disabled = true;
+  let r = null;
+  try {
+    const at = sky.altAz(o), list = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat, listOnly: true });
+    const th = (list.things || []).find((t) => t.key === o.key);
+    r = await whatsHere({ sky, alt: at.alt, az: at.az, lat: sky.lat, focus: th ? th.th : null });
+  } catch (e) { console.error(e); }
+  if (!document.body.contains(el)) return;
+  b.disabled = false;
+  out.textContent = r && r.text ? r.text : 'That is all the notes there are for this one.';
+}
 function rateLineHTML(o, tgt) {
   const r = o.alt > 0 ? rateNow(o) : null;
-  const high = tgt && tgt.alt > 80 ? '<div class="muted small">Nearly overhead — awkward to aim a Dobsonian there. Easier later.</div>' : '';
+  const high = tgt && tgt.alt > 80 && !state.handheld ? '<div class="muted small">Nearly overhead — awkward to aim a Dobsonian there. Easier later.</div>' : '';
   if (!r) return high;
   if (r.level >= 3) return `${rateTag(r)} <b>${esc(describe(o, r))}</b>`;
-  return `${rateTag(r)} <b>${LEVEL_NAMES[r.level]}</b>${r.ep ? ` · best with the ${esc(r.ep.name)}${r.epSteady ? `, the ${esc(r.epSteady.name)} when the air is steady (good seeing)` : ''}` : ''}<div class="muted small">${esc(describe(o, r))}</div>${high}`;
+  return `${rateTag(r)} <b>${LEVEL_NAMES[r.level]}</b>${r.ep && !state.handheld ? ` · best with the ${esc(r.ep.name)}${r.epSteady ? `, the ${esc(r.epSteady.name)} when the air is steady (good seeing)` : ''}` : ''}<div class="muted small">${esc(describe(o, r))}</div>${high}`;
 }
 /** Status line under the arrows. Rebuilt only when its state changes, so its buttons stay tappable. */
 let pstatKey = null, rateT = 0, tickT = 0, onState = { key: null, on: false, since: 0 };
@@ -2283,7 +2336,7 @@ function doSync(o) {
   if (prev && (prev.ep || 0) === (align.epoch || 0) && Date.now() - prev.t > 120000) { model.rate = wrap180(f.theta - prev.theta) / ((Date.now() - prev.t) / 60000); }
   align.syncs.push({ t: Date.now(), theta: f.theta, kind: 'sync', key: o.key, correction: before, pos: { alt: ob.alt, az: ob.az }, ep: align.epoch || 0 });
   align.confirm.push({ ...ob, kind: 'sync' });
-  const msg = state.handheld ? `Found ${o.label}! The arrows are corrected from it. Tap Log to tick it off.` : before == null ? `Synced on ${o.label}` : (Math.abs(before) * 60 < 0.5 ? `Synced on ${o.label}: alignment still spot on` : `Synced on ${o.label}: corrected ${Math.abs(before) < 1 ? Math.abs(before * 60).toFixed(0) + '′' : Math.abs(before).toFixed(2) + '°'}`);
+  const msg = state.handheld ? `Found ${o.label}! The arrows are corrected from it.` : before == null ? `Synced on ${o.label}` : (Math.abs(before) * 60 < 0.5 ? `Synced on ${o.label}: alignment still spot on` : `Synced on ${o.label}: corrected ${Math.abs(before) < 1 ? Math.abs(before * 60).toFixed(0) + '′' : Math.abs(before).toFixed(2) + '°'}`);
   if (state.waypoint && state.waypoint.via === o.key) {
     const then = sky.objects.find((x) => x.key === state.waypoint.then); state.waypoint = null;
     if (then) { state.target = then.key; save(); const U = pointingUncertainty(sky.altAz(then)); toast(`${msg}. Now push to ${then.label}${U ? ` — estimated error ±${fmt.am(U)}` : ''}`, 4500); renderPush(); return true; }
