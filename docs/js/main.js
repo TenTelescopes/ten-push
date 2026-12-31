@@ -191,7 +191,7 @@ const ICON = {
 const L_ARR = '◀︎', R_ARR = '▶︎', WARN = '⚠︎';   // forced to text style
 const isMessier = (o) => !!(o.cats && o.cats.some((c) => /^M\d/.test(c)));
 /** "Galaxy", "Double star", "Moon" — the kind of thing, in plain words. */
-const kindLabel = (o) => { const n = doubleNature(o); return n ? (NATURE_LABEL[n] || 'Double star') : o.id === 'Moon' ? 'Moon' : o.key.startsWith('st:') ? 'Star' : typeLabel(o.t); };
+const kindLabel = (o) => { const n = state.handheld && o.key.startsWith('st:') ? null : doubleNature(o); return n ? (NATURE_LABEL[n] || 'Double star') : o.id === 'Moon' ? 'Moon' : o.key.startsWith('st:') ? 'Star' : typeLabel(o.t); };
 const sizeText = (o) => (o.maj ? (o.maj >= 60 ? `${(o.maj / 60).toFixed(1)}°` : `${o.maj.toFixed(o.maj < 3 ? 1 : 0)}′`) : (o.sep ? `${o.sep}″ apart` : ''));
 /** For doubles in lists that don't otherwise say what a thing is: " Binary star", " Optical double"… */
 const kindTag = (o) => (doubleNature(o) ? ` <span class="cname">${esc(kindLabel(o))}</span>` : '');
@@ -871,7 +871,7 @@ function renderPlanHere() {
   // A plan put together by hand has no sync star at the front: suggest one.
   const firstObj = P.items.length && !P.items[0].sync ? objByKey(P.items[0].key) : null;
   // Build 199: suggest two alignment stars, as a built plan opens with
-  let openStar = null; try { if (firstObj) { const [a, b] = openingAlign(sky, firstObj, start, new Set(P.items.map((x) => objByKey(x.key)).filter(Boolean))); openStar = b ? { a, b } : null; } } catch (e) { /* no site yet */ }
+  let openStar = null; try { if (firstObj && !state.handheld) { const [a, b] = openingAlign(sky, firstObj, start, new Set(P.items.map((x) => objByKey(x.key)).filter(Boolean))); openStar = b ? { a, b } : null; } } catch (e) { /* no site yet */ }
   el.innerHTML = `<h2>Plan a session</h2>
     <div class="card">
       <div class="sess"><div><b>${dayLabel(start)} · ${hm(start)} – ${hm(end)}</b>${n.set && start < n.set ? '<div class="small"><b>You start before sunset</b></div>' : ''}</div>
@@ -925,16 +925,16 @@ function renderPlanHere() {
       ${openStar ? `<div class="planbar popen" id="pl-open"><span>Start with ${openStar.a ? `two alignment stars: <b>★ ${esc(openStar.a.o.label)}</b>, then <b>★ ${esc(openStar.b.o.label)}</b>` : `an alignment star: <b>★ ${esc(openStar.b.o.label)}</b>`}, ${openStar.b.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Lining up on them first makes the arrows accurate from the start.</span><button id="pl-openadd" class="mini primary">Add ${openStar.a ? 'them' : 'it'}</button></div>` : ''}
       <div class="sech plsech"><span class="muted small">In this order</span><button id="pl-reorder" class="mini">${planReorder ? 'Done' : 'Edit'}</button></div>
       <ul class="list" id="pl-list">${P.items.map((it, i) => planItemHTML(it, i)).join('')}</ul>
-      <div class="btnrow"><button id="pl-route">Best order + sync stars</button><button id="pl-prev">▶ Preview the route</button></div>
+      <div class="btnrow"><button id="pl-route">${state.handheld ? 'Best order' : 'Best order + sync stars'}</button><button id="pl-prev">▶ Preview the route</button></div>
       <div class="btnrow"><button id="pl-race">Race this plan with friends</button></div>
-      <div class="chips wrap"><button id="pl-bytime">Order by time</button><button id="pl-nosync" ${nSync + nAlign ? '' : 'disabled'}>Remove sync stars</button><button id="pl-auto">Rebuild for me</button><button id="pl-clear">Clear</button></div>
+      <div class="chips wrap"><button id="pl-bytime">Order by time</button>${state.handheld ? '' : `<button id="pl-nosync" ${nSync + nAlign ? '' : 'disabled'}>Remove sync stars</button>`}<button id="pl-auto">Rebuild for me</button><button id="pl-clear">Clear</button></div>
       <div class="pfoot">${notes}
         <div class="btnrow"><button id="pl-new" class="mini">New plan</button>${mineBtn}</div>
         ${saved}</div>
     </div>
     <p class="muted small tipline">${ICON.bulb}${esc(tipOfTheNight())}</p>
     <details class="more"><summary>How this plan was picked</summary>${howPickedHTML(n)}</details>
-    <p class="muted small">"Best order" keeps pushes short and adds a bright star before each long jump. Centre that star and tap Sync, so the pointing is freshly corrected right where you're about to look.</p>`;
+    <p class="muted small">${state.handheld ? '"Best order" puts the list in an order that keeps each move short.' : `"Best order" keeps pushes short and adds a bright star before each long jump. Centre that star and tap Sync, so the pointing is freshly corrected right where you're about to look.`}</p>`;
     })()}
     <div id="pl-ev"></div>
     <div id="pl-hl"></div>
@@ -974,7 +974,8 @@ function renderPlanHere() {
   el.querySelectorAll('#pl-lv [data-lv]').forEach((b) => b.onclick = () => keepScroll(() => { planLevel = b.dataset.lv; planLimit = 15; renderPlan(); }));
   el.querySelectorAll('#pl-sort [data-s]').forEach((b) => b.onclick = () => keepScroll(() => { planSort = b.dataset.s; renderPlan(); }));
   const applyRoute = (rows) => {
-    const { steps, notUp } = routePlan(sky, rows, { start, hours: P.hours, minAlt: 20 });
+    let { steps, notUp } = routePlan(sky, rows, { start, hours: P.hours, minAlt: 20 });
+    if (state.handheld) steps = steps.filter((x) => x.kind !== 'sync');   // Build 296: no telescope: best order only, no alignment or sync stars
     P.items = steps.map((x) => (x.kind === 'sync' ? { key: x.o.key, sync: true, ...(x.align ? { align: x.align } : {}) } : { key: x.o.key })).concat(notUp.map((r) => ({ key: r.key })));
     save(); return { nSync: steps.filter((x) => x.kind === 'sync' && !x.align).length, nAlign: steps.filter((x) => x.align).length, notUp: notUp.length };
   };
@@ -1005,10 +1006,11 @@ function renderPlanHere() {
       const rows = P.items.filter((x) => !x.sync).map((x) => rowFor(x.key)).filter(Boolean);
       const missing = P.items.filter((x) => !x.sync && !rowFor(x.key));
       const r = applyRoute(rows); P.items = P.items.concat(missing); save(); renderPlan();
+      if (state.handheld) return toast(`Put in the best order${r.notUp + missing.length ? ` · ${r.notUp + missing.length} not well placed in this session` : ''}.`, 3500);
       toast(`${r.nAlign ? `${r.nAlign} alignment star${r.nAlign === 1 ? '' : 's'} and ` : ''}${r.nSync} sync star${r.nSync === 1 ? '' : 's'} added${r.notUp + missing.length ? ` · ${r.notUp + missing.length} not well placed in this session (left at the end)` : ''}`, 3500);
     });
     $('#pl-bytime').onclick = () => keepScroll(() => { P.items = P.items.filter((x) => !x.sync).sort((a, b) => ((rowFor(a.key) || {}).best || 0) - ((rowFor(b.key) || {}).best || 0)); save(); renderPlan(); });
-    $('#pl-nosync').onclick = () => keepScroll(() => { P.items = P.items.filter((x) => !x.sync); save(); renderPlan(); });
+    if ($('#pl-nosync')) $('#pl-nosync').onclick = () => keepScroll(() => { P.items = P.items.filter((x) => !x.sync); save(); renderPlan(); });
     $('#pl-clear').onclick = () => { if (!confirmTwice('pl-clear')) return; P.items = []; P.done = {}; save(); renderPlan(); };
   }
   setTimeout(fillPlanSuggestions, 30);   // let the screen paint first
@@ -1016,10 +1018,10 @@ function renderPlanHere() {
 function computePlanRows() {
   const P = planState();
   const start = new Date(P.start), see = seeingFor(start), nelm = planNelm(start);
-  const sig = [P.start, P.hours, see, profile().name, profile().aperture, profile().eyepieces.map((e) => e.fl).join(), nelm.toFixed(2), hzSig()].join('|');
+  const sig = [P.start, P.hours, see, profile().name, profile().aperture, profile().eyepieces.map((e) => e.fl).join(), nelm.toFixed(2), hzSig(), state.handheld ? 'eye' : 'scope'].join('|');
   if (sig !== planSig) { planRows = null; planSig = sig; }
   if (!planRows) { planDarkNight = (() => { try { return nextDarkNight(sky, start); } catch (e) { return null; } })(); }
-  if (!planRows) { setSeeing(see); try { planRows = planTargets(sky, { start, hours: +P.hours, scope: profile(), nelm, minAlt: 20, horizon: horizonNow() }); } finally { setSeeing(seeingNow()); } }
+  if (!planRows) { setSeeing(see); try { planRows = planTargets(sky, { start, hours: +P.hours, scope: profile(), nelm, minAlt: 20, horizon: horizonNow() }); if (state.handheld) planRows = planRows.filter((r) => eyeVisible(r.o, nelm)).map((r) => (kindOf(r.o) === 'DS' ? { ...r, desc: 'Bright star — look at its colour' } : r)); /* Build 297: no telescope: only what the eye can see */ } finally { setSeeing(seeingNow()); } }
   return planRows;
 }
 /** The blocked-sky map for this spot (null when nothing is marked). */
@@ -1099,7 +1101,7 @@ function planItemHTML(it, i) {
   const tAt = planWhen.get(it.key + (it.sync ? '|s' : '')) || new Date(state.plan.start), pAt = sky.altAz(o, tAt);
   const r = it.sync ? null : rowFor(it.key), done = state.plan.done && state.plan.done[it.key], last = i === state.plan.items.length - 1;
   const info = it.sync ? (it.align ? `<div class="t2">Alignment star ${it.align} of 2: centre it, tap Align</div>` : '<div class="t2">Sync star: centre it, tap Sync, carry on</div>')
-    : r ? `<div class="t2"><span class="dots lv${r.level}">${DOTS[r.level]}</span> about ${hm(tAt)} · ${pAt.alt.toFixed(0)}° ${compassName(pAt.az)}${r.ep ? ' · ' + esc(r.ep.name) : ''}</div>${planReorder ? '' : `<div class="t2">${esc(r.desc)}</div>`}`
+    : r ? `<div class="t2"><span class="dots lv${r.level}">${DOTS[r.level]}</span> about ${hm(tAt)} · ${pAt.alt.toFixed(0)}° ${compassName(pAt.az)}${r.ep && !state.handheld ? ' · ' + esc(r.ep.name) : ''}</div>${planReorder ? '' : `<div class="t2">${esc(r.desc)}</div>`}`
     : '<div class="t2">Not well placed in this session</div>';
   return `<li class="${done ? 'done' : ''}"><span class="muted small" style="width:16px;text-align:right">${i + 1}</span>
     <div class="main" data-goplan="${esc(it.key)}"><div class="t1">${it.sync ? '★ ' : ''}${nameHTML(o)}${kindTag(o)}${done ? ' <span class="seen">✓</span>' : ''}</div>${info}</div>
@@ -1207,13 +1209,20 @@ function readinessHTML() {
   else if (st === 'unaligned') rows.push(`<div class="strip warn"><span><b>Not aligned.</b> The arrows are a rough guess.</span><button id="qs-align" class="mini primary">Align</button></div>`);
   else if (st === 'resync') rows.push(`<div class="strip warn"><span><b>Sync recommended.</b> Centre a bright star and tap Sync.</span><button id="qs-align" class="mini">Align</button></div>`);
   if (!siteKnown()) rows.push(`<div class="strip"><span>Location not set: using Toronto.</span><button id="qs-gps" class="mini primary">Use GPS</button></div>`);
-  if (!lastCheck() && !state.skipCheck) rows.push(`<div class="strip"><span>Phone check-up not done yet (4 min, optional).</span><button id="qs-check" class="mini">Run it</button><button id="qs-skip" class="mini" aria-label="Dismiss">✕</button></div>`);
+  if (!lastCheck() && !state.skipCheck && !state.handheld) rows.push(`<div class="strip"><span>Phone check-up not done yet (4 min, optional).</span><button id="qs-check" class="mini">Run it</button><button id="qs-skip" class="mini" aria-label="Dismiss">✕</button></div>`);
   return rows.join('');
 }
 /** The best things up right now for this scope and sky: famous, well above the visibility limit, comfortably high, and varied. */
+/** Build 297: with no telescope, what the eye can pick out in this sky (planets, bright stars, the brightest clusters and galaxies). */
+function eyeVisible(o, nelm) {
+  if (o.mag == null) return !!o.planet;
+  const n = nelm ?? skyNelm(), k = kindOf(o); if ((o.key || '').startsWith('ds:')) return false;   // a double-star entry needs a telescope to split (bright stars that are doubles stay, as stars)
+  const ext = !(o.planet || k === 'ST' || k === 'DS');
+  return +o.mag <= n - (ext ? 2 : 1);
+}
 function tonightPicks(n = 8) {
   const sun = sky.sunAlt(), names = new Set();
-  const c = sky.objects.filter((o) => o.alt > 20 && (!o.key.startsWith('st:') || o.show) && !o.twin).map((o) => ({ o, r: rateNow(o) }))
+  const c = sky.objects.filter((o) => o.alt > 20 && (!o.key.startsWith('st:') || o.show) && !o.twin && (!state.handheld || eyeVisible(o))).map((o) => ({ o, r: rateNow(o) }))
     .filter((x) => x.r && x.r.level <= 1 && (sun < -2 || sunSep(x.o) >= SUN_KEEP))
     .map((x) => ({ ...x, s: pickScore(x.o, x.r, x.o.alt) })).sort((a, b) => b.s - a.s)
     .filter((x) => { if (!x.o.name) return true; if (names.has(x.o.name)) return false; names.add(x.o.name); return true; });
@@ -1223,7 +1232,7 @@ function tonightPicks(n = 8) {
 function picksHTML(inSky = false) {
   const sun = sky.sunAlt(), P = tonightPicks();
   return `<div class="sech"><h3>${sun > 0 ? 'Visible in daylight' : sun > -12 ? 'Good in twilight' : 'Best right now'} ${state.handheld ? '' : `<span class="muted small">for your ${profile().aperture} mm</span>`}</h3>${inSky ? '<button id="sv-all" class="mini">All targets</button>' : '<button id="qs-explore" class="mini">Sky view</button>'}</div>
-    ${P.length ? `<div class="picks">${P.map(({ o, r }) => `<button data-go="${esc(o.key)}"><b>${esc(o.label)}</b><span>${esc(o.name || kindLabel(o))}</span><span class="dots lv${r.level}">${DOTS[r.level]}</span><span>${o.alt.toFixed(0)}° up, ${compassName(o.az)}</span></button>`).join('')}</div>`
+    ${P.length ? `<div class="picks">${P.map(({ o, r }) => `<button data-go="${esc(o.key)}"><b>${esc(o.label)}</b><span>${esc(o.name || (state.handheld && kindOf(o) === 'DS' ? 'Bright star' : kindLabel(o)))}</span><span class="dots lv${r.level}">${DOTS[r.level]}</span><span>${o.alt.toFixed(0)}° up, ${compassName(o.az)}</span></button>`).join('')}</div>`
       : '<p class="muted small">Nothing is well placed right now. Try the Plan tab for later tonight.</p>'}`;
 }
 function bindQuickStart(el) {
@@ -2303,6 +2312,9 @@ const viewWord = () => (state.handheld ? 'the middle of where the phone points' 
 function alignWords() {
   const t = pointer(), n = align.obs.length, need = alignNeeded(), names = align.obs.map((o) => o.label).join(' and ');
   if (state.mode === 'compass') return { k: 'compass', pill: 'Compass mode', line: `<b>Compass mode.</b> The app goes by the phone's compass, so no star alignment is used. It's rough: it can be 5–20° off.` };
+  // Build 297: a Sync before any alignment star sets the heading from that one object. Say so, not "nothing lined up".
+  const lastSync = align.fit && align.syncs.length ? objByKey(align.syncs[align.syncs.length - 1].key) : null;
+  if (!n && lastSync) return { k: 'half', pill: 'Synced only', line: `<b>Synced on ${esc(lastSync.label)}:</b> the ${t} pointing was set from it, so it's good near ${esc(lastSync.label)}. Align on two stars to make it accurate all over the sky.` };
   if (!n) return { k: 'none', pill: 'Not aligned', line: `<b>Not aligned.</b> Nothing has been lined up yet, so the app only knows roughly where the ${t} points, from the phone's compass (often 5–20° off).` };
   if (n < need) return { k: 'half', pill: `${n} of ${need} stars`, line: `<b>Half aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>. It's good near ${esc(names)}; one more star, far from it, makes it accurate all over the sky.` };
   if (align.suspect) return { k: 'drift', pill: 'Re-sync on a star', line: `<b>Aligned on ${esc(names)}, but it may have drifted.</b> Centre any bright star or planet in ${viewWord()} and tap <b>Sync</b>.` };
@@ -2836,7 +2848,7 @@ async function scanCode() {
   const finish = (v) => { done = true; if (stream) stream.getTracks().forEach((t) => t.stop()); ov.classList.add('hidden'); return v; };
   return new Promise(async (resolve) => {
     $('#scan-cancel').onclick = () => resolve(finish(null));
-    $('#scan-paste').onclick = async () => { const v = await askText('Paste the Skyward code', '', { max: 4000, ok: 'Join' }); resolve(finish(v && v.trim() ? v.trim() : null)); };
+    $('#scan-paste').onclick = async () => { const v = await askText('Paste your friend’s code', '', { max: 4000, ok: 'Join' }); resolve(finish(v && v.trim() ? v.trim() : null)); };
     try {
       await loadScript('vendor/jsQR.js');
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -4979,7 +4991,16 @@ const TIPS = [
   'The Dawes limit: a telescope can split two equal stars about 116 ÷ its aperture in mm arcseconds apart. That is 0.77″ for a 150 mm and 0.58″ for a 200 mm, if the air is steady enough (good seeing).',
   'A bigger aperture (main mirror or lens) shows more stars and brighter glows at the same power. A "faster" f/4 only looks brighter because the same eyepiece gives it lower power.',
 ];
-function tipOfTheNight() { const d = Math.floor((Date.now() - 12 * 3600000) / 86400000); return TIPS[d % TIPS.length]; }
+// Build 297: tips for looking with just your eyes and a phone (no telescope yet)
+const EYE_TIPS = [
+  'Give your eyes 15 minutes in the dark and you will see far more stars. One look at a bright phone screen resets them, so use the red Night look.',
+  'Planets shine steadily; stars twinkle. That is the quickest way to tell them apart.',
+  'Look a little to one side of something faint and it shows better. Astronomers call this averted vision.',
+  'A fist held at arm\'s length covers about 10° of sky: handy for "3 fists up from the horizon".',
+  'The Moon is best when it is not full: shadows along its edge show mountains and craters, even in binoculars.',
+  'Binoculars are a great first telescope: 7×50 or 10×50 shows Jupiter\'s moons, star clusters and the Andromeda Galaxy.',
+];
+function tipOfTheNight() { const d = Math.floor((Date.now() - 12 * 3600000) / 86400000), L = state.handheld ? EYE_TIPS : TIPS; return L[d % L.length]; }
 /** "How this plan was picked": what the app assumed about tonight, in plain words. */
 function howPickedHTML(n) {
   const sq = skyQ(), see = seeingTonight();
@@ -5771,13 +5792,14 @@ function bgJump(k) {
   else if (k === 'find') Object.assign(bg, { step: 'turn', done: null, why: false, cur: null, second: false });
   else {
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
-    state.ep = bgWideEp().k; save(); Object.assign(bg, { step: 'rdfq', cur: t.key, second: false, why: false, done: null, pick: false, rdf: 0 });
+    state.ep = bgWideEp().k; save(); Object.assign(bg, { step: bgRdfFresh() ? 'finder' : 'rdfq', cur: t.key, second: false, why: false, done: null, pick: false, rdf: 0 });
   }
   renderBeginner(); $('#gate').scrollTop = 0;
 }
 // Build 235: a red-dot finder lined up in the last week isn't offered again (the home card shows a ✓ instead).
-const bgRdfFresh = () => { const f = profile().finder; return !!(f && f.t && Date.now() - f.t < 7 * 864e5); };
-const bgRdfWhen = () => { const f = profile().finder, d = new Date(f.t), today = new Date().toDateString() === d.toDateString(); return `${today ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'long' })}, on ${f.star || 'something far away'}`; };
+let bgRdfSaid = 0;
+const bgRdfFresh = () => { const f = profile().finder; if (Date.now() - bgRdfSaid < 6 * 3600e3) return true; return !!(f && f.t && Date.now() - f.t < 7 * 864e5); };
+const bgRdfWhen = () => { const f = profile().finder; if (!(f && f.t && Date.now() - f.t < 7 * 864e5)) return 'You said it is lined up'; const d = new Date(f.t), today = new Date().toDateString() === d.toDateString(); return `${today ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'long' })}, on ${f.star || 'something far away'}`; };
 function bgMarkProgress(step) {
   const k = { turn: 'phone', yay: 'find', aligned: 'scope', dayready: 'scope' }[step] || (step === 'seen' && (bg.finds || []).length >= BG_FIND_GOAL ? 'push' : null);
   if (k && !(state.bgProg || {})[k]) { state.bgProg = { ...(state.bgProg || {}), [k]: true }; save(); }
@@ -6108,7 +6130,7 @@ function renderBeginner() {
   on('#bg-now', () => { bg.at = null; bg.list = bgList(); bg.i = 0; renderBeginner(); });
   on('#bg-rdfsolo', () => go('rdf', { rdf: 0, solo: true }));
   on('#bg-rdfi-go', () => go('rdf', { rdf: 0, solo: true, fromIntro: true }));
-  on('#bg-rdfi-ok', () => go('home', { rdf: 0 }));
+  on('#bg-rdfi-ok', () => { bgRdfSaid = Date.now(); go('home', { rdf: 0 }); });   // Build 297: don't ask again at the telescope step
   on('#bg-rdfi-later', () => go('home', { rdf: 0 }));
   on('#bg-home', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, bg.list.length - 1)); go('home', { done: null }); });
   on('#bg-tohome', () => { bg.list = bgList(); bg.i = Math.min(bg.i, Math.max(0, Math.max(0, bg.list.length - 1))); go('home', { done: null, why: false, pick: false, rdf: 0, solo: false, dayflow: false }); });
@@ -6142,7 +6164,7 @@ function renderBeginner() {
   on('#bg-scope', () => {
     // A fresh start for the telescope: alignment from scratch, the widest eyepiece, and the target held by key.
     align = { obs: [], fit: null, syncs: [], confirm: [] }; model.rate = 0; assist = { skip: new Set(), pending: null };
-    state.ep = bgWideEp().k; save(); go('rdfq', { cur: t.key, second: false, why: false, done: null, pick: false, rdf: 0 });
+    state.ep = bgWideEp().k; save(); go(bgRdfFresh() ? 'finder' : 'rdfq', { cur: t.key, second: false, why: false, done: null, pick: false, rdf: 0 });
   });
   on('#bg-rdf-yes', () => go('finder'));
   on('#bg-rdf-no', () => go('rdf', { rdf: 0 }));
@@ -6707,7 +6729,7 @@ function tilePreviewHTML(k) {
   let rows = [];
   try {
     const P = state.plan, mine = P && P.items ? P.items.filter((x) => !x.sync).map((x) => objByKey(x.key)).filter(Boolean) : [];
-    rows = (mine.length >= 3 ? mine : tonightPicks(6).map((x) => x.o)).slice(0, 5).map((o) => [o.label, o.name || kindLabel(o)]);   // Build 203: five rows (the tile is a little shorter again)
+    rows = (mine.length >= 3 ? mine : tonightPicks(6).map((x) => x.o)).slice(0, 5).map((o) => [o.label, o.name || (state.handheld && kindOf(o) === 'DS' ? 'Bright star' : kindLabel(o))]);   // Build 203: five rows (the tile is a little shorter again)
   } catch (e) { /* no sky yet */ }
   if (rows.length < 4) rows = TILE_FALLBACK;
   return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}</span>`;
@@ -6864,7 +6886,7 @@ function renderOnboard() {
       <dl class="obsum">${state.handheld ? `<dt>Telescope</dt><dd>None yet: just your phone</dd><dt>How to hold it</dt><dd>Like a camera: the back camera toward the sky. That's how other star apps work too.</dd><dt>Looking for one?</dt><dd>Ten Telescopes makes the Skyward telescopes this app was built for. Build one yourself, get a kit, or borrow one.<a class="shoplink" href="${SKYWARD_URL}" target="_blank" rel="noopener">See the Skyward telescopes<span class="muted small">tentelescopes.com</span></a></dd>`
         : `<dt>Telescope</dt><dd><b>${esc(q.name)}</b><br>${scopeLine(q)}</dd><dt>Eyepieces</dt><dd>${eps}</dd><dt>Phone on the scope</dt><dd>${mountSet() ? esc(MOUNTINGS[state.mounting].label) : 'Not chosen yet: the app will ask before it points'}</dd>`}</dl>
       <p class="muted small">Change any of it later in Setup.</p>
-      <div class="btnrow"><button class="primary" id="ob-tour">Try it now: find a planet with your phone</button></div>
+      <div class="btnrow"><button class="primary" id="ob-tour">${state.handheld ? 'Try it now: find a planet with your phone' : 'Show me how it works (2 minutes)'}</button></div>
       <div class="btnrow"><button id="ob-start">Go to the start screen</button></div>`;
   }
   el.innerHTML = h;
@@ -7775,7 +7797,7 @@ function launch(dest) {
   $('#gate-msg').innerHTML = '';
   // Planning needs no sensors, so it doesn't ask for motion access; "Start observing" asks later, when it's needed.
   if (dest === 'plan' || dest === 'highlights' || (sensors && sensors.fresh())) { $('#gate').classList.add('hidden'); if (sensors) keepAwake(); flowNext(); return; }
-  startSensors(false);   // the tap is the user gesture iOS needs for motion permission
+  startSensors(SIM_URL);   // Build 297: ?sim uses the simulator here too (testing). The tap is the user gesture iOS needs for motion permission
 }
 function flowGo() { if (flow) { flow.started = false; flowNext(); } }
 function flowNext() {

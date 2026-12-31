@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 297 · Dec 30 — Full walk-through as a student, a beginner, an experienced observer and an outreach host
+
+- Asked for: "Exercise the crap out of the app. Consider the experience of everyone from grade 6 student to experienced astronomer conducting an outreach event and everything in between."
+- Tested in a scripted browser (`?sim`, Playwright, 320/390/800 px wide, random-tap stress runs with no page errors) and on the Android emulator.
+- No-telescope mode (`state.handheld`) was still picking telescope targets. New `eyeVisible(o, nelm)`: planets, stars brighter than the sky limit − 1, clusters/galaxies brighter than limit − 2, no `ds:` double entries. Used by `tonightPicks` (Best right now, start tile) and `computePlanRows` (Plan a night). Bright stars that are doubles show as "Star" (`kindLabel`) with "Bright star — look at its colour". Plan rows drop the eyepiece size; no alignment/sync stars (`applyRoute`); "Best order" button and its note, toasts, and "Remove sync stars" changed or hidden; phone check-up nag hidden; plan tip comes from new `EYE_TIPS`.
+- Onboarding "You're set" (telescope owners): the button said "find a planet with your phone"; now "Show me how it works (2 minutes)".
+- Beginner mode: "It's already lined up" (red-dot finder) is now remembered for six hours (`bgRdfSaid`), so the telescope step no longer asks again. `bgRdfWhen` copes with no saved finder record.
+- A Sync before any alignment star now says "Synced only" / "Synced on X: good near X. Align on two stars…", not "Not aligned. Nothing has been lined up yet" (`alignWords`).
+- Race code scanner: "Scan a Skyward code" / "Paste the Skyward code" now "a friend's code".
+- `?sim` only: Start observing uses the simulator too (`startSensors(SIM_URL)`), so walk-throughs can run the alignment and push screens.
+
 ## Build 296 · Dec 30 — Android: saving and sharing files; no-telescope mode cleaned up
 
 - Asked for: keep reviewing the Android build, then upload all the changes at once.
