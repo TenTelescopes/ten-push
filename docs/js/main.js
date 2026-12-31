@@ -1015,6 +1015,7 @@ function renderPlanHere() {
     $('#pl-go').onclick = () => {
       const next = planNext(); if (!next) return;
       if (sensors && sensors.fresh() && alignedNow()) { state.target = next.key; save(); showTab('push'); return; }
+      if (state.handheld) { launch('lookplan'); return; }   // Build 298: phone in hand: no alignment or set-up steps, go to the first target
       openPlanStage('plan');
     };
     $('#pl-route').onclick = () => keepScroll(() => {
@@ -1287,14 +1288,40 @@ function renderFind() {
   el.querySelectorAll('[data-sort]').forEach((b) => b.onclick = () => { state.sort = b.dataset.sort; save(); renderFind(); });
   fillFind();
 }
+// Build 298: search as people type it. "the moon", "seven sisters", "beetlejuice", "owl cluster", "saturn rings".
+const SEARCH_ALIAS = { 'seven sisters': 'pleiades', 'north star': 'polaris', 'pole star': 'polaris', 'dog star': 'sirius', 'beetlejuice': 'betelgeuse', 'betelguese': 'betelgeuse',
+  'saturn rings': 'saturn', "saturn's rings": 'saturn', 'rings of saturn': 'saturn', 'red planet': 'mars', 'evening star': 'venus', 'morning star': 'venus', 'et cluster': 'owl (e.t.) cluster',
+  'star cluster': 'cluster', 'star clusters': 'cluster', 'galaxies': 'galaxy', 'nebulae': 'nebula', 'nebulas': 'nebula', 'meteors': 'meteor', 'meteor shower': 'meteor', 'shooting stars': 'meteor', 'shooting star': 'meteor',
+  'little dipper': 'little dipper', 'plough': 'big dipper', 'plow': 'big dipper', 'orions belt': "orion's belt", 'andromeda nebula': 'andromeda galaxy' };
+const searchNorm = (x) => String(x).toLowerCase().replace(/[’'().,]/g, '').replace(/\s+/g, ' ').trim();
+function searchQuery(raw) { let q = searchNorm(raw).replace(/^(the|a|an) /, ''); return SEARCH_ALIAS[q] ? searchNorm(SEARCH_ALIAS[q]) : q; }
+const searchFields = (o) => [o.label, o.id, o.sub, o.name, o.bayer, o.alt_id, o.con, o.t && typeLabel(o.t), ...(o.cats || [])].filter(Boolean).map(searchNorm);
+function editDist(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; }
+/** Nothing found: the nearest name by spelling (one or two letters off), or null. */
+function searchNearest(q) {
+  if (q.length < 4) return null; let best = null, bd = 3;
+  for (const o of sky.objects) for (const n of [o.label, o.name].filter(Boolean)) { const w = searchNorm(n); const d = Math.min(editDist(q, w), ...w.split(' ').filter((x) => x.length >= 4).map((x) => editDist(q, x)));
+    if (d < bd || (d === bd && best && interest(o) > interest(best))) { bd = d; best = o; } }
+  return bd <= (q.length >= 7 ? 2 : 1) ? best : null;
+}
+function searchMissText(raw) {
+  const q = searchQuery(raw);
+  if (/^(iss|space station|international space station|satellites?|starlink)$/.test(q)) return 'Satellites like the Space Station cross the sky in a few minutes, too fast to push a telescope after, so they are not in this app.';
+  if (/^comets?$/.test(q)) return 'No comet is bright enough to show this week. When one is, it appears here and in the week\'s highlights.';
+  const n = searchNearest(q); if (n) return `Nothing matches that. Did you mean <button class="linkbtn" data-didmean="${esc(n.label)}">${esc(n.name && n.name !== n.label ? `${n.label} ${n.name}` : n.label)}</button>?`;
+  return 'Nothing matches that search. Try a name (Andromeda, Ring, Albireo) or a number (M13, NGC 7000, Caldwell 14).';
+}
 function filtered() {
-  const q = findQ.trim().toLowerCase().replace(/\s+/g, ' ');
+  const q = searchQuery(findQ);
   // Build 166: one entry per thing. "All" leaves out the second copies (twin: a star also listed as a double, the second
   // half of the Double Cluster); a catalogue filter or a search still finds them.
   let L = sky.objects.filter((o) => q ? true : inCat(o, state.catFilter) && !(o.twin && state.catFilter === 'ALL'));
   if (q) {
-    const qn = q.replace(/\s/g, '');
-    L = L.filter((o) => [o.label, o.id, o.sub, o.name, o.bayer, o.alt_id, o.con, ...(o.cats || [])].some((s) => s && (String(s).toLowerCase().includes(q) || String(s).toLowerCase().replace(/\s/g, '') === qn)));
+    const qn = q.replace(/\s/g, ''), words = q.split(' ').filter(Boolean);
+    const all = L, F = new Map(all.map((o) => [o, searchFields(o)]));
+    L = all.filter((o) => F.get(o).some((s) => s.includes(q) || s.replace(/\s/g, '') === qn));
+    if (!L.length && words.length > 1) L = all.filter((o) => words.every((w) => F.get(o).some((s) => s.includes(w))));   // "owl cluster" finds "Owl (E.T.) Cluster"
     { const main = new Set(L.filter((o) => !o.twin).map((o) => o.label)); L = L.filter((o) => !o.twin || !main.has(o.label)); }   // Build 166: a second copy only when its twin isn't found too
   } else {
     if (state.upOnly) L = L.filter((o) => o.alt > state.minAlt);
@@ -1337,9 +1364,10 @@ function fillFind() {
   const seen = seenSet();
   ul.innerHTML = L.slice(0, findLimit).map((o) => findRow(o, seen)).join('')
     + (L.length > findLimit ? `<li><button id="more" style="width:100%">Show more (${L.length - findLimit})</button></li>` : '')
-    + (!L.length ? `<li class="muted">${findQ.trim() ? 'Nothing matches that search.' : `Nothing here${state.upOnly ? ' is above ' + state.minAlt + '° right now' : ''}${state.unseenOnly ? (state.upOnly ? ' that you haven\'t already seen' : ' that you haven\'t seen') : ''}. Try turning off a filter.`}</li>` : '');
+    + (!L.length ? `<li class="muted">${findQ.trim() ? searchMissText(findQ) : `Nothing here${state.upOnly ? ' is above ' + state.minAlt + '° right now' : ''}${state.unseenOnly ? (state.upOnly ? ' that you haven\'t already seen' : ' that you haven\'t seen') : ''}. Try turning off a filter.`}</li>` : '');
   ul.querySelectorAll('li[data-k]').forEach((li) => li.onclick = () => { state.target = li.dataset.k; save(); showTab('push'); });
   const m = $('#more'); if (m) m.onclick = () => { findLimit += 200; fillFind(); };
+  ul.querySelectorAll('[data-didmean]').forEach((b) => b.onclick = () => { findQ = b.dataset.didmean; const qi = $('#q'); if (qi) qi.value = findQ; fillFind(); });
   restoreScroll();
 }
 const rateTag = (r) => (r ? `<span class="dots lv${r.level}">${DOTS[r.level]}</span>` : '');
@@ -1436,7 +1464,7 @@ function renderPush() {
     <div class="target-h"><span class="name">${esc(o.label)}</span>${o.name ? `<span class="cname">${esc(o.name)}</span>` : ''}${o.name && o.name.toLowerCase().includes(kindLabel(o).toLowerCase()) ? '' : `<span class="muted">${esc(kindLabel(o))}</span>`}</div>
     ${sky.sunAlt() > -2 && sunSep(o) < SUN_KEEP ? `<div class="card bad" style="border-color:var(--hi)">${WARN} ${esc(o.label)} is only ${sunSep(o).toFixed(0)}° from the Sun. Don't sweep toward the Sun — a moment of sunlight through the scope or finder can blind you. Keep the cap on the finder and approach from the side away from the Sun.</div>` : ''}
     <div class="pstat" id="pstat"></div>
-    ${CHART_BOX(false, `<button id="sv-here" class="herebtn">What's here?</button>${epPreviewable(o) ? `<button class="epthumb" data-epv="${esc(o.key)}" data-from="chart" id="ep-thumbbtn" aria-label="${esc(o.label)} in the eyepiece, full screen"><canvas id="epthumb" width="180" height="180"></canvas><span id="epthumb-l"></span></button>` : ''}<div class="guide">
+    ${CHART_BOX(false, `<button id="sv-here" class="herebtn">What's here?</button>${epPreviewable(o) && !state.handheld ? `<button class="epthumb" data-epv="${esc(o.key)}" data-from="chart" id="ep-thumbbtn" aria-label="${esc(o.label)} in the eyepiece, full screen"><canvas id="epthumb" width="180" height="180"></canvas><span id="epthumb-l"></span></button>` : ''}<div class="guide">
       <div class="delta" id="d-az"><div class="lab">Turn</div><div class="val">—</div><div class="dir"></div></div>
       <div class="delta" id="d-alt"><div class="lab">Tilt</div><div class="val">—</div><div class="dir"></div></div>
     </div>`)}
@@ -1447,11 +1475,13 @@ function renderPush() {
     ${state.handheld ? '' : '<div class="btnrow"><button id="p-eyecam" class="mini">Take a photo at the eyepiece</button></div>'}
     ${mountRowHTML(true, 'push')}
     ${ZOOM_ROW()}
+    <div ${state.handheld ? 'hidden' : ''}>${'' /* Build 298: no telescope, no eyepiece view */}
     <h3>In the eyepiece</h3>
     <div class="chips" id="ep-chips">${eps.map((e, i) => `<button data-ep="${i}" class="${i === state.ep ? 'on' : ''}">${esc(e.name)} · ${(profile().fl / e.fl).toFixed(0)}×</button>`).join('')}</div>
     <canvas id="eyeview" class="eyeview" width="640" height="640"></canvas>
     <p id="eyenote" class="muted small" style="text-align:center"></p>
-    ${blurb ? `<p class="blurb">${esc(blurb)}</p>` : ''}
+    </div>
+    ${blurb ? `<p class="blurb">${state.handheld && !o.key.startsWith('st:') && o.id !== 'Moon' ? '<b>Through a telescope:</b> ' : ''}${esc(blurb)}</p>` : ''}
     ${doubleNature(o) ? `<p class="small">${esc(NATURE_NOTE[doubleNature(o)])}</p>` : ''}
     <details class="more"><summary>View options</summary>
       <div class="btnrow"><button id="z-ctr">${chartCentre === 'scope' ? 'Chart follows: scope' : 'Chart follows: target'}</button><button id="z-wide">Wide (30°)</button><button id="z-lock" class="${state.zoomLock ? 'on' : ''}">${state.zoomLock ? 'Zoom locked' : 'Lock zoom'}</button>${HZ_TOGGLE()}</div>
@@ -1479,7 +1509,7 @@ function renderPush() {
   const bar = $('#p-actions');
   const mainBar = () => {
     const seen = seenSet().has(o.key);
-    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: centred, sync"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">It’s centred — ${planAligning(planList().find((x) => x.key === o.key && x.sync)) ? 'align' : 'sync'}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
+    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: centred, sync"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">${state.handheld ? 'I’m pointing at it' : `It’s centred — ${planAligning(planList().find((x) => x.key === o.key && x.sync)) ? 'align' : 'sync'}`}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
     $('#b-sync').onclick = () => {
       if (planAligning(planList().find((x) => x.key === o.key && x.sync))) {   // Build 199: the plan's opening stars align
         addAlignStar(o, false, { stay: true });   // a doubtful star opens the Align screen with its warning, as everywhere
@@ -1619,7 +1649,7 @@ function updatePush() {
     }
     setDelta(azEl, guidance(gp, tgt).dAz, 'az', false, true);
     if (gp.src === 'hand') setPstat('guess-hand', `<b>Not aligned</b> — the turn arrow uses the direction you set by hand. Tap the status at the top to align.`);
-    else setPstat('guess', `<b>Not aligned</b> — the turn arrow is a rough compass guess until you align. Tap the status at the top, or centre it and tap It's centred.`);
+    else setPstat('guess', state.handheld ? `<b>Compass guide</b> — the left and right arrow comes from the phone's compass and can be a few degrees off. When you find it, tap <b>I'm pointing at it</b> to correct the arrows.` : `<b>Not aligned</b> — the turn arrow is a rough compass guess until you align. Tap the status at the top, or centre it and tap It's centred.`);
     drawReticle(cur, tgt, o); return;
   }
   trackMotion(cur); updateWhere(cur);
@@ -2252,7 +2282,7 @@ function doSync(o) {
   if (prev && (prev.ep || 0) === (align.epoch || 0) && Date.now() - prev.t > 120000) { model.rate = wrap180(f.theta - prev.theta) / ((Date.now() - prev.t) / 60000); }
   align.syncs.push({ t: Date.now(), theta: f.theta, kind: 'sync', key: o.key, correction: before, pos: { alt: ob.alt, az: ob.az }, ep: align.epoch || 0 });
   align.confirm.push({ ...ob, kind: 'sync' });
-  const msg = before == null ? `Synced on ${o.label}` : (Math.abs(before) * 60 < 0.5 ? `Synced on ${o.label}: alignment still spot on` : `Synced on ${o.label}: corrected ${Math.abs(before) < 1 ? Math.abs(before * 60).toFixed(0) + '′' : Math.abs(before).toFixed(2) + '°'}`);
+  const msg = state.handheld ? `Found ${o.label}! The arrows are corrected from it. Tap Log to tick it off.` : before == null ? `Synced on ${o.label}` : (Math.abs(before) * 60 < 0.5 ? `Synced on ${o.label}: alignment still spot on` : `Synced on ${o.label}: corrected ${Math.abs(before) < 1 ? Math.abs(before * 60).toFixed(0) + '′' : Math.abs(before).toFixed(2) + '°'}`);
   if (state.waypoint && state.waypoint.via === o.key) {
     const then = sky.objects.find((x) => x.key === state.waypoint.then); state.waypoint = null;
     if (then) { state.target = then.key; save(); const U = pointingUncertainty(sky.altAz(then)); toast(`${msg}. Now push to ${then.label}${U ? ` — estimated error ±${fmt.am(U)}` : ''}`, 4500); renderPush(); return true; }
@@ -2330,6 +2360,7 @@ function alignWords() {
   // Build 297: a Sync before any alignment star sets the heading from that one object. Say so, not "nothing lined up".
   const lastSync = align.fit && align.syncs.length ? objByKey(align.syncs[align.syncs.length - 1].key) : null;
   if (!n && lastSync) return { k: 'half', pill: 'Synced only', line: `<b>Synced on ${esc(lastSync.label)}:</b> the ${t} pointing was set from it, so it's good near ${esc(lastSync.label)}. Align on two stars to make it accurate all over the sky.` };
+  if (!n && state.handheld) return { k: 'none', pill: 'Compass guide', line: `<b>Compass guide.</b> The arrows come from the phone's compass, which can be 5–20° off. Tap <b>I'm pointing at it</b> when you find something and they correct themselves.` };   // Build 298
   if (!n) return { k: 'none', pill: 'Not aligned', line: `<b>Not aligned.</b> Nothing has been lined up yet, so the app only knows roughly where the ${t} points, from the phone's compass (often 5–20° off).` };
   if (n < need) return { k: 'half', pill: `${n} of ${need} stars`, line: `<b>Half aligned:</b> the ${t} was lined up on <b>${esc(names)}</b>. It's good near ${esc(names)}; one more star, far from it, makes it accurate all over the sky.` };
   if (align.suspect) return { k: 'drift', pill: 'Re-sync on a star', line: `<b>Aligned on ${esc(names)}, but it may have drifted.</b> Centre any bright star or planet in ${viewWord()} and tap <b>Sync</b>.` };
@@ -2892,8 +2923,8 @@ function newGame(style) {
   const cur = pointing();
   const ceiling = state.history.slice().reverse().find((h) => h.test === 'check' && h.result && h.result.ceiling)?.result.ceiling;
   // Only things the visibility model rates Obvious or Visible right now: a race is no fun against a target you can't see.
-  const fair = sky.objects.filter((o) => { const r = o.alt > 0 ? rateNow(o) : null; return !r || r.level <= 1; });
-  const T = pickTargets(fair, { n: RACE_N, aperture: profile().aperture, sunAlt: sky.sunAlt(), maxAlt: Math.min(80, ceiling || 80) });
+  const fair = sky.objects.filter((o) => { if (state.handheld && !eyeVisible(o)) return false; const r = o.alt > 0 ? rateNow(o) : null; return !r || r.level <= 1; });   // Build 298: phone in hand: things the eye can see
+  const T = pickTargets(fair, { n: RACE_N, aperture: profile().aperture, sunAlt: sky.sunAlt(), maxAlt: Math.min(80, ceiling || 80), eye: !!state.handheld });
   if (T.length < 3) return toast(sky.sunAlt() > -6 ? 'Too bright. Wait until the sky is darker.' : 'Not enough suitable targets above 25° right now.', 4000);
   const route = routeOrder(T, cur && cur.ready ? cur : null);
   const code = encodeChallenge({ style, tokens: route.map(tokenFor), host: state.player || '' });
@@ -2994,7 +3025,7 @@ function marathonCard(found) {
   return { html: `<div class="mgrid" role="img" aria-label="${nCan} of the 110 Messier objects can be caught tonight">${dots.join('')}</div>`, nCan };
 }
 function renderLobby(el) {
-  const aligned = state.mode === 'gyro' ? !!align.fit : true;
+  const aligned = state.mode === 'gyro' && !state.handheld ? !!align.fit : true;   // Build 298: with the phone in hand the compass arrows are fair for everyone
   const sel = state.gameStyle || 'push';
   const M = state.marathon, tonight = nightOf(sky).id, mine = M && M.night === tonight ? M : null, nFound = mine ? Object.keys(mine.found).length : 0;
   const best = state.marathonBest;
@@ -5246,7 +5277,7 @@ function openObject(key, opt = {}) {
     ${nav ? `<div class="shnav"><button id="sh-prev" aria-label="Previous target" ${nav.i === 0 ? 'disabled' : ''}>${ICON.prev}</button><span>${nav.i + 1} of ${nav.n} · swipe for the next</span><button id="sh-next" aria-label="Next target" ${nav.i === nav.n - 1 ? 'disabled' : ''}>${ICON.next}</button></div>` : ''}
     ${r ? `<p class="rateline"><span class="dots lv${r.level}">${DOTS[r.level]}</span> <b>${LEVEL_NAMES[r.level]}</b> ${row ? 'at its best in your session' : 'right now'} — ${esc(row ? row.desc : describe(o, r))}</p>` : (o.alt <= 0 ? '<p class="rateline muted">Below the horizon right now.</p>' : '')}
     ${betterNightHTML(o, seen)}
-    ${blurb ? `<p class="blurb">${esc(blurb)}</p>` : ''}
+    ${blurb ? `<p class="blurb">${state.handheld && !o.key.startsWith('st:') && o.id !== 'Moon' ? '<b>Through a telescope:</b> ' : ''}${esc(blurb)}</p>` : ''}
     ${!isTarget ? alignCardHTML(o, planList().some((x) => x.key === key && x.sync)) : ''}
     ${doubleNature(o) ? `<p class="small">${esc(NATURE_NOTE[doubleNature(o)])}</p>` : ''}
     ${o.shower ? `<p class="small"><b>No telescope needed.</b> Meteors can appear anywhere in the sky; they only seem to come from the radiant, ${o.alt > 0 ? `${Math.round(o.alt)}° up in the ${compassName(o.az)} right now` : 'below the horizon right now; the best rates come after it rises'}. Lie back, face about halfway up, away from lights and the Moon, and give your eyes 20 minutes. The sky view shows the radiant as a big dashed circle.</p>` : tooWide(o, profile()) && o.t === 'AS' ? `<p class="small"><b>A naked-eye pattern.</b> At ${(o.maj / 60).toFixed(0)}° across it is far bigger than any eyepiece field, so there is no eyepiece view. Use Push to it and the sky chart to find it, then look up.</p>` : isTarget && o.alt != null ? `<div class="eprow" id="sh-eps">${epsFor(o).map(({ e, i }) => `<figure class="${epFlag(o, e, profile()) ? 'notrec' : ''}"><canvas width="300" height="300" data-epi="${i}"></canvas><figcaption><b>${esc(e.name)}</b><span>${(profile().fl / e.fl).toFixed(0)}×<span id="sh-epn${i}"></span></span>${epFlag(o, e, profile()) ? `<span class="flag">Not recommended: ${esc(epFlag(o, e, profile()))}</span>` : ''}</figcaption></figure>`).join('')}</div>
@@ -5396,7 +5427,7 @@ const STEP_INFO = {
   align: ['Star alignment', '2 min: point at two bright stars'],
 };
 /** The stops that make sense on the way to each activity. Looking around ('explore') has none: that is its point. */
-const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: [], play: [], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
+const PATH = { observe: ['check', 'sky', 'seeing', 'horizon', 'align'], game: ['check', 'horizon', 'align'], explore: [], lookplan: [], play: [], plan: ['check', 'sky', 'seeing', 'horizon'], resume: ['check', 'sky', 'seeing', 'horizon', 'align'] };
 /** Is a stop switched on? Blocked sky starts on until this spot has a map, then stays off unless the user ticks it. */
 // Planning keeps its own switch for every step (`checkPlan`, `skyPlan`, …), all off until ticked: its checks sit folded
 // away on the Plan & play screen, so nothing may run that the user has not switched on there (before Build 132 planning
@@ -6636,7 +6667,7 @@ function renderLaunch() {
     $('#l-hubsteps').ontoggle = (e) => { hubStepsOpen = e.target.open; };
     $('#l-go').onclick = () => launch('plan');
     $('#l-play').onclick = () => openPlay('hub');
-    if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('hub');
+    if ($('#l-resume')) $('#l-resume').onclick = () => (state.handheld ? launch('lookplan') : openPlanStage('hub'));
     wireSteps();
     applyTheme();
     return;
@@ -6720,7 +6751,7 @@ function renderLaunch() {
   $('#launch').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => { launchStage = b.dataset.act; stageFrom = 'start'; renderLaunch(); $('#gate').scrollTop = 0; });
   wireUpdateLoc($('#l-loc'));
   $('#l-shade').onclick = (e) => { e.stopPropagation(); openShade(); };
-  if ($('#l-resume')) $('#l-resume').onclick = () => openPlanStage('start');
+  if ($('#l-resume')) $('#l-resume').onclick = () => (state.handheld ? launch('lookplan') : openPlanStage('start'));   // Build 298: phone in hand: straight to the next target
   if ($('#l-mar')) $('#l-mar').onclick = () => openPlay('start');
   if ($('#l-gameplan')) $('#l-gameplan').onclick = () => launch('planrace');
   applyTheme();
@@ -6739,6 +6770,7 @@ function renderLaunch() {
  */
 const TILE_SUB = { observe: 'Wander, or find targets', plan: 'A night’s list, or a game' };
 const TILE_FALLBACK = [['M31', 'Andromeda Galaxy'], ['M42', 'Orion Nebula'], ['Albireo', 'Double star'], ['M45', 'Pleiades']];
+const TILE_FALLBACK_EYE = [['Moon', 'Moon'], ['M45', 'Pleiades'], ['Big Dipper', 'Star pattern'], ['Orion\'s Belt', 'Star pattern']];   // Build 298
 function tilePreviewHTML(k) {
   if (k === 'observe') return '<span class="tprev" aria-hidden="true"><canvas id="l-sky" class="tsky" width="600" height="600"></canvas></span>';
   let rows = [];
@@ -6746,7 +6778,7 @@ function tilePreviewHTML(k) {
     const P = state.plan, mine = P && P.items ? P.items.filter((x) => !x.sync).map((x) => objByKey(x.key)).filter(Boolean) : [];
     rows = (mine.length >= 3 ? mine : tonightPicks(6).map((x) => x.o)).slice(0, 5).map((o) => [o.label, o.name || (state.handheld && kindOf(o) === 'DS' ? 'Bright star' : kindLabel(o))]);   // Build 203: five rows (the tile is a little shorter again)
   } catch (e) { /* no sky yet */ }
-  if (rows.length < 4) rows = TILE_FALLBACK;
+  if (rows.length < 4) rows = state.handheld ? TILE_FALLBACK_EYE : TILE_FALLBACK;
   return `<span class="tprev tlist" aria-hidden="true">${rows.map(([a, b], i) => `<span class="trow" style="--i:${i}"><i></i><b>${esc(a)}</b><em>${esc(b)}</em></span>`).join('')}</span>`;
 }
 let tileTimer = null, tileDrawn = 0, tileNav = null;
@@ -7838,6 +7870,7 @@ function goActivity(d) {
   // Build 133 (asked for): Start observing ends on the sky view too, not on the Find list. The sky view offers the best
   // targets right now under its chart, and Find a target for the full list.
   if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
+  else if (d === 'lookplan') { const n = planNext(); state.target = n ? n.key : null; save(); showTab('push'); }   // Build 298: no telescope: straight to the plan's next target
   else if (d === 'plan' || d === 'highlights') showTab('plan');
   else if (d === 'game' || d === 'play') showTab('game');
   else if (d === 'planrace') {

@@ -26,12 +26,15 @@ export function buildTokenIndex(objects) {
 /** Visual limits by type for a given aperture (mm), suburban-ish skies. Conservative so targets are findable. */
 function magLimitFor(t, aperture) {
   const k = aperture >= 190 ? 0.7 : 0;
-  return { GX: 10.0, PN: 11.0, GC: 9.5, OC: 8.5, NB: 9.0, CN: 9.0, DS: 7.5, PL: 99 }[t] + k;
+  const v = { GX: 10.0, PN: 11.0, GC: 9.5, OC: 8.5, NB: 9.0, CN: 9.0, DS: 7.5, PL: 99 }[t];
+  return v == null ? null : v + k;   // Build 298: unknown types gave NaN, which `?? 9` doesn't catch and broke the sort
 }
 /** Seen in a small scope with the Sun up (user, Nov 13): the Moon, Venus, Jupiter, Saturn, and Mars when it's bright. */
 export const DAYLIGHT = ['Moon', 'Venus', 'Jupiter', 'Saturn', 'Mars'];
-export function isCandidate(o, { aperture = 150, sunAlt = -18, maxAlt = 80 }) {
+export function isCandidate(o, { aperture = 150, sunAlt = -18, maxAlt = 80, eye = false }) {
   if (o.alt == null || o.alt < 25 || o.alt > maxAlt) return false;
+  // Build 298: a race with the phone held up (no telescope): planets, the Moon, bright named stars, eye-visible clusters
+  if (eye) { if (o.key.startsWith('ds:') || o.key.startsWith('as:')) return false; if (o.planet || o.id === 'Moon') return true; if (o.key.startsWith('st:')) return o.mag != null && o.mag <= 2.5 && !!(o.name || o.label); return o.mag != null && o.mag <= 4.5 && !(o.maj > 180); }
   if (o.key.startsWith('st:') || o.key.startsWith('as:') || o.id === 'Moon') return false;
   const dso = o.key.startsWith('dso:'), ds = o.key.startsWith('ds:');
   if (!(o.planet || ds || dso)) return false;
@@ -60,12 +63,12 @@ const typeOf = (o) => (o.planet ? 'PL' : o.key.startsWith('ds:') ? 'DS' : o.t);
 /** Pick n targets: best show-pieces, at most 3 of a type (2 doubles/planets), spread ≥ 6° apart. Deterministic. */
 export function pickTargets(objects, opts = {}) {
   const n = opts.n ?? 10, aperture = opts.aperture ?? 150;
-  const cands = objects.filter((o) => isCandidate(o, opts)).map((o) => ({ o, s: showScore(o, aperture) }))
+  const cands = objects.filter((o) => isCandidate(o, opts)).map((o) => ({ o, s: showScore(o, aperture) + (opts.eye && o.key.startsWith('st:') ? 2 - o.mag : 0) }))   // phone race: brighter stars first
     .sort((a, b) => b.s - a.s || (tokenFor(a.o) < tokenFor(b.o) ? -1 : 1));
   for (const minSep of [6, 3, 1]) {
     const out = [], count = {};
     for (const { o } of cands) {
-      const t = typeOf(o), cap = t === 'DS' || t === 'PL' ? 2 : 3;
+      const t = typeOf(o), cap = opts.eye && o.key.startsWith('st:') ? 5 : t === 'DS' || t === 'PL' ? 2 : 3;   // phone race: bright stars make up most of it
       if ((count[t] || 0) >= cap) continue;
       if (out.some((p) => sepDeg(p.alt, p.az, o.alt, o.az) < minSep)) continue;
       out.push(o); count[t] = (count[t] || 0) + 1; if (out.length === n) return out;

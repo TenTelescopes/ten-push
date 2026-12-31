@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 299 · Dec 31 — Search as people type it; phone-only plans, races and the sky view
+
+- Asked for: "please keep testing usability too".
+- Search (`filtered`, `searchQuery`, `SEARCH_ALIAS`, `searchNearest`, `searchMissText`): leading "the" dropped, punctuation ignored, everyday names ("seven sisters", "north star", "dog star", "beetlejuice", "saturn rings", "shooting stars", "star cluster"), type words (galaxy, nebula, cluster) match every object of that type, all-words fallback ("owl cluster" finds Owl (E.T.) Cluster), and a "Did you mean M31 Andromeda Galaxy?" button for spellings one or two letters off ("andromdea", "pleiadies", "whirpool"). ISS/satellite and comet searches explain why nothing shows.
+- No telescope (`state.handheld`):
+  - "Start observing" on a plan, and "Observe your plan" on the start screen, go straight to the plan's first target (new `launch('lookplan')`), instead of a screen saying alignment needs a telescope.
+  - Sky view: no eyepiece thumbnail or "In the eyepiece" section; main button "I'm pointing at it" (it still syncs: the compass correction); toast "Found Saturn! The arrows are corrected…"; status pill "Compass guide" with a plain explanation; object blurbs start "Through a telescope:".
+  - Quick race works: `renderLobby` no longer requires alignment; `pickTargets`/`isCandidate` take `eye: true` (planets, the Moon, named stars to mag 2.5, clusters/galaxies to mag 4.5, up to 5 stars, brighter first); `newGame` filters with `eyeVisible`.
+  - Start tile fallback (daylight) lists the Moon, Pleiades, Big Dipper and Orion's Belt.
+- game.js bug: `magLimitFor` returned NaN for types not in its table, and `NaN ?? 9` stays NaN, so scores were NaN and the target sort fell back to alphabetical order. Now returns null.
+
 ## Build 298 · Dec 31 — Highlights checked from where the user is
 
 - Asked for: relevant highlights worldwide without writing a feed per region ("yes" to the visibility check).
