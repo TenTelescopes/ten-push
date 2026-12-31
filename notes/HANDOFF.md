@@ -723,6 +723,11 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 303 · Dec 31 — Camera star finder never counted as open (since Build 268)
+
+- Found on the Android emulator: the camera started (status-bar camera light on) but the screen stayed on "Start the camera". Cause in `camera.js` `NativeSkyCamera.open()`: Build 268 added a comment at the end of the `open` call's line, and `this.opened = true; this.alive = true;` ended up inside that comment. So `skyCam.on` stayed false, the live loop never ran and the camera page never moved on. This hit the iPhone app too, from Build 268 (Dec 21) until now: the camera star finder could not be used. Fixed by putting them on their own line. A scan of docs/js for other statements inside // comments found none.
+- Camera star finder with no telescope: "where the phone is pointing", no "Line up the camera, telescope and red-dot finder" card, More-list text "Works out where the phone's camera is pointing". Web note now says "the app sets it for the sky" (iPhone and Android).
+
 ## Build 302 · Dec 31 — Android camera star finder with manual exposure (Camera2)
 
 - Asked for: frames of about 1/8 s on as many Android phones as possible ("OK, let's implement").

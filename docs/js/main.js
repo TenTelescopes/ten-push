@@ -5360,7 +5360,7 @@ function renderMore() {
     ${item('help', 'How this app works', 'What it does, a first night, and astronomy terms explained')}
     <h3>Each night</h3>
     ${item('align', 'Star alignment', state.mode === 'compass' ? 'Compass mode: no alignment needed' : alignedNow() ? `Aligned on ${align.obs.map((o) => esc(o.label)).join(' and ')} · ${syncAgo()}` : 'Not aligned yet. Two minutes, and the app shows you which stars')}
-    ${item('camera', 'Camera star finder', state.mounting === 'camera' ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
+    ${item('camera', 'Camera star finder', state.mounting === 'camera' && !state.handheld ? (profile().camBore ? 'Finds where the telescope points from the stars · lined up with the eyepiece' : 'Finds where the telescope points from the stars, with no star to centre') : 'Works out where the phone’s camera is pointing from the stars')}
     ${state.handheld ? '' : item('eyecam', 'Eyepiece camera', eyecamPlug() ? 'Photos through the eyepiece: choose the lens, set the focus, then take the shot' : 'Photos through the eyepiece (in the iPhone app, or Chrome on Android)')}
     ${item('sky', 'Sky darkness check', skyQ() ? `${esc(skyCheckName())} · ${shortDate(state.skyq.when)}` : mapSky() ? `Map estimate: ${esc(skyGuessName())}. A 30-second check makes it exact` : '30 seconds: tunes the visibility ratings to your sky')}
     <h3>Now and then</h3>
@@ -7255,7 +7255,7 @@ function renderCamera() {
   }
   el.innerHTML = `${BACK}
     <h2>Camera star finder</h2>
-    <p class="muted">The camera photographs the sky and the app recognises the stars, so it knows where the telescope points without you finding or centring anything.${nativeCam() ? '' : ' <span class="small">In a web browser the phone chooses the exposure; the iPhone app sets it for the sky.</span>'}</p>
+    <p class="muted">The camera photographs the sky and the app recognises the stars, so it knows where ${state.handheld ? 'the phone is pointing' : 'the telescope points'} without you finding or centring anything.${nativeCam() ? '' : ' <span class="small">In a web browser the phone chooses the exposure; the app sets it for the sky.</span>'}</p>
     ${along ? '' : `<div class="card"><b class="chead">The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
     ${wizardHTML(along)}
     ${on ? `<div class="camstage">${skyCam.isNative ? '<canvas id="cam-v"></canvas>' : '<video id="cam-v" playsinline muted autoplay></video>'}<canvas id="cam-ov"></canvas></div>
@@ -7611,7 +7611,7 @@ function wizardFix(r, refR) {
   return a;
 }
 function wizardHTML(along) {
-  if (!along) return '';
+  if (!along || state.handheld) return '';   // Build 303: no telescope or finder to line up
   const W = camWiz, cal = profile().camBore, fin = profile().finder;
   if (!W) return `<div class="card"><b>${cal ? 'Camera, telescope and finder' : 'Line up the camera, telescope and red-dot finder'}</b>
     <p class="muted small" style="margin:4px 0 8px">${cal ? `Lined up${fin ? `, finder set on ${esc(fin.star)} ${new Date(fin.t).toLocaleDateString()}` : ''}. Do it again if the phone or finder was moved.` : 'Once per setup, about two minutes: one bright star makes all three point at the same place, and aligns the pointing at the same time.'}</p>
