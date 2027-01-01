@@ -6148,7 +6148,7 @@ function renderBeginner() {
         <p><b>Focus:</b> turn the focus knob slowly one way. If it gets blurrier, turn it the other way, until the edges look sharp.${day ? ' Focusing on something far away now means stars will be almost in focus tonight too.' : ''}</p>
         <p><b>Centre:</b> nudge the telescope until ${what} sits right in the middle.${flip} This is the hardest part: take your time.`,
         `<div class="ra-pair">${viewSVG(kind, 'ep', true, 'First: blurry, to one side', refr, true)}${viewSVG(kind, 'ep', false, 'Then: sharp, in the middle', refr)}</div>`],
-      [`Turn the finder on`, `Turn the knob in the middle until it clicks on, then keep turning for a brighter dot. Now don't move the telescope: from here on, only the finder's knobs move. Look through the finder's little window with both eyes open.`,
+      [`Turn the finder on`, `Turn the knob in the middle until it clicks on, then keep turning for a brighter dot. Now don't move the telescope: from here on, only the finder's knobs move. Look through the finder's little window with both eyes open.</p><p class="bgtip"><b>Can't see the red dot?</b> Do the chicken dance. Picture the finder's little tube carrying on straight back past the end of the telescope, and put your eye inside that imaginary tube. Bob your head slowly up, down and side to side, like a chicken, until the dot pops into view. Keep both eyes open.`,   // Build 308: Bryan's chicken dance, the trick Ten Telescopes teaches at events
         `${finderSVG(['mid'], [['mid', 'On, and brighter', 'turn until it clicks']])}<p class="muted small ra-note">${cap}</p>`],
       [`Turn the finder's knobs`, `One knob moves the red dot left and right (on the Skyward finder, the one at the front). The other moves it up and down (at the back, underneath). Turn them until the red dot sits right on ${what}.`,
         `${finderSVG(['front', 'rear'], [['front', '↔\uFE0E left / right', 'front knob'], ['rear', '↕\uFE0E up / down', 'back, underneath']])}${viewSVG(kind, 'rdf', true, 'Move the red dot onto it').replace('class="ra ra-view"', 'class="ra ra-view solo"')}`],
@@ -6170,7 +6170,7 @@ function renderBeginner() {
       <ol class="bgsteps-list">
         ${sec ? '' : `<li>${state.bgNoScope ? 'Put in the eyepiece with the <b>biggest number</b> on it (on a Skyward, the 23 mm).' : `Put the <b>${esc(ep.e.name)}</b> eyepiece in.`} The biggest number gives the widest view, which makes things easiest to find.</li>`}
         <li>Switch on the <b>red-dot finder</b>: the little window on top of the tube. Turn the brightness low.</li>
-        <li>Stand behind it and look through the little window with <b>both eyes open</b>. You'll see a red dot floating on the sky.</li>
+        <li>Stand behind it and look through the little window with <b>both eyes open</b>. You'll see a red dot floating on the sky. No dot? Do the chicken dance: picture the finder's tube carrying on back past the telescope, put your eye in that imaginary tube, and bob your head slowly until the dot pops up.</li>
         <li>Push the telescope gently until the red dot sits right on ${bgName(t)}.</li>
         <li>Now look in the eyepiece. You should see a bright blob. Blurry is fine for now.</li>
       </ol>

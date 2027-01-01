@@ -723,6 +723,14 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 308 · Jan 1 — the chicken dance
+
+- Red-dot finder lesson, step 4 (Turn the finder on): a tip box, Bryan's trick from events: "Can't see the red dot? Do
+  the chicken dance. Picture the finder's little tube carrying on straight back past the end of the telescope, and put
+  your eye inside that imaginary tube. Bob your head slowly up, down and side to side, like a chicken, until the dot
+  pops into view. Keep both eyes open." A short version is in the "Point the telescope at…" steps too.
+- Beginner wording rewrite: four sample screens shown to Bryan in chat (Jan 1); waiting for his OK on the voice.
+
 ## Build 307 · Jan 1 — eyepiece card names the eyepiece, show mode QR code
 
 - The in-the-eyepiece card (it already existed once aligned: chime, buzz, green card) now reads "✓ In your 25 mm view"
