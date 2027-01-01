@@ -192,7 +192,8 @@ const ICON = {
 const L_ARR = '◀︎', R_ARR = '▶︎', WARN = '⚠︎';   // forced to text style
 const isMessier = (o) => !!(o.cats && o.cats.some((c) => /^M\d/.test(c)));
 /** "Galaxy", "Double star", "Moon" — the kind of thing, in plain words. */
-const kindLabel = (o) => { const n = state.handheld && o.key.startsWith('st:') ? null : doubleNature(o); return n ? (NATURE_LABEL[n] || 'Double star') : o.id === 'Moon' ? 'Moon' : o.key.startsWith('st:') ? 'Star' : typeLabel(o.t); };
+// Build 306 (audit): lists say "Double star" or "Multiple star"; whether it is a true, likely or optical pair is on the object card (NATURE_NOTE).
+const kindLabel = (o) => { const n = state.handheld && o.key.startsWith('st:') ? null : doubleNature(o); return n ? (/m$/.test(n) ? 'Multiple star' : 'Double star') : o.id === 'Moon' ? 'Moon' : o.key.startsWith('st:') ? 'Star' : typeLabel(o.t); };
 const sizeText = (o) => (o.maj ? (o.maj >= 60 ? `${(o.maj / 60).toFixed(1)}°` : `${o.maj.toFixed(o.maj < 3 ? 1 : 0)}′`) : (o.sep ? `${o.sep}″ apart` : ''));
 /** For doubles in lists that don't otherwise say what a thing is: " Binary star", " Optical double"… */
 const kindTag = (o) => (doubleNature(o) ? ` <span class="cname">${esc(kindLabel(o))}</span>` : '');
@@ -430,6 +431,23 @@ document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.clas
 const BACK = '<button class="back" data-back>‹ Back</button>';
 function bindBack(el) { const b = $('[data-back]', el); if (!b) return; if (flow && flow.i >= 0 && flow.i < flow.steps.length) { b.remove(); return; } b.onclick = () => showTab(backTo); }
 const dlg = () => $('#dlg'), dlgCard = () => $('#dlg-card');
+/**
+ * Build 307 (audit: the Android back button closed the app). The Android app's Back button calls this first; it closes
+ * the topmost thing that is open, or goes back one screen, and answers false only when there is nowhere left to go
+ * (the start screen's first page), when the app steps aside like the Home button.
+ */
+window.tpBack = () => {
+  const shown = (el) => !!el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+  const closeBtn = (el) => [...el.querySelectorAll('button')].find((b) => b.offsetParent && (/close|back/i.test(b.getAttribute('aria-label') || '') || /^(✕|×|Close|Cancel|‹ Back|‹)$/.test(b.textContent.trim())));
+  if ($('#shadepop')) { $('#shadepop').remove(); return true; }
+  if ($('#showmode')) { closeShow(); return true; }
+  for (const id of ['#epzoom', '#dlg', '#sheet']) { const el = $(id); if (shown(el)) { const b = closeBtn(el); if (b) b.click(); else if (id === '#dlg') closeDlg(); else if (id === '#sheet') closeSheet(); else el.remove(); return true; } }
+  if (document.documentElement.classList.contains('wt-open')) { closeWhatsThis(); return true; }
+  const gate = $('#gate');
+  if (shown(gate)) { const b = [...gate.querySelectorAll('button')].find((x) => x.offsetParent && /^‹/.test(x.textContent.trim())); if (b) { b.click(); return true; } return false; }
+  if (PARENT[tab]) { showTab(backTo && backTo !== tab ? backTo : PARENT[tab]); return true; }
+  showStart(); return true;
+};
 function closeDlg() { const c = dlgCard(); dlg().classList.add('hidden'); c.innerHTML = ''; c.classList.remove('hdcard'); c.onpointerdown = c.onpointerup = null; dlg().onclick = null; document.documentElement.classList.remove('dlg-open'); }
 /**
  * A button that acts on the finger lifting, not on iOS's "click", which it withholds whenever it suspects the touch
@@ -548,7 +566,8 @@ function askLocation(dest) {
 // state.plans = the other plans, kept automatically (newest first). Nothing is ever thrown away unless the user deletes it.
 const plansList = () => state.plans || (state.plans = []);
 const newPlanObj = () => ({ id: 'p' + Date.now().toString(36), start: null, hours: state.plan ? state.plan.hours || 2 : 2, items: [], done: {}, notes: '', placeName: null });
-const planWhere = (P) => (P.site && P.site.name) || P.placeName || placeLabel() || (/^default/.test(state.site.source || '') ? '' : coordText(state.site.lat, state.site.lon));
+// Build 306 (audit): with no saved place, a plan is named after the nearest town ("near Guelph, ON"), not coordinates.
+const planWhere = (P) => (P.site && P.site.name) || P.placeName || placeLabel() || (/^default/.test(state.site.source || '') ? '' : (townsLoaded() && nearestName(state.site.lat, state.site.lon)) || coordText(state.site.lat, state.site.lon));
 const planTitle = (P) => (P.nameSet && P.name ? P.name : planAutoName(new Date(P.start || Date.now()), planWhere(P)));
 const planWorthKeeping = (P) => !!P && (P.items.length > 0 || !!(P.notes || '').trim());
 function stashPlan() {
@@ -587,7 +606,7 @@ function markDone(key, v) { if (!state.plan) return; state.plan.done = state.pla
 function planBar(o) {
   const P = planList(), i = P.findIndex((x) => x.key === o.key); if (i < 0) return '';
   const it = P[i], nxt = P[i + 1] && objByKey(P[i + 1].key);
-  return `<div class="planbar">${it.sync && planAligning(it) ? `<b>Alignment star ${it.align} of 2.</b> Centre ${esc(o.label)} in your lowest-power eyepiece, tap <b>It’s centred — align</b>, then the arrow. ` : it.sync ? `<b>Sync star.</b> Centre ${esc(o.label)}, tap <b>It’s centred — sync</b>, then the arrow. ` : ''}Plan ${i + 1} of ${P.length}${nxt ? ` · next: <b>${esc(nxt.label)}</b>` : ' · last one'}</div>`;
+  return `<div class="planbar">${it.sync && planAligning(it) ? `<b>Alignment star ${it.align} of 2.</b> Centre ${esc(o.label)} in your lowest-power eyepiece, tap its name below when it’s centred, then the arrow. ` : it.sync ? `<b>Sync star.</b> Centre ${esc(o.label)}, tap <b>It’s centred — sync</b>, then the arrow. ` : ''}Plan ${i + 1} of ${P.length}${nxt ? ` · next: <b>${esc(nxt.label)}</b>` : ' · last one'}</div>`;
 }
 function dayLabel(d) {
   const now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -872,7 +891,10 @@ function fillEvents() {
     save(); renderPlan(); fillPlanSuggestions();
   });
 }
-function renderPlan() { return withPlanSite(renderPlanHere); }
+function renderPlan() {
+  if (!townsLoaded()) loadTowns().then((T) => { if (T && tab === 'plan') renderPlan(); });   // Build 306: town names for plan titles (loaded once, on first visit)
+  return withPlanSite(renderPlanHere);
+}
 function renderPlanHere() {
   const el = $('#tab-plan'), P = planState();
   { const pn = sky.nightAt(new Date(P.start)), over = pn.rise ? Date.now() > pn.rise.getTime() : new Date(P.start).getTime() + P.hours * 3600000 < Date.now() - 2 * 3600000;
@@ -936,7 +958,7 @@ function renderPlanHere() {
       <div class="phead"><div class="grow"><div class="plabel">Your plan</div><h3 id="pl-name">${esc(planTitle(P))}</h3>
         <div class="pcount">${T.length} target${T.length === 1 ? '' : 's'}${nAlign ? ` + ${nAlign} alignment star${nAlign === 1 ? '' : 's'}` : ''}${nSync ? ` + ${nSync} sync star${nSync === 1 ? '' : 's'}` : ''}${nDone ? ` · <b>${nDone} done</b>` : ''} · ${hm(start)} – ${hm(end)}</div></div>
         <button id="pl-rename" class="mini">Rename</button></div>
-      <button id="pl-go" class="primary big">${nDone && nDone < T.length ? 'Carry on observing' : 'Start observing'}</button>
+      <button id="pl-go" class="primary big">${nDone && nDone < T.length ? 'Carry on observing' : (sensors && sensors.fresh() && alignedNow()) || state.handheld ? 'Start observing' : 'Set up and observe'}</button>
       ${openStar ? `<div class="planbar popen" id="pl-open"><span>Start with ${openStar.a ? `two alignment stars: <b>★ ${esc(openStar.a.o.label)}</b>, then <b>★ ${esc(openStar.b.o.label)}</b>` : `an alignment star: <b>★ ${esc(openStar.b.o.label)}</b>`}, ${openStar.b.dist.toFixed(0)}° from ${esc((objByKey(P.items[0].key) || {}).label || 'your first target')}. Lining up on them first makes the arrows accurate from the start.</span><button id="pl-openadd" class="mini primary">Add ${openStar.a ? 'them' : 'it'}</button></div>` : ''}
       <div class="sech plsech"><span class="muted small">In this order</span><button id="pl-reorder" class="mini">${planReorder ? 'Done' : 'Edit'}</button></div>
       <ul class="list" id="pl-list">${P.items.map((it, i) => planItemHTML(it, i)).join('')}</ul>
@@ -1266,7 +1288,7 @@ function renderFind() {
   refreshSky(true);
   const el = $('#tab-find');
   el.innerHTML = `${readinessHTML()}${picksHTML()}
-    <input id="q" type="search" placeholder="Search: M13, Ring, Andromeda, Albireo…" value="${esc(findQ)}" autocomplete="off" autocorrect="off" spellcheck="false">
+    <input id="q" type="search" aria-label="Search targets" placeholder="Search: M13, Ring, Andromeda, Albireo…" value="${esc(findQ)}" autocomplete="off" autocorrect="off" spellcheck="false">
     <div class="chiplab">Show</div>
     <div class="chips">${CATS.map(([k, l]) => `<button data-cat="${k}" class="${state.catFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="chiplab">Sort and filter</div>
@@ -1309,7 +1331,7 @@ function searchMissText(raw) {
   const q = searchQuery(raw);
   if (/^(iss|space station|international space station|satellites?|starlink)$/.test(q)) return 'Satellites like the Space Station cross the sky in a few minutes, too fast to push a telescope after, so they are not in this app.';
   if (/^comets?$/.test(q)) return 'No comet is bright enough to show this week. When one is, it appears here and in the week\'s highlights.';
-  const n = searchNearest(q); if (n) return `Nothing matches that. Did you mean <button class="linkbtn" data-didmean="${esc(n.label)}">${esc(n.name && n.name !== n.label ? `${n.label} ${n.name}` : n.label)}</button>?`;
+  const n = searchNearest(q); if (n) return `Nothing matches that. Did you mean <button class="linkbtn" data-didmean="${esc(n.label)}">${esc(n.name && n.name !== n.label ? `${n.label} ${n.name}` : n.label)}?</button>`;
   return 'Nothing matches that search. Try a name (Andromeda, Ring, Albireo) or a number (M13, NGC 7000, Caldwell 14).';
 }
 function filtered() {
@@ -1510,7 +1532,7 @@ function renderPush() {
   const bar = $('#p-actions');
   const mainBar = () => {
     const seen = seenSet().has(o.key);
-    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: centred, sync"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">${state.handheld ? 'I’m pointing at it' : `It’s centred — ${planAligning(planList().find((x) => x.key === o.key && x.sync)) ? 'align' : 'sync'}`}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
+    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: tap when it is centred, to correct the arrows"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">${state.handheld ? 'I’m pointing at it' : 'Tap when it’s centred'}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
     $('#b-sync').onclick = () => {
       if (planAligning(planList().find((x) => x.key === o.key && x.sync))) {   // Build 199: the plan's opening stars align
         addAlignStar(o, false, { stay: true });   // a doubtful star opens the Align screen with its warning, as everywhere
@@ -1527,7 +1549,7 @@ function renderPush() {
   // the next step straight away instead of leaving a child at a bare toast.
   const foundBar = () => {
     const seen = seenSet().has(o.key);
-    bar.innerHTML = `<button id="f-what">What is it?</button><button id="f-another" class="primary">Find another</button>${loggable && !seen ? '<button id="f-log">Log ✓</button>' : ''}<button class="ibtn" id="f-x" aria-label="Back">✕</button>`;
+    bar.innerHTML = `<button id="f-what">What is it?</button><button id="f-another" class="primary wide">Find another</button>${loggable && !seen ? '<button id="f-log">Log ✓</button>' : ''}<button class="ibtn" id="f-x" aria-label="Back">✕</button>`;
     $('#f-what').onclick = () => openObject(o.key);
     $('#f-another').onclick = () => {
       if (planList().some((x) => x.key === o.key)) return step(1);
@@ -1564,8 +1586,11 @@ function openShow() {
     if (!o) { el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">Show mode</p><h1>Pick a target</h1><p class="sm-text">Choose something to look at, and its name and story show here in big letters.</p></div>`; }
     else {
       const name = o.name || o.label, sub = [o.name && o.label !== name ? o.label : null, kindLabel(o)].filter(Boolean).join(' · ');
-      el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">${state.handheld ? 'Up there now' : 'In the telescope now'}</p><h1>${esc(name)}</h1>${sub ? `<p class="sm-sub">${esc(sub)}</p>` : ''}<p class="sm-text">${esc(blurbFor(o) || describe(o, rateNow(o) || { level: 1 }))}</p><p class="sm-more" aria-live="polite"></p><button id="sm-more" class="primary">Tell me more</button></div>`;
+      el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">${state.handheld ? 'Up there now' : 'In the telescope now'}</p><h1>${esc(name)}</h1>${sub ? `<p class="sm-sub">${esc(sub)}</p>` : ''}<p class="sm-text">${esc(blurbFor(o) || describe(o, rateNow(o) || { level: 1 }))}</p><p class="sm-more" aria-live="polite"></p><div class="sm-btns"><button id="sm-prev" aria-label="Previous target">‹ Back</button><button id="sm-more" class="primary">Tell me more</button><button id="sm-next" aria-label="Next target">Next ›</button></div></div>`;
       $('#sm-more', el).onclick = () => showMore(o, el);
+      // Build 306 (audit): the host moves along the list without leaving show mode; the words follow the new target.
+      const go = (id) => () => { if (!$(id) && pushBar) pushBar(); const b = $(id); if (b) b.click(); };
+      $('#sm-prev', el).onclick = go('#b-prev'); $('#sm-next', el).onclick = go('#b-next');
     }
     $('.sm-x', el).onclick = closeShow;
   };
@@ -1617,7 +1642,7 @@ function onTargetHTML(o, wide, U, loggable) {
   if (wide) return `<div class="ontarget"><b>Close</b><div class="small">Within about ±${fmt.am(U)} — more than this eyepiece shows. Sweep gently around, or drop to a lower power. Sync on a nearby bright star to tighten it up.</div></div>`;
   const last = lastEntry(state.log, o.key), recent = last && last.seen === 'yes' && Date.now() - last.t < 6 * 3600000;
   const see = epPreviewable(o) ? ` <button class="linkish" data-epv="${esc(o.key)}" data-ep="${state.ep}" data-from="ontarget">See what it looks like</button>` : '';   // Build 290
-  if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Centre it, then tap <b>It’s centred — sync</b>.</div></div>`;
+  if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Centre it, then tap <b>${esc(o.label)}</b> below: that corrects the arrows.</div></div>`;
   if (recent) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
   return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look${see}${lookFor(o)}
     <div class="seenrow"><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
@@ -2079,6 +2104,11 @@ function drawReticle(cur, tgt, o, opt = {}) {
   const starLim = view >= 30 ? 1.0 : view >= 15 ? 1.8 : view >= 7 ? 2.8 : view >= 3 ? 4.5 : 9;        // label named stars to this magnitude
   const label = (txt, x, y, px, weight, fill) => { c.font = f(px, weight); const w = c.measureText(txt).width, h = px * FS; if (!free(x - 2, y - h, w + 4, h + 6)) return; c.fillStyle = fill; c.fillText(txt, x, y); };
   c.textAlign = 'left';
+  // Build 306 (audit): the target's ring and name claim their space first, so a neighbour's label (Neptune beside
+  // Saturn) never lands on them.
+  { const tq0 = !opt.noTarget && tgt ? proj(tgt) : null; if (tq0 && tq0.r <= view) { c.font = f(40, 'bold'); const w0 = c.measureText(o.label).width, sz0 = o.maj ? Math.max(10, (o.maj / 60) * s / 2) : 12;
+    boxes.push([tq0.x - sz0 - 24, tq0.y - sz0 - 24, 2 * sz0 + 48, 2 * sz0 + 48], [tq0.x + sz0 + 20, tq0.y - 36, w0 + 12, 56], [tq0.x - sz0 - 32 - w0, tq0.y - 36, w0 + 12, 56]); }
+    if (!opt.canvas && document.getElementById('epthumb')) { const k = c.canvas.clientWidth ? c.canvas.width / c.canvas.clientWidth : 1; boxes.push([cx - 50 * k, H - 162 * k, 100 * k, 104 * k]); } }
   const todo = [];
   for (const n of sky.objects) {
     if (n === o || n.alt == null || n.alt < -2 || Math.abs(n.alt - centre.alt) > view * 1.2) continue;
@@ -2241,7 +2271,16 @@ function drawReticle(cur, tgt, o, opt = {}) {
   } else { const a = Math.atan2(cy - y, x - cx); c.save(); c.translate(x, y); c.rotate(-a); c.beginPath(); c.moveTo(0, 0); c.lineTo(-34, -19); c.lineTo(-34, 19); c.closePath(); c.fill(); c.restore(); }
   c.font = f(40, 'bold'); c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(0,0,0,0.85)';
   const lab = (t, lx, ly) => { c.strokeText(t, lx, ly); c.fillText(t, lx, ly); };
-  if (inside) { c.textAlign = 'left'; lab(o.label, Math.min(x + sz + 26, W - c.measureText(o.label).width - 8), y + 10); }
+  if (inside) {
+    // Build 306 (audit): keep the name clear of the eyepiece picture that sits over the bottom middle of the chart.
+    const lw = c.measureText(o.label).width, cvEl = c.canvas, k = cvEl && cvEl.clientWidth ? cvEl.width / cvEl.clientWidth : 1;
+    const thumb = document.getElementById('epthumb') ? { x0: cx - 50 * k, x1: cx + 50 * k, y0: H - (58 + 104) * k, y1: H - 58 * k } : null;
+    const hits = (lx, ly) => thumb && lx < thumb.x1 && lx + lw > thumb.x0 && ly - 40 < thumb.y1 && ly + 8 > thumb.y0;
+    let lx = Math.min(x + sz + 26, W - lw - 8), ly = y + 10; c.textAlign = 'left';
+    if (hits(lx, ly)) { lx = Math.max(8, x - sz - 26 - lw); }
+    if (hits(lx, ly)) { lx = Math.min(Math.max(8, x - lw / 2), W - lw - 8); ly = y - sz - 30; }
+    lab(o.label, lx, ly);
+  }
   else { c.textAlign = 'center'; const hw = c.measureText(o.label).width / 2 + 8; lab(o.label, Math.min(W - hw, Math.max(hw, x)), y > cy ? y - 34 : y + 54); }
   c.textAlign = 'left';
 }
@@ -3092,7 +3131,7 @@ function renderLobby(el) {
       <div class="gamehead"><h3>Race your plan</h3><span class="gamebadge">solo or with friends</span></div>
       <p class="gamepitch">Your own list for tonight, against the stopwatch.</p>
       ${nPlan >= 2 ? `<p class="gamestat">The <b>${nPlan}</b> targets in your plan, in its order: ${esc(planObjs.slice(0, 3).map((o) => o.label).join(', '))}${nPlan > 3 ? ` and ${nPlan - 3} more` : ''}.</p>
-      <div class="btnrow"><button id="g-plan" class="primary big" ${aligned ? '' : 'disabled'}>Race your plan</button></div>`
+      <div class="btnrow"><button id="g-plan" class="primary big">Race your plan</button></div>`
       : `<p class="small">${nPlan ? 'Your plan has one target so far.' : 'You have no plan yet.'} A plan with two or more targets can be raced here.</p>
       <div class="btnrow"><button id="g-toplan" class="primary big">${nPlan ? 'Open your plan' : 'Make a plan'}</button></div>`}
     </div>
@@ -3104,7 +3143,7 @@ function renderLobby(el) {
       <div class="chiplab">How you find them <span class="muted">(Race your plan uses this too)</span></div>
       <div class="seg" id="g-style">${Object.entries(STYLES).map(([k, v]) => `<button data-style="${k}" class="${k === sel ? 'on' : ''}">${v.name}</button>`).join('')}</div>
       <p class="muted small" id="g-styledesc">${esc(STYLES[sel].desc)}</p>
-      <div class="btnrow"><button id="g-new" class="primary big" ${aligned ? '' : 'disabled'}>New race</button></div>
+      <div class="btnrow"><button id="g-new" class="primary big">New race</button></div>
       <div class="btnrow"><button id="g-scan">Join a friend's race</button><button id="g-paste" class="mini">Paste a code</button></div>
       <details class="more"><summary>Leaderboard and your name</summary>
         <label class="field"><span>Your name on the leaderboard</span><input id="g-name" value="${esc(state.player || '')}" placeholder="e.g. Alex" maxlength="24"></label>
@@ -3117,25 +3156,29 @@ function renderLobby(el) {
       ${MC.html}
       <p class="gamestat"><b>${MC.nCan}</b> of the 110 ${dark ? 'can still be caught tonight' : 'will be in reach tonight'} from here${mine ? `, and you have found <b>${nFound}</b>` : ''}.</p>
       ${best ? `<p class="muted small">Your best night: ${best.found} of ${best.possible} possible, ${shortDate(best.when)}.</p>` : ''}
-      <div class="btnrow"><button id="mm-go" class="primary big" ${aligned ? '' : 'disabled'}>${mine && !mine.over ? 'Carry on' : mine ? 'Start again tonight' : 'Start the marathon'}</button></div>
+      <div class="btnrow"><button id="mm-go" class="primary big">${mine && !mine.over ? 'Carry on' : mine ? 'Start again tonight' : 'Start the marathon'}</button></div>
       <p class="muted small">No clock, one point each. The app picks the order: whatever is about to set comes first, then the shortest hop.</p>
       <label class="row"><span>Sync stars before long hops <span class="muted small">(a bright star to centre first, so the arrows land closer)</span></span><input type="checkbox" id="mm-sync" ${state.marSync !== false ? 'checked' : ''}></label>
     </div>`;
   // Build 145 (asked for): the order is Race your plan, then the quick race, then the Messier Marathon.
-  if ($('#g-plan')) $('#g-plan').onclick = racePlan;
   if ($('#g-toplan')) $('#g-toplan').onclick = () => showTab('plan');
   // Build 239 (App Store 1.2): names and site names that go on the public leaderboard are filtered.
   $('#g-name').onchange = (e) => { const v = e.target.value.trim(); if (offensive(v)) { e.target.value = state.player || ''; return toast('Please choose a different name: that one can\'t go on the public leaderboard.', 4000); } state.player = v; save(); };
   $('#g-site').onchange = (e) => { const v = e.target.value.trim(); if (offensive(v)) { e.target.value = state.siteName || ''; return toast('Please choose a different site name.', 3500); } state.siteName = v; save(); };
   el.querySelectorAll('[data-style]').forEach((b) => b.onclick = () => { state.gameStyle = b.dataset.style; save(); el.querySelectorAll('[data-style]').forEach((x) => x.classList.toggle('on', x === b)); $('#g-styledesc').textContent = STYLES[state.gameStyle].desc; });
   // Align from here runs as a one-step flow, so finishing the alignment comes straight back to this page.
-  if ($('#g-align')) $('#g-align').onclick = () => { flow = { steps: ['align'], i: -1, dest: 'play', started: false }; flowNext(); };
+  const alignFirst = () => { flow = { steps: ['align'], i: -1, dest: 'play', started: false }; flowNext(); };
+  if ($('#g-align')) $('#g-align').onclick = alignFirst;
+  // Build 306 (audit): the race and marathon buttons are never greyed out with no reason. Not aligned yet, a tap starts
+  // the two-minute alignment and comes back here; the games start from a second tap.
+  const needAlign = (go) => () => { if (!aligned) { toast('Align first: two minutes, then you come back here to start.', 5000); return alignFirst(); } go(); };
   $('#mm-sync').onchange = (e) => { state.marSync = e.target.checked; save(); };
-  $('#mm-go').onclick = () => {
+  $('#mm-go').onclick = needAlign(() => {
     if (mine && mine.over && !confirmTwice('mm-go')) return;
     startMarathon(!(mine && !mine.over));
-  };
-  $('#g-new').onclick = () => newGame(state.gameStyle || 'push');
+  });
+  $('#g-new').onclick = needAlign(() => newGame(state.gameStyle || 'push'));
+  if ($('#g-plan')) $('#g-plan').onclick = needAlign(racePlan);
   $('#g-scan').onclick = async () => { const c = await scanCode(); if (c) (c.startsWith('SKYR') ? addFriendResult(c) : loadChallenge(c)); };
   $('#g-paste').onclick = async () => { const c = await askText('Paste a Ten Push race code', '', { max: 4000, ok: 'Join' }); if (c && c.trim()) loadChallenge(c.trim()); };
   $('#g-board').onclick = () => showBoard($('#g-boardbox'), { style: state.gameStyle || 'push' });
@@ -3216,7 +3259,7 @@ function renderMar(el) {
       <div class="infield" id="g-status"></div>
       <canvas id="g-chart" class="chart" width="800" height="800"></canvas>
       ${foot}
-      <div class="actionbar"><button id="mm-dosync" class="primary">It’s centred — sync</button><button id="mm-nosync">Skip the star</button></div>`;
+      <div class="actionbar"><button id="mm-dosync" class="primary">It’s centred: correct the arrows</button><button id="mm-nosync">Skip the star</button></div>`;
     $('#mm-dosync').onclick = () => { if (doSync(s) === false) return; mar.sync = null; mar.dw = {}; renderGame(); };
     $('#mm-nosync').onclick = () => { mar.noSync = r.key; mar.sync = null; mar.dw = {}; renderGame(); };
   } else {
@@ -4072,7 +4115,7 @@ function renderSetup() {
     ${lensView(p) ? `<label class="row"><span>Star diagonal (right-angle eyepiece adapter)<span class="muted small" style="display:block">With it the view is upright but mirror-reversed; without it, upside down.</span></span><input type="checkbox" id="s-diagonal" ${p.diagonal ? 'checked' : ''}></label>` : ''}
     <div class="focpick${lensView(p) ? ' hidden' : ''}"><div><b>Where is the focuser?</b><p class="muted small" style="margin:4px 0 0">Stand behind the telescope with the tube level, looking the way it points. Tap where the focuser sticks out. On a Skyward it is on the right.</p><p id="s-foclab" style="margin:8px 0 0"></p></div>
       <svg viewBox="0 0 160 112" role="group" aria-label="Focuser position"><circle cx="80" cy="70" r="30" class="fp-tube"/><circle cx="80" cy="70" r="20" class="fp-mirror"/><text x="80" y="74" text-anchor="middle" class="fp-t">tube</text>
-      ${FOC.map(([v, l]) => { const s = Math.sin(v * D2R), c = Math.cos(v * D2R); return `<g data-foc="${v}" class="fp-opt${(p.focuser ?? 90) === v ? ' on' : ''}" role="button" aria-label="${l}"><line x1="${(80 + 30 * s).toFixed(1)}" y1="${(70 - 30 * c).toFixed(1)}" x2="${(80 + 44 * s).toFixed(1)}" y2="${(70 - 44 * c).toFixed(1)}"/><circle cx="${(80 + 52 * s).toFixed(1)}" cy="${(70 - 52 * c).toFixed(1)}" r="11"/></g>`; }).join('')}</svg></div>
+      ${FOC.map(([v, l]) => { const s = Math.sin(v * D2R), c = Math.cos(v * D2R); return `<g data-foc="${v}" class="fp-opt${(p.focuser ?? 90) === v ? ' on' : ''}" role="button" aria-label="${l}"><line x1="${(80 + 30 * s).toFixed(1)}" y1="${(70 - 30 * c).toFixed(1)}" x2="${(80 + 44 * s).toFixed(1)}" y2="${(70 - 44 * c).toFixed(1)}"/><circle cx="${(80 + 52 * s).toFixed(1)}" cy="${(70 - 52 * c).toFixed(1)}" r="11"/><circle class="fp-hit" cx="${(80 + 52 * s).toFixed(1)}" cy="${(70 - 52 * c).toFixed(1)}" r="20"/></g>`; }).join('')}</svg></div>
     ${lensView(p) ? '' : `<label class="row"><span>Coma corrector fitted<span class="muted small" style="display:block">A lens that goes in the focuser of a fast mirror telescope and takes out the comet-shaped stars toward the edge of the view. Switched on, the eyepiece previews are drawn without that coma.</span></span><input type="checkbox" id="s-corrector" ${p.corrector ? 'checked' : ''}></label>`}
     <h3>Eyepieces</h3>
     <p class="muted small">Focal length is printed on the eyepiece. Apparent field is the maker's figure for how wide the view looks (often 50°–70°). The app works out how much sky each one shows.</p>
@@ -5609,6 +5652,12 @@ function siWayHint() {
 function siDone() {
   const then = si && si.then; clearInterval(siTimer); si = null; state.skyIntro = true; save();
   if (then === 'bg-rdf') { helpFrom = null; helpFromBg = false; bg = { step: 'rdfintro', list: bgTargets(), i: 0, at: null }; renderLaunch(); }
+  else if (then === 'phone-find') {
+    helpFrom = null;
+    const pick = tonightPicks(12).map((x) => x.o).find((o) => o.planet && o.id !== 'Moon') || tonightPicks(12).map((x) => x.o)[0];
+    pendingTarget = pick ? pick.key : null;
+    launch('explore');
+  }
   else renderHelp();
   $('#gate').scrollTop = 0;
 }
@@ -5651,7 +5700,7 @@ function renderSkyIntro() {
         <p class="helplead">When you aim, the app shows a round map of the sky around the spot the telescope points at. The cross is that spot, and the stars slide past as you push the tube. The map is much wider than the eyepiece: through the eyepiece you see only a small circle around the cross, a degree or two across.</p>`;
       h += `
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
-        <div class="btnrow"><button class="primary big" id="si-next">${si.then ? 'Next: the red-dot finder' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
+        <div class="btnrow"><button class="primary big" id="si-next">${si.then === 'bg-rdf' ? 'Next: the red-dot finder' : si.then === 'phone-find' ? 'Find a planet now' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
     }
   }
   el.innerHTML = h;
@@ -6742,7 +6791,7 @@ function renderLaunch() {
     ${state.handheld && act !== 'game' ? `<p class="muted small">Star alignment is done at the eyepiece, so Start observing needs a telescope. Without one, ${plan ? 'open the targets from the plan and hold the phone up' : 'tap Just look around'}. Looking for a telescope? ${skywardLink()}.</p>` : ''}
     ${state.handheld ? look : ''}
     <div class="path">
-      <h3 class="lq lq2">Start-up refinements</h3><div class="pnote">All optional. Tap a star to turn that step on or off (bright = on).</div>
+      <h3 class="lq lq2">Optional checks</h3><div class="pnote">Tap a star to turn that step on or off (bright = on).</div>
       ${stepRows(act)}
       <div class="stop end"><span class="dest"></span><button id="l-go" class="${state.handheld && act === 'observe' ? '' : 'primary'}">${GO[act]}</button></div>
     </div>
@@ -6933,7 +6982,10 @@ function endOnboard(done, then) {
   const locate = ob && ob.locate; ob = null;
   state.setupDone = true; if (done) state.welcomed = true; save();
   $('#launch').classList.remove('onboard');
-  if (then === 'tour') openHelpFromStart();
+  // Build 307 (audit: "find a planet" ended inside the help page): with no telescope, the tour is the two-picture intro
+  // and then a real find: the Observe screen with a bright planet (or star) as the target, ending in the found bar.
+  if (then === 'tour' && state.handheld) { helpFrom = 'start'; si = { step: null, then: 'phone-find' }; renderSkyIntro(); $('#gate').scrollTop = 0; }
+  else if (then === 'tour') openHelpFromStart();
   else if (then === 'newbie') { helpFrom = 'start'; helpFromBg = true; si = { step: null, then: 'bg-rdf' }; renderSkyIntro(); $('#gate').scrollTop = 0; }
   else { showStart(); $('#gate').scrollTop = 0; }
   if (locate) askLocation(null);
@@ -7298,7 +7350,7 @@ function renderCamera() {
       <canvas id="cam-pic" class="campic"></canvas>
       <p class="muted small" style="margin:4px 0">Grey stripes were ignored. Green circles are stars it recognised, yellow ones it did not. The green mark is where the telescope points.${sol ? ' Blue dashed circles are deep-sky objects.' : ''}</p>
       <div class="btnrow"><button id="cam-save">Save picture</button>${sol ? '<button id="cam-save-l">Save with names</button>' : '<button id="cam-save-l">Save with markings</button>'}</div>
-      ${sol && along && !camWiz ? `<details class="more"><summary>Line the camera up with the eyepiece by hand ${cal ? '✓' : '(recommended once)'}</summary>
+      ${sol && along && !camWiz && !state.handheld ? `<details class="more"><summary>Line the camera up with the eyepiece by hand ${cal ? '✓' : '(recommended once)'}</summary>
         <p class="muted small">The camera and the telescope never point in exactly the same direction. Centre a bright star in the eyepiece, take a fix, then say which star it was. From then on the green mark sits where the eyepiece looks.</p>
         ${camStars(sol).length ? `<label class="row"><span>Star in the eyepiece</span><select id="cam-star">${camStars(sol).map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label>
         <div class="btnrow"><button id="cam-cal">This star is centred in my eyepiece</button>${cal ? '<button id="cam-uncal">Forget</button>' : ''}</div>` : '<p class="muted small">No bright named star in this picture. Point at one, centre it in the eyepiece and take another fix.</p>'}
@@ -7309,7 +7361,7 @@ function renderCamera() {
   el.innerHTML = `${BACK}
     <h2>Camera star finder</h2>
     <p class="muted">The camera photographs the sky and the app recognises the stars, so it knows where ${state.handheld ? 'the phone is pointing' : 'the telescope points'} without you finding or centring anything.${nativeCam() ? '' : ' <span class="small">In a web browser the phone chooses the exposure; the app sets it for the sky.</span>'}</p>
-    ${along ? '' : `<div class="card"><b class="chead">The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
+    ${along || state.handheld ? '' : `<div class="card"><b class="chead">The camera has to look along the tube</b><p class="muted small" style="margin:4px 0 8px">In the dock on top of the tube, the camera faces the telescope and sees nothing. To use the camera for pointing, mount the phone with its camera pointed in the same direction as the telescope, then choose that position.</p><div class="btnrow"><button id="cam-along">Set phone position to “Camera forward”</button></div><p class="muted small" style="margin-bottom:0">Without that you can still hold the phone up to the sky and see what it recognises.</p></div>`}
     ${wizardHTML(along)}
     ${on ? `<div class="camstage">${skyCam.isNative ? '<canvas id="cam-v"></canvas>' : '<video id="cam-v" playsinline muted autoplay></video>'}<canvas id="cam-ov"></canvas></div>
       <p class="muted small" style="margin:4px 0">Keep the phone still. After the light is collected, grey stripes show what was not used as sky.</p>
@@ -7915,7 +7967,26 @@ function flowNext() {
   else if (k === 'horizon') openHorizon('flow');
   else if (k === 'align') showTab('align');
 }
+/**
+ * Build 307 (audit: iPhone users couldn't make the text bigger). WKWebView ignores the iPhone's Larger Text setting for
+ * pages sized in px, but it does report it through the system font "-apple-system-body" (17 px at the standard size),
+ * and it honours -webkit-text-size-adjust on iPhone. So: read the body size, and scale the app's text by the same ratio
+ * (never smaller than normal, at most 160%). Android needs nothing: its WebView already follows the font size setting.
+ */
+function applyTextSize() {
+  try {
+    if (!/iPhone|iPod/.test(navigator.userAgent)) return;
+    const pr = document.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;font:-apple-system-body'; pr.textContent = 'x';
+    document.body.appendChild(pr); const px = parseFloat(getComputedStyle(pr).fontSize); pr.remove();
+    if (!px) return;
+    const pct = Math.round(Math.min(1.6, Math.max(1, px / 17)) * 100);
+    document.documentElement.style.webkitTextSizeAdjust = pct + '%';
+  } catch (e) { /* keep the normal size */ }
+}
+applyTextSize();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTextSize(); });   // changed in Settings while away
 let nightNudged = false;
+let pendingTarget = null;   // Build 307: a target for the next 'explore' launch (the phone-only first find)
 /** Once a session: heading out under a dark sky in the Day look? Point at the fader. */
 function nightNudge() {
   try { if (!nightNudged && (state.shade ?? 0) < 0.5 && sky.sunAlt(new Date()) < -8) { nightNudged = true; setTimeout(() => toast('It is dark out — tap the sun at the top and slide to Night to keep your night vision.', 5000), 1500); } } catch (e) { /* no site yet */ }
@@ -7924,7 +7995,7 @@ function goActivity(d) {
   if (d !== 'plan' && d !== 'highlights') nightNudge();
   // Build 133 (asked for): Start observing ends on the sky view too, not on the Find list. The sky view offers the best
   // targets right now under its chart, and Find a target for the full list.
-  if (d === 'explore' || d === 'observe') { state.target = null; save(); showTab('push'); }
+  if (d === 'explore' || d === 'observe') { state.target = pendingTarget || null; pendingTarget = null; save(); showTab('push'); }
   else if (d === 'lookplan') { const n = planNext(); state.target = n ? n.key : null; save(); showTab('push'); }   // Build 298: no telescope: straight to the plan's next target
   else if (d === 'plan' || d === 'highlights') showTab('plan');
   else if (d === 'game' || d === 'play') showTab('game');
@@ -8202,7 +8273,10 @@ async function init() {
   applyModelSettings();
   document.querySelectorAll('nav#tabs button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
   $('#hb-day').onclick = (e) => { e.stopPropagation(); openShade(); };
-  state.shade = 0;                                 // always open in the Day look; the fader is one tap away on every screen
+  // Build 306 (audit): open in the Night look once the Sun is 6° down (civil dusk), so launching the app at the telescope
+  // never flashes the bright Day look; in daylight and twilight it opens in Day. The fader is one tap away either way.
+  try { state.shade = sky.sunAlt(new Date()) < -6 ? 1 : 0; } catch { state.shade = 0; }
+  applyTheme();
   $('#hb-fs').innerHTML = ICON.full;
   // Home: the start screen, one tap from anywhere (it used to be at the bottom of More).
   $('#hb-home').innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11 12 3.5 21 11"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>';

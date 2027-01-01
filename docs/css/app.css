@@ -6,8 +6,8 @@
   --ghost: #4e4e4e; --bg: #000; --bgm: #000; --bg2: #000; --stars: 0; --starsimg: none;
   --panel: #0d0000;
   --line: rgb(calc(95 * var(--k)) 0 0);
-  --dim: rgb(calc(145 * var(--k)) 0 0);
-  --fg: rgb(calc(210 * var(--k)) calc(20 * var(--k)) calc(10 * var(--k)));
+  --dim: rgb(calc(185 * var(--k)) 0 0);
+  --fg: rgb(calc(225 * var(--k)) calc(22 * var(--k)) calc(11 * var(--k)));
   --hi: rgb(calc(255 * var(--k)) calc(45 * var(--k)) calc(25 * var(--k)));
   --good: rgb(calc(255 * var(--k)) calc(95 * var(--k)) calc(45 * var(--k)));
   --press: #1c0000; --row: #170000; --sel: #170000; --chart: #050000; --veil: rgba(0,0,0,.94); --bar: #1a0000;
@@ -151,7 +151,7 @@ canvas.chart.big { width: min(100%, max(280px, calc(100dvh - 340px))); }
 .btnrow.zoom > button.on { color: var(--hi); border-color: var(--fg); }
 .planbar { font-size: 14px; padding: 6px 10px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--fg); }
 .actionbar { position: sticky; bottom: 0; z-index: 4; display: flex; gap: 8px; margin: 14px -14px -24px; padding: 8px 14px; background: var(--bg); border-top: 1px solid var(--line); }
-.actionbar > button { flex: 1; min-width: 0; padding: 8px 6px; white-space: nowrap; }
+.actionbar > button { flex: 1; min-width: 0; padding: 6px 6px; line-height: 1.15; }   /* Build 306: labels may wrap to two lines on narrow phones instead of being cut off */
 .actionbar > button.ibtn { flex: none; width: 48px; }
 .actionbar > button.wide { flex: 2; }
 .eyeview { width: 100%; max-width: 360px; display: block; margin: 0 auto; background: #000; border-radius: 50%; }
@@ -1586,4 +1586,35 @@ body.ecfullon { overflow: hidden; }
 #showmode .sm-sub { font-size: 22px; color: var(--fg); margin: 0 0 18px; }
 #showmode .sm-text, #showmode .sm-more { font-size: clamp(22px, 6vw, 32px); line-height: 1.35; margin: 0 0 18px; }
 #showmode .sm-more:empty { display: none; }
-#showmode #sm-more { font-size: 20px; padding: 12px 20px; }
+
+/* Build 306 (audit): pictures that carry their own colours (the light-pollution map and its key, photos, the collimation
+   drawings) go red-only in the Night look: brightness kept, all green and blue removed. */
+html[data-theme="night"] .lpmap, html[data-theme="night"] .lpleg i, html[data-theme="night"] img,
+html[data-theme="night"] #tab-collim svg, html[data-theme="night"] #tab-collim canvas { filter: url(#nightred); }
+/* Build 306 (audit): the two arrow boxes on the chart never run off the edge: each keeps to half the width and its word
+   ("down", "left (guess)") wraps under the number on narrow phones. */
+.chartwrap .delta { flex-wrap: wrap; max-width: calc(50% - 8px); justify-content: center; }
+@media (max-width: 370px) { .chartwrap .delta .val { font-size: 21px; } .chartwrap .delta .dir { font-size: 13px; } }
+/* Build 306 (audit): on narrow phones the start-screen tile titles stay on one line (they ran into the target list) and
+   "Beginner mode" wraps instead of being cut to "Beginner mod". */
+@media (max-width: 380px) {
+  .lgrid.two button.act.tile .tcap b { font-size: 17px; white-space: nowrap; }
+  .begtile b { white-space: normal; font-size: 15px; line-height: 1.15; }
+  .begtile { padding: 8px 10px; }
+}
+/* Build 306 (audit): messages show just under the top bar on every screen, where they cover a line of text at most,
+   never the main button at the bottom or the top bar's buttons. A tap dismisses them. */
+#toast, body[data-tab="push"] #toast { top: calc(60px + var(--safe-t)); bottom: auto; }
+#gate:not(.hidden) ~ #toast { top: calc(10px + var(--safe-t)); }
+/* Build 306 (audit): small round controls keep their look but get a 44 px touch area. */
+.fp-opt .fp-hit { fill: transparent !important; stroke: none !important; pointer-events: all; }
+.hintbtn { position: relative; }
+.hintbtn::after { content: ''; position: absolute; inset: -8px; }
+#showmode .sm-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+#showmode .sm-btns button { font-size: 20px; padding: 12px 18px; }
+/* Build 306 (audit): rows of chips that scroll sideways fade out at the right edge, so it's clear there is more. */
+.chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+/* Build 306 (audit): a visible ring for keyboard and switch-control users (touch taps don't show it). */
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+/* Build 306: "Auto zoom: on" gets the room it needs; − and + stay square-ish. */
+.btnrow.zoom > #z-auto { flex: 2; }

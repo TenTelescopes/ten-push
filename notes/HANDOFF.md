@@ -723,6 +723,37 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 306 · Jan 1 — UI audit fixes
+
+From the UI audit (Claude doc "Ten Push UI audit", 26 items). Fixed here:
+- **Night on launch**: opens in the Night look when the Sun is below −6° (was always Day + a nudge toast).
+- **Night contrast**: night --dim 145 → 185 (2.2:1 → about 3:1), --fg 210 → 225 (js/theme.js + css :root).
+- **Red-only pictures**: SVG filter #nightred (index.html) on .lpmap, .lpleg swatches, img, collimation svg/canvas.
+- **Narrow phones**: action-bar labels wrap (no more "Find anoth"); chart arrow boxes keep to half width and wrap;
+  start tiles' titles one line under 380 px; "Beginner mode" wraps; "Auto zoom: on" wider.
+- **Chart labels**: target ring and name reserve their space first; the eyepiece thumbnail's area is reserved; the
+  target name moves left or above when it would sit under the thumbnail.
+- **Play**: race/marathon buttons never greyed out; not aligned → toast + the alignment flow, back to Play.
+- **Camera star finder, phone only**: no "look along the tube" card or hand line-up.
+- **Messages**: toast just under the top bar everywhere (never over the main button).
+- **Touch areas**: focuser picker and simulator "i" buttons get 44 px hit areas.
+- **Show mode**: ‹ Back / Tell me more / Next › (uses #b-prev/#b-next of the push bar).
+- **Wording**: lists say Double star / Multiple star (true/likely/optical stays on the card); "Start-up refinements"
+  → "Optional checks"; target button sub-line "Tap when it's centred" (was "It's centred — sync"); plan button says
+  "Set up and observe" when a set-up screen follows.
+- **Plan names**: nearest town (data/towns.txt, loaded on first Plan visit) instead of coordinates.
+- **Find**: "Did you mean X?" with the ? inside the button; search box labelled; chip rows fade at the right edge.
+- **Focus ring** (:focus-visible) for keyboard/switch users.
+- **Android Back button** (native change, needs a new Android build): MainActivity asks window.tpBack(); it closes
+  the shade pop-up, show mode, eyepiece zoom, dialog, sheet, What's this panel, a start-screen stage, or goes back a
+  screen, then to the start screen; at the start screen the app moves to the background (moveTaskToBack).
+- **iPhone Larger Text**: reads -apple-system-body and sets -webkit-text-size-adjust (100–160%). Untested on a phone.
+- **Phone only "Try it now"**: intro ends in "Find a planet now" → Observe with the best planet as target → found bar.
+Not done: beginner script trim (needs Bryan's wording), native pickers at night (check on a phone), pinch zoom kept
+off on purpose (charts use pinch; text size handled instead).
+Checked: npm test; audit harness (53 screens × 320/390, no errors, no sideways scroll); back-button script; phone-only
+find walk (6 taps to "Found"); monkey seeds 2, 4, 7 × 150.
+
 ## Build 305 · Dec 31 — M42's bright core, "Find another" after a find, outreach show mode
 
 - **M42 rated from its core** (js/astro.js `CORES`): the Huygens Region, 5′ at V 4.5, from O'Dell & Harris 2010
