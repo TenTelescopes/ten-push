@@ -723,6 +723,15 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 307 · Jan 1 — eyepiece card names the eyepiece, show mode QR code
+
+- The in-the-eyepiece card (it already existed once aligned: chime, buzz, green card) now reads "✓ In your 25 mm view"
+  with "Look now" under it, at 24 px. (The UI audit's "opportunity 1" was based on an unaligned screenshot; corrected.)
+- The Observe target button's sub-line is "Centred? Tap to sync" (Build 306 had "Tap when it's centred"): "sync" is
+  used in a dozen other places, so the button keeps the word. mm-dosync: "It's centred: sync".
+- Show mode: a QR code to https://push.tentelescopes.com/ (drawQR, the race QR) with "Try it on your phone".
+- Checked: npm test, show mode at 320/390 (no sideways scroll), aligned in-eyepiece card in the harness, monkey seed 9.
+
 ## Build 306 · Jan 1 — UI audit fixes
 
 From the UI audit (Claude doc "Ten Push UI audit", 26 items). Fixed here:

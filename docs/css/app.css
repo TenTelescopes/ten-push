@@ -1611,10 +1611,18 @@ html[data-theme="night"] #tab-collim svg, html[data-theme="night"] #tab-collim c
 .hintbtn { position: relative; }
 .hintbtn::after { content: ''; position: absolute; inset: -8px; }
 #showmode .sm-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-#showmode .sm-btns button { font-size: 20px; padding: 12px 18px; }
+#showmode .sm-btns { flex-wrap: nowrap; }
+#showmode .sm-btns button { font-size: 19px; padding: 12px 10px; flex: 1; min-width: 0; }
+#showmode .sm-btns #sm-more { flex: 1.6; }
 /* Build 306 (audit): rows of chips that scroll sideways fade out at the right edge, so it's clear there is more. */
 .chips { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 24px; }
 /* Build 306 (audit): a visible ring for keyboard and switch-control users (touch taps don't show it). */
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
 /* Build 306: "Auto zoom: on" gets the room it needs; − and + stay square-ish. */
 .btnrow.zoom > #z-auto { flex: 2; }
+/* Build 307: the in-the-eyepiece card is the payoff moment; its heading and "Look now" read at arm's length. */
+.ontarget b.ot-big, .ontarget > b:first-child { font-size: 24px; display: block; line-height: 1.15; }
+.ontarget .ot-look { font-size: 18px; font-weight: 700; color: var(--hi); margin: 2px 0 2px; }
+#showmode .sm-qr { display: flex; gap: 14px; align-items: center; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+#showmode .sm-qr canvas { width: 150px; height: 150px; flex: none; border-radius: 8px; }
+#showmode .sm-qr p { font-size: 18px; line-height: 1.35; margin: 0; color: var(--fg); min-width: 0; overflow-wrap: anywhere; }

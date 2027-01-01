@@ -1532,7 +1532,7 @@ function renderPush() {
   const bar = $('#p-actions');
   const mainBar = () => {
     const seen = seenSet().has(o.key);
-    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: tap when it is centred, to correct the arrows"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">${state.handheld ? 'I’m pointing at it' : 'Tap when it’s centred'}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
+    bar.innerHTML = `<button class="ibtn" id="b-prev" aria-label="Previous target">${ICON.prev}</button><button id="b-sync" class="primary wide named" aria-label="${esc(o.label)}: tap when it is centred, to correct the arrows"><span class="bn">${esc(o.label)}${o.name && o.name.length <= 14 ? ` <i>${esc(o.name)}</i>` : ''}</span><span class="bs">${state.handheld ? 'I’m pointing at it' : 'Centred? Tap to sync'}</span></button>${loggable ? `<button id="b-log">${seen ? 'Seen ✓' : 'Log'}</button>` : ''}<button class="ibtn" id="b-next" aria-label="Next target">${ICON.next}</button>`;
     $('#b-sync').onclick = () => {
       if (planAligning(planList().find((x) => x.key === o.key && x.sync))) {   // Build 199: the plan's opening stars align
         addAlignStar(o, false, { stay: true });   // a doubtful star opens the Align screen with its warning, as everywhere
@@ -1586,7 +1586,9 @@ function openShow() {
     if (!o) { el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">Show mode</p><h1>Pick a target</h1><p class="sm-text">Choose something to look at, and its name and story show here in big letters.</p></div>`; }
     else {
       const name = o.name || o.label, sub = [o.name && o.label !== name ? o.label : null, kindLabel(o)].filter(Boolean).join(' · ');
-      el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">${state.handheld ? 'Up there now' : 'In the telescope now'}</p><h1>${esc(name)}</h1>${sub ? `<p class="sm-sub">${esc(sub)}</p>` : ''}<p class="sm-text">${esc(blurbFor(o) || describe(o, rateNow(o) || { level: 1 }))}</p><p class="sm-more" aria-live="polite"></p><div class="sm-btns"><button id="sm-prev" aria-label="Previous target">‹ Back</button><button id="sm-more" class="primary">Tell me more</button><button id="sm-next" aria-label="Next target">Next ›</button></div></div>`;
+      el.innerHTML = `<button class="ibtn sm-x" aria-label="Close show mode">✕</button><div class="sm-body"><p class="sm-kind">${state.handheld ? 'Up there now' : 'In the telescope now'}</p><h1>${esc(name)}</h1>${sub ? `<p class="sm-sub">${esc(sub)}</p>` : ''}<p class="sm-text">${esc(blurbFor(o) || describe(o, rateNow(o) || { level: 1 }))}</p><p class="sm-more" aria-live="polite"></p><div class="sm-btns"><button id="sm-prev" aria-label="Previous target">‹ Back</button><button id="sm-more" class="primary">Tell me more</button><button id="sm-next" aria-label="Next target">Next ›</button></div><div class="sm-qr"><canvas width="360" height="360" aria-label="QR code for push.tentelescopes.com"></canvas><p>Try it on your phone: scan this, or go to <b>push.tentelescopes.com</b>. Free, no account.</p></div></div>`;
+      // Build 307: a QR code for the people in line, so they can carry on at home (the same red QR the races use).
+      try { drawQR($('.sm-qr canvas', el), 'https://push.tentelescopes.com/'); } catch (e) { const q = $('.sm-qr', el); if (q) q.remove(); }
       $('#sm-more', el).onclick = () => showMore(o, el);
       // Build 306 (audit): the host moves along the list without leaving show mode; the words follow the new target.
       const go = (id) => () => { if (!$(id) && pushBar) pushBar(); const b = $(id); if (b) b.click(); };
@@ -1642,9 +1644,11 @@ function onTargetHTML(o, wide, U, loggable) {
   if (wide) return `<div class="ontarget"><b>Close</b><div class="small">Within about ±${fmt.am(U)} — more than this eyepiece shows. Sweep gently around, or drop to a lower power. Sync on a nearby bright star to tighten it up.</div></div>`;
   const last = lastEntry(state.log, o.key), recent = last && last.seen === 'yes' && Date.now() - last.t < 6 * 3600000;
   const see = epPreviewable(o) ? ` <button class="linkish" data-epv="${esc(o.key)}" data-ep="${state.ep}" data-from="ontarget">See what it looks like</button>` : '';   // Build 290
-  if (!loggable) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Centre it, then tap <b>${esc(o.label)}</b> below: that corrects the arrows.</div></div>`;
-  if (recent) return `<div class="ontarget"><b>✓ In the eyepiece</b>${see}<div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
-  return `<div class="ontarget"><b>✓ In the eyepiece</b> — take a look${see}${lookFor(o)}
+  // Build 307: the heading names the eyepiece in use, so it reads as an instruction: look now, through this one.
+  const epn = (() => { try { const e = eyepiece(); return e && e.name ? `✓ In your ${esc(e.name)} view` : '✓ In the eyepiece'; } catch { return '✓ In the eyepiece'; } })();
+  if (!loggable) return `<div class="ontarget"><b>${epn}</b>${see}<div class="small">Centre it, then tap <b>${esc(o.label)}</b> below to sync: that corrects the arrows.</div></div>`;
+  if (recent) return `<div class="ontarget"><b>${epn}</b>${see}<div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
+  return `<div class="ontarget"><b class="ot-big">${epn}</b><div class="ot-look">Look now</div>${see}${lookFor(o)}
     <div class="seenrow"><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
 }
 let wpT = 0, wpDismissed = null, eyeT = 0;
@@ -3259,7 +3263,7 @@ function renderMar(el) {
       <div class="infield" id="g-status"></div>
       <canvas id="g-chart" class="chart" width="800" height="800"></canvas>
       ${foot}
-      <div class="actionbar"><button id="mm-dosync" class="primary">It’s centred: correct the arrows</button><button id="mm-nosync">Skip the star</button></div>`;
+      <div class="actionbar"><button id="mm-dosync" class="primary">It’s centred: sync</button><button id="mm-nosync">Skip the star</button></div>`;
     $('#mm-dosync').onclick = () => { if (doSync(s) === false) return; mar.sync = null; mar.dw = {}; renderGame(); };
     $('#mm-nosync').onclick = () => { mar.noSync = r.key; mar.sync = null; mar.dw = {}; renderGame(); };
   } else {
