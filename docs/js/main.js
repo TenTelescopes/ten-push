@@ -5693,7 +5693,7 @@ function renderSkyIntro() {
     h = `${back}<div class="obstep">Two pictures of the sky · ${n + 1} of 2</div>`;
     if (si.step === 'rect') {
       h += `<h2>The sky around you</h2>
-        <p class="helplead">Like looking out a window: the horizon along the bottom, straight up at the top. ${bgWay() === 'camera' ? 'Hold the phone up like you are taking a photo: the ⊕ is where the camera on the back points.' : 'Hold the phone flat, screen up: the ⊕ is where the top edge of the phone points.'} Turn and tip the phone and the picture follows.</p>
+        <p class="helplead">This picture is a window on the sky. Horizon at the bottom, straight up at the top. ${bgWay() === 'camera' ? 'Hold the phone up like you are taking a photo, and the ⊕ shows where the camera on the back points.' : 'Hold the phone flat, screen up, and the ⊕ shows where its top edge points.'} Tip it, turn it, and the sky follows.</p>
         ${siWayHTML()}
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">Next</button></div>${skip}`;
@@ -5701,7 +5701,7 @@ function renderSkyIntro() {
       h += state.handheld ? `<h2>Hold it up like a camera</h2>
         <p class="helplead">Point the back camera at the sky, as if taking a photo. The app shows a round map of the sky behind the phone, with names on what is there. The cross is the middle, and the sky slides past as you move: the same idea as other star apps.</p>`
         : `<h2>Where the telescope points</h2>
-        <p class="helplead">When you aim, the app shows a round map of the sky around the spot the telescope points at. The cross is that spot, and the stars slide past as you push the tube. The map is much wider than the eyepiece: through the eyepiece you see only a small circle around the cross, a degree or two across.</p>`;
+        <p class="helplead">When you're aiming, you get a round map of the sky around wherever the telescope points. The cross is that spot. Push the tube and the stars slide by. The eyepiece sees far less than this map: a small circle around the cross, about the width of your little finger held at arm's length.</p>`;
       h += `
         <div class="sicard"><div class="sicap">${when}</div><div id="si-view">${siSVG(sk, face, aim, 1)}</div></div>
         <div class="btnrow"><button class="primary big" id="si-next">${si.then === 'bg-rdf' ? 'Next: the red-dot finder' : si.then === 'phone-find' ? 'Find a planet now' : 'Try it live'}</button></div><div class="btnrow"><button class="mini" id="si-again">Show the zoom again</button></div>`;
@@ -6066,9 +6066,9 @@ function renderBeginner() {
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'tray') {
     h = `${bgStepChip(0)}${bgPhoneChip(0)}<h2>Hold your phone like a tiny tray</h2>
-      <p class="bglead">Hold the phone flat in front of you, screen up, level with the ground, as if it were a very small serving tray.</p>
+      <p class="bglead">Hold the phone flat in front of you, screen up, like a very small serving tray.</p>
       <div id="bg-live" class="bglive"></div>
-      <div class="card bgnote"><b>Now the top edge of your phone points at the horizon</b>, straight ahead of you. In this lesson the top edge is your pointer, like a finger.</div>
+      <div class="card bgnote"><b>Now its top edge points straight ahead at the horizon.</b> For this lesson, that top edge is your pointing finger.</div>
       <div class="btnrow"><button class="primary big" id="bg-flat">My phone is flat</button></div>
       <div class="bgback"><button class="mini" id="bg-back">‹ Back</button></div>${leave}`;
   } else if (bg.step === 'quiz') {
@@ -6078,7 +6078,7 @@ function renderBeginner() {
     const done = bg.visit || (bg.visit = []), all = BG_TILT.every((a) => done.includes(a));
     const W = BGW(), cam = bgWay() === 'camera';
     h = `${bgStepChip(0)}${bgPhoneChip(1)}<h2>${cam ? 'Tip the camera up' : 'Tip the top edge'}</h2>
-      <p class="bglead">${cam ? 'Hold the phone up like a camera with the camera on the horizon, then tip the top of the phone back slowly, so the camera looks higher and higher, all the way to straight over your head.' : 'Start flat, then tip the top edge up slowly, all the way from the horizon to straight over your head.'} Each tile turns green when you get there.</p>
+      <p class="bglead">${cam ? 'Hold the phone up like a camera with the camera on the horizon, then tip the top of the phone back slowly, so the camera looks higher and higher, all the way to straight over your head.' : 'Start flat, then slowly tip the top edge up, from the horizon all the way to straight overhead.'} Each tile turns green when you get there.</p>
       <div class="bgtilt">${BG_TILT.map((a) => `<div class="tile${done.includes(a) ? ' got' : ''}" data-tilt="${a}">${bgTiltIcon(a)}<span>${BG_TILT_NAME[a]}</span><small>${BG_TILT_SUB[a]}</small></div>`).join('')}</div>
       <div id="bg-live" class="bglive"></div>
       ${all ? `<div class="card bgok"><b>Yes!</b> ${cam ? 'Standing up, the camera points at the horizon. Tip the phone back and it looks higher in the sky.' : 'Flat, the top edge points at the horizon. Tip it up and it points higher in the sky.'} All the way up, it points straight over your head: that point is called the <b>zenith</b>. (The word comes from an Arabic phrase meaning "the path over the head".) That's how you'll point at things.</div><div class="btnrow"><button class="primary big" id="bg-turn">Next</button></div>`
@@ -6119,8 +6119,8 @@ function renderBeginner() {
     const day = sky.sunAlt() > -1;
     h = `${bgStepChip(0)}<h2>First, line up the red-dot finder</h2>
       ${finderSVG()}<p class="muted small ra-note">The red-dot finder on top of the tube (Skyward build manual: yours may look a little different).</p>
-      <p class="bglead">The red-dot finder is the little window on top of the tube. Its red dot has to show exactly where the telescope points, and new telescopes usually need lining up.</p>
-      <p class="muted small">${day ? 'Daylight is the best time: you line it up on a treetop or chimney far away.' : 'At night, use the Moon or a bright star. Daylight is easier if you would rather wait.'} It takes about five minutes.</p>
+      <p class="bglead">The red-dot finder is the little window on top of the tube. Its red dot needs to sit exactly where the telescope points, and a new telescope almost always needs this done once.</p>
+      <p class="muted small">${day ? 'Daylight is the best time: you line it up on a treetop or chimney far away.' : 'The Moon or a bright star works tonight. Daylight is easier if you\'d rather wait.'} About five minutes.</p>
       <div class="btnrow col"><button class="primary big" id="bg-rdfi-go">Show me how</button><button id="bg-rdfi-ok">It's already lined up</button><button class="mini" id="bg-rdfi-later">Do it later</button></div>${leave}`;
   } else if (bg.step === 'rdfq') {
     const fr = profile().finder;
@@ -6143,16 +6143,16 @@ function renderBeginner() {
       [`Put in the widest eyepiece`, state.bgNoScope ? `That's the one with the <b>biggest number</b> on it (on a Skyward, the 23 mm): it shows the most sky, so things are easiest to find.` : `That's the <b>${esc(ep.e.name)}</b> one: the biggest number shows the most sky, so things are easiest to find.`,
         eyepiecesSVG(state.bgNoScope ? '23 mm' : `${ep.e.fl} mm`, state.bgNoScope || !narrow ? '10 mm' : `${narrow.fl} mm`)],
       day ? [`Pick something far away`, `The top of a tree, a pole or a chimney at least a few hundred metres away. Never anywhere near the Sun.`, farSVG()]
-          : [`Aim along the tube at ${what}`, `Look along the top of the tube, as if aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`, sightSVG(kind)],
-      [`Find it, focus it, centre it`, `Look in the eyepiece and make small, slow sweeps until ${what} shows up. It may be blurry at first: that's fine.</p>
-        <p><b>Focus:</b> turn the focus knob slowly one way. If it gets blurrier, turn it the other way, until the edges look sharp.${day ? ' Focusing on something far away now means stars will be almost in focus tonight too.' : ''}</p>
-        <p><b>Centre:</b> nudge the telescope until ${what} sits right in the middle.${flip} This is the hardest part: take your time.`,
+          : [`Aim along the tube at ${what}`, `Sight along the top of the tube, like aiming down a pipe, and point it at ${what}${on === moon ? ' (the Moon is the easiest to start with)' : `: ${bgDir(on.az)}, ${bgFists(on.alt)}`}.`, sightSVG(kind)],
+      [`Find it, focus it, centre it`, `Look in the eyepiece and sweep slowly, in small moves, until ${what} drifts in. Blurry is fine for now.</p>
+        <p><b>Focus:</b> turn the focus knob slowly. If it gets worse, go the other way.${day ? ' Focus on something far away now and the stars will be nearly in focus tonight too.' : ''}</p>
+        <p><b>Centre:</b> nudge the tube until ${what} sits dead centre.${flip} This is the fiddliest bit, so take your time.`,
         `<div class="ra-pair">${viewSVG(kind, 'ep', true, 'First: blurry, to one side', refr, true)}${viewSVG(kind, 'ep', false, 'Then: sharp, in the middle', refr)}</div>`],
-      [`Turn the finder on`, `Turn the knob in the middle until it clicks on, then keep turning for a brighter dot. Now don't move the telescope: from here on, only the finder's knobs move. Look through the finder's little window with both eyes open.</p><p class="bgtip"><b>Can't see the red dot?</b> Do the chicken dance. Picture the finder's little tube carrying on straight back past the end of the telescope, and put your eye inside that imaginary tube. Bob your head slowly up, down and side to side, like a chicken, until the dot pops into view. Keep both eyes open.`,   // Build 308: Bryan's chicken dance, the trick Ten Telescopes teaches at events
+      [`Turn the finder on`, `Turn the knob in the middle until it clicks, then keep going for a brighter dot. From here on, leave the telescope alone: only the finder's knobs move. Look through its little window with both eyes open.</p><p class="bgtip"><b>Can't see the red dot?</b> Do the chicken dance. Picture the finder's little tube carrying on straight back past the end of the telescope, and put your eye inside that imaginary tube. Bob your head slowly up, down and side to side, like a chicken, until the dot pops into view. Keep both eyes open.`,   // Build 308: Bryan's chicken dance, the trick Ten Telescopes teaches at events
         `${finderSVG(['mid'], [['mid', 'On, and brighter', 'turn until it clicks']])}<p class="muted small ra-note">${cap}</p>`],
-      [`Turn the finder's knobs`, `One knob moves the red dot left and right (on the Skyward finder, the one at the front). The other moves it up and down (at the back, underneath). Turn them until the red dot sits right on ${what}.`,
+      [`Turn the finder's knobs`, `One knob moves the dot left and right (on the Skyward finder, the one at the front). The other moves it up and down (at the back, underneath). Turn them until the dot sits right on ${what}.`,
         `${finderSVG(['front', 'rear'], [['front', '↔\uFE0E left / right', 'front knob'], ['rear', '↕\uFE0E up / down', 'back, underneath']])}${viewSVG(kind, 'rdf', true, 'Move the red dot onto it').replace('class="ra ra-view"', 'class="ra ra-view solo"')}`],
-      [`Check`, `Look in the eyepiece again: ${what} should still be in the middle, and the red dot right on it. If the telescope got bumped, go back to step 3.`,
+      [`Check`, `One more look in the eyepiece: ${what} should still be in the middle, with the red dot right on it in the finder. Bumped the telescope? No drama: go back to step 3.`,
         `<div class="ra-pair">${viewSVG(kind, 'ep', false, 'Eyepiece: in the middle', refr)}${viewSVG(kind, 'rdf', false, 'Finder: dot right on it')}</div>`]];
     const [title, body, art] = steps[n];
     h = `${bgStepChip(2)}${bgSubChip(0)}<h2>Line up the red-dot finder</h2>

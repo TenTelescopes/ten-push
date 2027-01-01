@@ -723,13 +723,25 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 309 · Jan 1 — beginner wording in Bryan's voice
+
+Bryan approved the voice of four sample screens ("ok do the changes"). Rewritten, shorter and plainer, guided by his
+TenTelescopes blog posts:
+- Sky intro: "This picture is a window on the sky…", "When you're aiming, you get a round map… about the width of your
+  little finger held at arm's length."
+- Red-dot intro ("…a new telescope almost always needs this done once. The Moon or a bright star works tonight…").
+- Red-dot steps 2–6 ("Sight along the top of the tube", step 3 "the fiddliest bit", step 6 "No drama: go back to step 3").
+- Phone lesson 1 and 2 tightened ("like a very small serving tray", "that top edge is your pointing finger").
+Left as they were (already in that voice): the compass-needle, fist and drawbridge lessons.
+Also Jan 1: Discord channel #app-beta-release-github renamed #ten-push-testing (Ten Push App category).
+
 ## Build 308 · Jan 1 — the chicken dance
 
 - Red-dot finder lesson, step 4 (Turn the finder on): a tip box, Bryan's trick from events: "Can't see the red dot? Do
   the chicken dance. Picture the finder's little tube carrying on straight back past the end of the telescope, and put
   your eye inside that imaginary tube. Bob your head slowly up, down and side to side, like a chicken, until the dot
   pops into view. Keep both eyes open." A short version is in the "Point the telescope at…" steps too.
-- Beginner wording rewrite: four sample screens shown to Bryan in chat (Jan 1); waiting for his OK on the voice.
+- Beginner wording rewrite: four sample screens shown to Bryan in chat (Jan 1); he said "do the changes" (Build 309).
 
 ## Build 307 · Jan 1 — eyepiece card names the eyepiece, show mode QR code
 
