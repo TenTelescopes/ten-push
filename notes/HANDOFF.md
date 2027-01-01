@@ -739,7 +739,9 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
 - Checked: npm test; harness walk-through of the found bar and show mode; monkey seeds 3, 5, 6 × 150 steps (only
   harness noise). Not checked on a phone. Note: there is no Android back-button handling anywhere, so back exits.
 - Also today, outside the app: blog post "Can You Help Me Test the Ten Push App?" got iPhone and Android steps; Play
-  listing has 6 new screenshots (media/play/phone-1…6.png) saved as a draft, website change typed but not published.
+  listing has 6 new screenshots (media/play/phone-1…6.png), sent for review; website now https://push.tentelescopes.com.
+- **Stores, Jan 1:** 1.4 (300) approved by Apple and live. 1.4.1 (305) submitted to Apple 12:28 (automatic release)
+  and sent to Google Play closed testing for review.
 
 ## Build 304 · Dec 31 — Monkey testing; Android star finder checked on the emulator
 
