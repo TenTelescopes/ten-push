@@ -493,6 +493,63 @@ function restoreData(text) {
   location.reload(); return true;
 }
 /** Build 261 (asked for: "a daily log from noon to noon"): the night logs, one per night, each shared as a text file. */
+/**
+ * Build 310 (asked for: a real-sky accuracy number without paper at the scope). When the app says a target is in the
+ * eyepiece, it asks "Really in view?". Yes or No goes in state.tally with the eyepiece and its field. After a No, the
+ * next sync on that target records how far off the arrows were sideways (the heading correction, as on the sky; height
+ * comes from gravity and a sync doesn't measure it). The score
+ * for the night (noon to noon) shows on the card and in More › Pointing score, which can share the results as text.
+ */
+const tallyNight = (t = Date.now()) => (state.tally || []).filter((x) => nightKey(x.t) === nightKey(t));
+function tallyOpen(o) { const L = state.tally || [], last = L[L.length - 1]; return !(last && last.key === o.key && Date.now() - last.t < 20 * 60000); }
+function tallyScore(L) { const n = L.length, inn = L.filter((x) => x.r === 'in').length; return { n, inn, pct: n ? Math.round((100 * inn) / n) : 0 }; }
+function tallyMark(o, r) {
+  let ep = null; try { const e = eyepiece(); ep = e ? { name: e.name, field: +(tfov(e) || 0).toFixed(2) } : null; } catch (e) { /* no eyepiece info */ }
+  const at = sky.altAz(o);
+  (state.tally = state.tally || []).push({ t: Date.now(), key: o.key, label: o.label, r, ep, alt: +at.alt.toFixed(1), how: (() => { try { return alignWords().k; } catch { return ''; } })() });
+  if (state.tally.length > 500) state.tally.splice(0, state.tally.length - 500);
+  save(); nlog('tally', { on: o.label, r });
+  const sc = tallyScore(tallyNight());
+  toast(r === 'in' ? `Logged: in view. Tonight ${sc.inn} of ${sc.n}.` : `Logged: not in view. Find it, centre it and tap its name to sync: the app records how far off it was sideways.`, r === 'in' ? 2500 : 6000);
+}
+/** Called after a successful sync: fills in the miss distance of a "not in view" mark on the same target. */
+function tallySynced(o, corrDeg, alt) {
+  const L = state.tally || [], last = L[L.length - 1];
+  if (!last || last.key !== o.key || last.r !== 'out' || last.err != null || corrDeg == null || Date.now() - last.t > 20 * 60000) return;
+  last.err = +(Math.abs(corrDeg) * Math.cos(alt * D2R) * 60).toFixed(1); save();
+}
+// The card is redrawn many times a second, so its Yes/No buttons are handled here, once, for the whole page.
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-tally]'); if (!b) return;
+  const o = state.target && objByKey(state.target); if (!o || !tallyOpen(o)) return;
+  tallyMark(o, b.dataset.tally); pstatKey = null;   // redraw the card: the score line, then "See it?"
+});
+const tallyLine = () => { const sc = tallyScore(tallyNight()); return sc.n ? `Tonight: ${sc.inn} of ${sc.n} in view (${sc.pct}%)` : ''; };
+function tallyText() {
+  const nights = [...new Set((state.tally || []).map((x) => nightKey(x.t)))];
+  const lines = ['Ten Push pointing score', `${(($('#build') || {}).textContent || '').trim()} · ${profile().name}`, ''];
+  for (const nk of nights) {
+    const L = (state.tally || []).filter((x) => nightKey(x.t) === nk), sc = tallyScore(L), miss = L.filter((x) => x.err != null).map((x) => x.err).sort((a, b) => a - b);
+    lines.push(`${nk}: ${sc.inn} of ${sc.n} in view (${sc.pct}%)${miss.length ? `, misses off sideways by ${miss.map((m) => m + '′').join(', ')}` : ''}`);
+    for (const x of L) lines.push(`  ${new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}  ${x.label}  ${x.r === 'in' ? 'in view' : 'NOT in view'}${x.err != null ? ` (off sideways by ${x.err}′)` : ''}${x.ep ? `  ${x.ep.name}, ${x.ep.field}° field` : ''}  ${x.alt}° up`);
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+function openScore() {
+  const nights = [...new Set((state.tally || []).map((x) => nightKey(x.t)))].reverse();
+  dlgCard().innerHTML = `<h3 style="margin-top:0">Pointing score</h3>
+    <p class="small">Each time the app says a target is in your eyepiece, tap <b>Yes</b> or <b>No</b> under “Really in view?”. After a No, centre it and sync: the app notes how far off it was sideways (the part of the aim that drifts; height comes from the tilt sensor).</p>
+    ${nights.length ? `<ul class="list">${nights.map((nk) => { const L = (state.tally || []).filter((x) => nightKey(x.t) === nk), sc = tallyScore(L), miss = L.filter((x) => x.err != null).map((x) => x.err).sort((a, b) => a - b);
+      return `<li><div class="main"><div class="t1">${esc(nk)}: ${sc.inn} of ${sc.n} in view (${sc.pct}%)</div><div class="t2">${L.map((x) => `${esc(x.label)} ${x.r === 'in' ? '✓' : '✗'}${x.err != null ? ` ${x.err}′` : ''}`).join(' · ')}${miss.length ? ` · middle miss ${miss[Math.floor(miss.length / 2)]}′` : ''}</div></div></li>`; }).join('')}</ul>` : '<p class="muted">Nothing yet. It fills in as you observe.</p>'}
+    <div class="btnrow">${nights.length ? '<button id="sc-share" class="primary">Share the results</button>' : ''}<button id="sc-close">Close</button></div>
+    ${nights.length ? '<div class="bgback"><button class="mini" id="sc-clear">Clear the score</button></div>' : ''}
+    <textarea id="sc-box" class="hidden" readonly></textarea>`;
+  dlg().classList.remove('hidden');
+  $('#sc-close').onclick = closeDlg;
+  if ($('#sc-share')) $('#sc-share').onclick = () => exportText('ten-push-pointing-score.txt', tallyText(), $('#sc-box'));
+  if ($('#sc-clear')) $('#sc-clear').onclick = () => { if (!confirmTwice('sc-clear')) return; state.tally = []; save(); toast('Score cleared'); openScore(); };
+}
 function openNightLogs() {
   flushNightLog();
   const L = nightList(), tm = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -1648,8 +1705,11 @@ function onTargetHTML(o, wide, U, loggable) {
   const epn = (() => { try { const e = eyepiece(); return e && e.name ? `✓ In your ${esc(e.name)} view` : '✓ In the eyepiece'; } catch { return '✓ In the eyepiece'; } })();
   if (!loggable) return `<div class="ontarget"><b>${epn}</b>${see}<div class="small">Centre it, then tap <b>${esc(o.label)}</b> below to sync: that corrects the arrows.</div></div>`;
   if (recent) return `<div class="ontarget"><b>${epn}</b>${see}<div class="small">Logged ✓ — tap the arrow for the next one.</div></div>`;
-  return `<div class="ontarget"><b class="ot-big">${epn}</b><div class="ot-look">Look now</div>${see}${lookFor(o)}
-    <div class="seenrow"><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
+  const ask = !state.handheld && tallyOpen(o) ? `<div class="ot-ask"><span>Really in view?</span><button class="mini" data-tally="in">Yes</button><button class="mini" data-tally="out">No</button></div>` : (tallyLine() ? `<div class="muted small">${tallyLine()}</div>` : '');
+  // Build 310: one question at a time. "Really in view?" first (the pointing score), then the log's "See it?".
+  const asking = !state.handheld && tallyOpen(o);
+  return `<div class="ontarget"><b class="ot-big">${epn}</b><div class="ot-look">Look now</div>${ask}${see}${lookFor(o)}
+    <div class="seenrow"${asking ? ' hidden' : ''}><span>See it?</span><button data-seen="yes" class="primary">Saw it ✓</button><button data-seen="maybe">Not sure</button><button data-seen="no">No</button></div></div>`;
 }
 let wpT = 0, wpDismissed = null, eyeT = 0;
 function updateEyeview(o, tgt) {
@@ -1751,7 +1811,7 @@ function updatePush() {
   }
   const loggable = !!$('#b-log') || !!$('#b-logx');
   if (tgt.alt < 0) setPstat('below', `${esc(o.label)} is below the horizon right now.`);
-  else if (onState.on) setPstat(`${wide ? 'onwide' : 'on'}:${(state.log || []).length}`, onTargetHTML(o, wide, U, loggable), (el) => el.querySelectorAll('[data-seen]').forEach((b) => b.onclick = () => { logObservation(o, b.dataset.seen); pstatKey = null; if (pushBar) pushBar(); }));
+  else if (onState.on) setPstat(`${wide ? 'onwide' : 'on'}:${(state.log || []).length}:${(state.tally || []).length}`, onTargetHTML(o, wide, U, loggable), (el) => el.querySelectorAll('[data-seen]').forEach((b) => b.onclick = () => { logObservation(o, b.dataset.seen); pstatKey = null; if (pushBar) pushBar(); }));
   else { setPstat('far', '<span id="ps-far"></span>'); const f = $('#ps-far'); if (f) { const t = `${fmtDelta(g.sep)} to go · ${g.sep > 40 ? 'a long way' : g.sep > 12 ? 'keep going' : g.sep > 3 ? 'getting close' : 'almost there'}`; if (f.textContent !== t) f.textContent = t; } }
   if (sound.mode === 'guide' && !onState.on && tgt.alt > 0) { const iv = tickInterval(g.sep, half); if (iv && now - tickT > iv) { tickT = now; cue.tick(1 - Math.min(1, g.sep / 25)); } }
   const info = $('#pinfo');
@@ -2378,6 +2438,7 @@ function doSync(o) {
   // Drift is only measured between two syncs with no interruption in between (a heading jump is not drift).
   if (prev && (prev.ep || 0) === (align.epoch || 0) && Date.now() - prev.t > 120000) { model.rate = wrap180(f.theta - prev.theta) / ((Date.now() - prev.t) / 60000); }
   align.syncs.push({ t: Date.now(), theta: f.theta, kind: 'sync', key: o.key, correction: before, pos: { alt: ob.alt, az: ob.az }, ep: align.epoch || 0 });
+  tallySynced(o, before, ob.alt);   // Build 310: how far off a "not in view" target was
   align.confirm.push({ ...ob, kind: 'sync' });
   const msg = state.handheld ? `Found ${o.label}! The arrows are corrected from it.` : before == null ? `Synced on ${o.label}` : (Math.abs(before) * 60 < 0.5 ? `Synced on ${o.label}: alignment still spot on` : `Synced on ${o.label}: corrected ${Math.abs(before) < 1 ? Math.abs(before * 60).toFixed(0) + '′' : Math.abs(before).toFixed(2) + '°'}`);
   if (state.waypoint && state.waypoint.via === o.key) {
@@ -5471,6 +5532,7 @@ function renderMore() {
     <h3>Your records</h3>
     ${item('log', 'Observing log', st.total ? `${st.total} object${st.total === 1 ? '' : 's'} seen · Messier ${st.messier} of ${st.messierTotal}` : 'Nothing logged yet. Your Messier count and milestones live here')}
     ${(() => { const L = nightList(); return item('nightlog', 'Night logs', L.length ? `${L.length} night${L.length === 1 ? '' : 's'} on this phone · what the app did and read, to send for help` : 'What the app did and read each night, to send for help'); })()}
+    ${state.handheld ? '' : item('score', 'Pointing score', (state.tally || []).length ? (tallyLine() || `${tallyScore(state.tally).inn} of ${tallyScore(state.tally).n} in view, all nights`) : 'How often targets really land in your eyepiece. Fills in as you observe')}
     ${item('backup', 'Back up or restore', state.backedUp ? `Last backup ${shortDate(state.backedUp)} · your log, plans and places` : 'Keep a copy of your log, plans and places. They live only on this phone')}
     <h3>Setup</h3>
     ${item('setup', 'Telescope, eyepieces, location and phone mount', `${esc(profile().name)} · ${esc(MOUNTINGS[state.mounting] ? MOUNTINGS[state.mounting].label : 'phone mount')}`)}
@@ -5484,7 +5546,7 @@ function renderMore() {
     <p class="muted small" style="text-align:center;margin-top:14px">Ten Push · ${esc(($('#build') || {}).textContent || '')} · credits are in Setup · <a href="privacy.html" class="privlink">Privacy policy</a></p>`;
   el.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
     const k = b.dataset.go;
-    if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'nightlog') openNightLogs(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }
+    if (k === 'sky') openSkyCheck(); else if (k === 'backup') openBackup(); else if (k === 'nightlog') openNightLogs(); else if (k === 'score') openScore(); else if (k === 'horizon') openHorizon('more'); else if (k === 'start') { showStart(); } else { if (k === 'help') helpFrom = null; showTab(k); }
   });
   $('#m-br').oninput = (e) => { state.bright = parseFloat(e.target.value); applyTheme(); save(); };
   $('#m-day').onchange = (e) => setShade(e.target.checked ? 0 : 1);

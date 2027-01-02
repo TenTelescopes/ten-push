@@ -1628,3 +1628,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #showmode .sm-qr p { font-size: 18px; line-height: 1.35; margin: 0; color: var(--fg); min-width: 0; overflow-wrap: anywhere; }
 .bgone p.bgtip { margin-top: 10px; padding: 8px 10px; border-left: 3px solid var(--hi); background: var(--glow); border-radius: 6px; }
 .bgone p.bgtip b { font-size: inherit; display: inline; }
+.ontarget .ot-ask { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; font-weight: 600; }
+.ontarget .ot-ask button { min-height: 40px; min-width: 64px; }

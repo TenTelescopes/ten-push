@@ -723,6 +723,18 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 310 · Jan 1 — pointing score (real-sky accuracy tally)
+
+- When the in-eyepiece card shows (aligned, telescope mode), it asks "Really in view? Yes / No" once per target (a new
+  question after 20 min or a different target). The log's "See it?" row waits until that is answered.
+- Marks go in state.tally {t, key, label, r: in|out, ep {name, field°}, alt, how: alignWords().k}, max 500.
+- After a No, the next sync on that target within 20 min stores err = |heading correction| × cos(alt) in arcmin
+  (tallySynced, called from doSync): the sideways miss. Height isn't measured by a sync (gravity), said in the text.
+- Card shows "Tonight: 7 of 8 in view (88%)" once answered. More › Your records › Pointing score: per night, the list,
+  middle miss, Share the results (text, exportText), Clear (tap twice).
+- Card redraw key includes the tally length. Checked: harness (align on 2 stars, Saturn yes, M42 no + sync), npm test,
+  monkey seed 11. Not checked on a phone.
+
 ## Build 309 · Jan 1 — beginner wording in Bryan's voice
 
 Bryan approved the voice of four sample screens ("ok do the changes"). Rewritten, shorter and plainer, guided by his
