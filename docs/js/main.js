@@ -502,15 +502,22 @@ function restoreData(text) {
  */
 const tallyNight = (t = Date.now()) => (state.tally || []).filter((x) => nightKey(x.t) === nightKey(t));
 function tallyOpen(o) { const L = state.tally || [], last = L[L.length - 1]; return !(last && last.key === o.key && Date.now() - last.t < 20 * 60000); }
-function tallyScore(L) { const n = L.length, inn = L.filter((x) => x.r === 'in').length; return { n, inn, pct: n ? Math.round((100 * inn) / n) : 0 }; }
+function tallyScore(L) { L = L.filter((x) => x.r !== 'drift'); const n = L.length, inn = L.filter((x) => x.r === 'in').length; return { n, inn, pct: n ? Math.round((100 * inn) / n) : 0 }; }
 function tallyMark(o, r) {
   let ep = null; try { const e = eyepiece(); ep = e ? { name: e.name, field: +(tfov(e) || 0).toFixed(2) } : null; } catch (e) { /* no eyepiece info */ }
   const at = sky.altAz(o);
-  (state.tally = state.tally || []).push({ t: Date.now(), key: o.key, label: o.label, r, ep, alt: +at.alt.toFixed(1), how: (() => { try { return alignWords().k; } catch { return ''; } })() });
+  // Build 311 (Bryan: the app should allow for drift at the moment of the tap). Where the app puts the target at the tap,
+  // from the live aim: if it has already drifted out of the field, a "No" is the sky's motion, not the pointing, and
+  // is kept apart (r: 'drift') and left out of the score.
+  const aim = lastAim && lastAim.key === o.key && Date.now() - lastAim.t < 3000 ? lastAim : null;
+  const off = aim ? +(aim.sep * 60).toFixed(1) : null, fieldR = aim ? +(aim.half * 60).toFixed(1) : null;
+  if (r === 'out' && aim && aim.sep > aim.half) r = 'drift';
+  (state.tally = state.tally || []).push({ t: Date.now(), key: o.key, label: o.label, r, off, fieldR, ep, alt: +at.alt.toFixed(1), how: (() => { try { return alignWords().k; } catch { return ''; } })() });
   if (state.tally.length > 500) state.tally.splice(0, state.tally.length - 500);
   save(); nlog('tally', { on: o.label, r });
   const sc = tallyScore(tallyNight());
-  toast(r === 'in' ? `Logged: in view. Tonight ${sc.inn} of ${sc.n}.` : `Logged: not in view. Find it, centre it and tap its name to sync: the app records how far off it was sideways.`, r === 'in' ? 2500 : 6000);
+  if (r === 'drift') { toast(`Not counted: by the time you answered, ${o.label} had drifted ${off}′ from the middle, past the edge of the ${fieldR}′ view. Push back to it.`, 6000); return; }
+  toast(r === 'in' ? `Logged: in view. Tonight ${sc.inn} of ${sc.n}. To sharpen the aim, centre it and tap its name to sync.` : `Logged: not in view. Find it, centre it and tap its name to sync: the app records how far off it was sideways.`, r === 'in' ? 5000 : 6000);
 }
 /** Called after a successful sync: fills in the miss distance of a "not in view" mark on the same target. */
 function tallySynced(o, corrDeg, alt) {
@@ -531,7 +538,7 @@ function tallyText() {
   for (const nk of nights) {
     const L = (state.tally || []).filter((x) => nightKey(x.t) === nk), sc = tallyScore(L), miss = L.filter((x) => x.err != null).map((x) => x.err).sort((a, b) => a - b);
     lines.push(`${nk}: ${sc.inn} of ${sc.n} in view (${sc.pct}%)${miss.length ? `, misses off sideways by ${miss.map((m) => m + '′').join(', ')}` : ''}`);
-    for (const x of L) lines.push(`  ${new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}  ${x.label}  ${x.r === 'in' ? 'in view' : 'NOT in view'}${x.err != null ? ` (off sideways by ${x.err}′)` : ''}${x.ep ? `  ${x.ep.name}, ${x.ep.field}° field` : ''}  ${x.alt}° up`);
+    for (const x of L) lines.push(`  ${new Date(x.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}  ${x.label}  ${x.r === 'in' ? 'in view' : x.r === 'drift' ? 'drifted out before the answer (not counted)' : 'NOT in view'}${x.err != null ? ` (off sideways by ${x.err}′)` : ''}${x.off != null ? `  app's aim ${x.off}′ from centre, field radius ${x.fieldR}′` : ''}${x.ep ? `  ${x.ep.name}, ${x.ep.field}° field` : ''}  ${x.alt}° up`);
     lines.push('');
   }
   return lines.join('\n');
@@ -541,7 +548,7 @@ function openScore() {
   dlgCard().innerHTML = `<h3 style="margin-top:0">Pointing score</h3>
     <p class="small">Each time the app says a target is in your eyepiece, tap <b>Yes</b> or <b>No</b> under “Really in view?”. After a No, centre it and sync: the app notes how far off it was sideways (the part of the aim that drifts; height comes from the tilt sensor).</p>
     ${nights.length ? `<ul class="list">${nights.map((nk) => { const L = (state.tally || []).filter((x) => nightKey(x.t) === nk), sc = tallyScore(L), miss = L.filter((x) => x.err != null).map((x) => x.err).sort((a, b) => a - b);
-      return `<li><div class="main"><div class="t1">${esc(nk)}: ${sc.inn} of ${sc.n} in view (${sc.pct}%)</div><div class="t2">${L.map((x) => `${esc(x.label)} ${x.r === 'in' ? '✓' : '✗'}${x.err != null ? ` ${x.err}′` : ''}`).join(' · ')}${miss.length ? ` · middle miss ${miss[Math.floor(miss.length / 2)]}′` : ''}</div></div></li>`; }).join('')}</ul>` : '<p class="muted">Nothing yet. It fills in as you observe.</p>'}
+      return `<li><div class="main"><div class="t1">${esc(nk)}: ${sc.inn} of ${sc.n} in view (${sc.pct}%)</div><div class="t2">${L.map((x) => `${esc(x.label)} ${x.r === 'in' ? '✓' : x.r === 'drift' ? '(drifted, not counted)' : '✗'}${x.err != null ? ` ${x.err}′` : ''}`).join(' · ')}${miss.length ? ` · middle miss ${miss[Math.floor(miss.length / 2)]}′` : ''}</div></div></li>`; }).join('')}</ul>` : '<p class="muted">Nothing yet. It fills in as you observe.</p>'}
     <div class="btnrow">${nights.length ? '<button id="sc-share" class="primary">Share the results</button>' : ''}<button id="sc-close">Close</button></div>
     ${nights.length ? '<div class="bgback"><button class="mini" id="sc-clear">Clear the score</button></div>' : ''}
     <textarea id="sc-box" class="hidden" readonly></textarea>`;
@@ -1677,7 +1684,7 @@ function rateLineHTML(o, tgt) {
   return `${rateTag(r)} <b>${LEVEL_NAMES[r.level]}</b>${r.ep && !state.handheld ? ` · best with the ${esc(r.ep.name)}${r.epSteady ? `, the ${esc(r.epSteady.name)} when the air is steady (good seeing)` : ''}` : ''}<div class="muted small">${esc(describe(o, r))}</div>${high}`;
 }
 /** Status line under the arrows. Rebuilt only when its state changes, so its buttons stay tappable. */
-let pstatKey = null, rateT = 0, tickT = 0, onState = { key: null, on: false, since: 0 };
+let lastAim = null, pstatKey = null, rateT = 0, tickT = 0, onState = { key: null, on: false, since: 0 };
 function setPstat(key, html, bind) { if (pstatKey === key) return; pstatKey = key; const el = $('#pstat'); if (!el) return; el.innerHTML = html; if (bind) bind(el); }
 const bindAlignBtn = (el) => { const b = $('#ps-align', el); if (b) b.onclick = () => showTab('align'); };
 function setDelta(el, d, axis, ok, approx) {
@@ -1803,6 +1810,7 @@ function updatePush() {
   const U = pointingUncertainty(tgt), wide = U != null && U / 60 > half, reach = Math.max(half, U ? U / 60 : 0);
   // On target: inside the eyepiece field (or the phone's uncertainty, if that is wider), with a little hysteresis so it doesn't flicker.
   if (onState.key !== o.key) onState = { key: o.key, on: false, since: 0 };
+  lastAim = { key: o.key, sep: g.sep, half, t: Date.now() };   // Build 311: for the pointing score, where things stand at each tap
   const inside = tgt.alt > 0 && g.sep < (onState.on ? reach * 1.15 : reach);
   if (!inside) { onState.on = false; onState.since = 0; }
   else if (!onState.on) {                           // must settle in the field for a moment: sweeping past doesn't count

@@ -723,6 +723,17 @@ unrelated extra star in the object-page sentence. Still open with the owner: whe
     step was silently dropped, so the flow jumped from the previous step straight to blocked-sky tracing. It now
     always runs when its star is on, showing "Earlier tonight: … check again, or keep it".
 
+## Build 311 · Jan 2 — pointing score allows for drift at the tap
+
+Bryan: the app knows where the target should be at the moment of the tap, so it should allow for drift.
+- The push loop keeps lastAim {key, sep°, half°, t}. Each Yes/No stores off (arcmin from centre, the app's aim) and
+  fieldR. A No with the target already past the field edge (sep > half, the card stays up to 1.15 × reach) becomes
+  r: 'drift', is not counted, and says so: "Not counted: by the time you answered, Saturn had drifted 35.7′…".
+- After a Yes, the message suggests centring and syncing. Syncs (and alignment stars, check-up stars) already feed the
+  sky correction (align.confirm → correctionTable, self-checked by replayCheck). A Yes is not used as a fix: it only
+  bounds the error to the field radius (32′ in the 25 mm), too loose for a correction meant to be a few arcminutes.
+- Checked in the harness: in-field No counted (31.9′ of 32.5′), drifted No not counted (35.7′), npm test.
+
 ## Build 310 · Jan 1 — pointing score (real-sky accuracy tally)
 
 - When the in-eyepiece card shows (aligned, telescope mode), it asks "Really in view? Yes / No" once per target (a new
